@@ -13,7 +13,7 @@ Gałąź: `praca/serwer` (z `origin/master` @ `1d2c5c0`). Wznowienie po przerwie
 | 1. R2 sz-sync | **zrobione** (`0b80f05`, scalenie na `praca/serwer`) |
 | 2. R3 sz-domain | **zrobione** (`48d87be`, scalenie `f4d5757`) |
 | 3. R5 forecast.rs | **zrobione** (`981052a`, `deff7e1`) |
-| 4. Recenzja R6+R7 z testami | w toku (4a: pisanie testów) |
+| 4. Recenzja R6+R7 z testami | 4a zrobione (testy, `106eb1b`); 4b w toku (naprawy 5 usterek); 2 usterki czekają na decyzję |
 | 5. E2E (G2) | czeka |
 
 ### Etap 1 — R2 sz-sync (naprawione)
@@ -52,24 +52,65 @@ Sprawdzone przeze mnie: `cargo test -p sz-domain -p sz-server --no-fail-fast` na
 
 `cd server && cargo test --workspace --no-fail-fast` → **411 zielonych, 0 czerwonych, 12 pominiętych**.
 
+### Etap 4a — testy recenzenta sz-server
+
+Nowy agent (nie autor R6/R7 ani poprawek) napisał testy ze spec: `server/crates/server/tests/{common/mod.rs, oferty.rs, panel_api.rs, sync_restart.rs, ws_i_trasy.rs}` (commit `106eb1b`, scalenie `0052f32`). Kod produkcyjny bez zmian.
+
+Sprawdzone przeze mnie: `cargo test -p sz-server --no-fail-fast` (w drzewie agenta) → **39 zielonych, 7 czerwonych, 2 pominięte** (pominięte to stare `#[ignore]` w `sciezka.rs`). Testy wygaśnięcia oferty trwają ok. 50 s (czas demo oferty krytycznej 45 s).
+
+Czerwone (potwierdzone usterki):
+
+| Test | Usterka | Gdzie | Kto |
+|---|---|---|---|
+| `zatwierdzenie_nieaktualnej_pozycji_nie_wystawia_oferty_niedostepnemu_pojazdowi` | zatwierdzenie bierze pozycję ze starego planu, nie sprawdza dostępności pojazdu | `offers.rs` 91–149 | 4b w toku |
+| `proposal_position_odpowiada_kolejnosci_z_planu_a_nie_akceptacji` | `Proposal.position` = kolejność akceptacji, nie miejsce z planu | `offers.rs:238` | 4b w toku |
+| `skrajne_wspolrzedne_utrudnienia_nie_przewracaja_serwera` | `POST /api/obstructions` z lat/lon ±1e300 → panika → 503 | `commands.rs:450` → `routing/src/lib.rs:387` | 4b w toku |
+| `stock_sources_dla_firmy_to_403_bo_stany_magazynow_sa_poufne` | brak `hq(&req)?` — firma widzi stany magazynów | `commands.rs:272` | 4b w toku |
+| `wpis_w_feed_o_zleceniu_ma_nazwe_placowki_a_nie_numer_punktu` | „do punktu 4” zamiast nazwy placówki | `commands.rs:224` | 4b w toku |
+| `zlecenie_z_from_site_ma_w_podpowiedzi_planu_wskazany_magazyn` | planista ignoruje wybrany magazyn | `domain/src/problem.rs` 128–160, `offers.rs` 136–139 | **decyzja D1** |
+| `restart_zachowuje_kanal_zdarzen_feed` | `feed` tylko w pamięci, po restarcie pusty | `state.rs` (`Core.feed`) | **decyzja D2** |
+
+Niepotwierdzone podejrzenia (testy zielone): niespójność stanu po panice polecenia (jedyna wywołana panika — skrajne współrzędne — następuje przed emisją zdarzeń; ok. 45 błędnych poleceń daje 4xx bez zmiany stanu); zatwierdzenie po wyzerowaniu magazynu jest odrzucane (409); dwie pozycje na ten sam towar rezerwują raz. Cała lista spec 10 §2 R6/R7 zielona: idempotencja `/v1/sync`, restart, wygaśnięcie oferty + wykluczenie przewoźnika, licznik oferty po restarcie, odmowa → nowa oferta ≤ 3 s, 403 dla cudzej firmy, podwójne zatwierdzenie, blokada zmienia trasy i `stock/sources`, zakres „serwer” nie wychodzi z `/v1/sync`, WebSocket ≤ 1 s, `enroll` → `grant` → `reject`.
+
+**Uwaga:** `praca/serwer` od `0052f32` zawiera te testy, więc do zakończenia 4b `cargo test -p sz-server` ma 7 czerwonych (świadomie — wypchnięte na prośbę właściciela, by opis decyzji był w repo).
+
 ## Zmiany zachowania API (dla panelu i aplikacji)
 
-1. **Synchronizacja, `Hello.max_bytes` mniejszy niż pierwsze zdarzenie do wysłania:** serwer wysyła to jedno zdarzenie ponad limit (wcześniej: pusta odpowiedź z `more=true`, klient pytał w nieskończoność). Dotyczy klienta Dart (M2/M5): musi przyjąć paczkę większą niż własny `max_bytes`. Spec 03 pkt 4 nie opisuje tego przypadku — patrz pytania.
+1. **Synchronizacja, `Hello.max_bytes` mniejszy niż pierwsze zdarzenie do wysłania:** serwer wysyła to jedno zdarzenie ponad limit (wcześniej: pusta odpowiedź z `more=true`, klient pytał w nieskończoność). Dotyczy klienta Dart (M2/M5): musi przyjąć paczkę większą niż własny `max_bytes`. Patrz decyzja D4.
 2. **Stan zlecenia po przyjętym anulowaniu:** zostaje `Cancelled`; późne „odebrano/dostarczono” od tego kierowcy nie przestawia go na `Delivered` i nie wydaje towaru.
 3. **Sumy w widokach** (rezerwacje, `open_needs_qty`, `picked_last_60min`) przy skrajnych ilościach zatrzymują się na `u32::MAX` zamiast paniki/zawinięcia.
-5. **Prognozy (`/api/state` → `forecasts`, panel):** placówka bez terminu wyczerpania ma pustą `series` (wcześniej też pustą — dawało to obejście; teraz robi to źródło); krzywa magazynu z planowanymi odbiorami z przeszłości jest wyższa (nie odejmuje ich drugi raz); tempo i alerty bez zmian. Kształt DTO bez zmian.
 4. **Rola przy podwójnym nadaniu tego samego klucza** = pierwsze nadanie (najniższy `seq`), spójnie z warstwą zaufania (wcześniej: ostatnie).
+5. **Prognozy (`/api/state` → `forecasts`, panel):** placówka bez terminu wyczerpania ma pustą `series` (wcześniej też pustą — dawało to obejście; teraz robi to źródło); krzywa magazynu z planowanymi odbiorami z przeszłości jest wyższa (nie odejmuje ich drugi raz); tempo i alerty bez zmian. Kształt DTO bez zmian.
+6. **Planowane w etapie 4b** (zostaną potwierdzone po oddaniu): `GET /api/stock/sources` z `X-Actor` firmy → 403 (panel woła go tylko w widoku sztabu — `web/src/api/commands.ts:72`, bez wpływu); `POST /api/obstructions` ze współrzędnymi spoza zakresu → 400 zamiast 503; zatwierdzenie pozycji z niedostępnym pojazdem → błąd zamiast oferty; `Proposal.position` = miejsce z planu; wpisy `feed` z nazwą placówki.
 
-## Czerwone / otwarte
+## Decyzje do podjęcia (właściciel)
 
-Brak czerwonych testów po etapach 1–2.
+### D1. „Zleć przewóz” z wybranym magazynem — pole `source_lock` w planiście
+
+- **Problem:** sztab zleca przewóz ze wskazanego magazynu (`from_site`). Dopóki zlecenie nie jest zatwierdzone, planista traktuje magazyn jako dowolny i w podpowiedzi planu pokazuje inny (w teście W2=11 zamiast W1=10). Przy zatwierdzeniu `offers.rs` 136–139 podmienia źródło z powrotem na W1, więc oferta idzie z W1 — ale trasa, ETA i kolejność w planie były liczone dla W2. Spec 10 §2: „z `from_site`: magazyn jest zamrożony”.
+- **Przyczyna:** wejście planisty (`sz-planner`, struktura zlecenia) nie ma sposobu, żeby przypiąć źródło; `domain/src/problem.rs` 128–160 nie przekazuje `from_site` jako blokady.
+- **Naprawa:** nowe pole (np. `source_lock: Option<u32>`, domyślnie brak) w wejściu planisty; `problem.rs` ustawia je przy `from_site`; planista rozważa wtedy tylko ten magazyn. Zmienia publiczną sygnaturę crate `sz-planner` (w spec 09 K0 sygnatury `lib.rs` są kontraktem). **Nie zmienia** proto, typów panelu ani formatu API.
+- **Warianty:** (a) dodać `source_lock` — rekomendacja, ok. 1 agent, 20–40 min, dotyka `sz-planner` i `sz-domain`; (b) zostawić — plan pokazuje inny magazyn niż oferta, test usunąć albo zostawić czerwony.
+
+### D2. Kanał zdarzeń (`feed`) po restarcie serwera
+
+- **Problem:** `feed` (a także lista urządzeń i liczniki) żyje tylko w pamięci aktora (`state.rs`, `Core.feed`); po restarcie jest pusty. Spec 05 §6: stan po restarcie identyczny, poza `now_ms` i `rev`. Test `restart_zachowuje_kanal_zdarzen_feed` jest czerwony; reszta stanu po restarcie się zgadza (test restartu po serii poleceń zielony).
+- **Warianty:** (a) wyłączyć `feed` z wymogu — dopisać do spec 05 §6 „`feed`, urządzenia i liczniki zaczynają od pustych po restarcie”, test zamienić na sprawdzenie reszty stanu; rekomendacja, kilka minut; (b) trwały `feed` w SQLite i odtwarzanie przy starcie — ok. 30–60 min, większa zmiana w `state.rs`.
+
+### D3. `GET /api/state` a widoczność dla firmy
+
+- **Problem:** `/api/state` zwraca pełny stan niezależnie od `X-Actor`, więc firma przewozowa widzi magazyny i cudze oferty. Spec jest sprzeczna: 05 §3 mówi „pełny stan”, a 05 §8 i 02 §7 — że firma tego nie widzi. Testu nie napisano (nie wiadomo, co jest poprawne).
+- **Warianty:** (a) zostawić, poprawić spec: `/api/state` jest widokiem sztabu (panel na demo działa jako sztab); rekomendacja, bez zmian w kodzie; (b) filtrować stan dla `X-Actor` firmy — zmiana kontraktu API, wymaga uzgodnienia z panelem (maszyna 3), 30–60 min + koordynacja.
+
+### D4. `max_bytes` w synchronizacji
+
+- **Problem i stan:** opisane w „Zmiany zachowania API” pkt 1; poprawka już jest na `praca/serwer` (etap 1). Spec 03 pkt 4 („do limitu `max_bytes` drugiej strony”) nie opisuje przypadku, gdy pojedyncze zdarzenie jest większe niż limit.
+- **Warianty:** (a) akceptacja + dopisanie do spec 03 pkt 4 „każda runda wysyła co najmniej jedno zdarzenie, nawet ponad limit” — rekomendacja; maszyna 1 (aplikacja) musi przyjąć taką paczkę; (b) akceptacja bez zmiany spec; (c) inna semantyka (np. błąd / `more=false`) — gubi zdarzenia albo wymaga zmiany protokołu.
+
+### D5 (drobna). Seria prognozy placówki bez terminu
+
+Spec 05 mówi „12 punktów” serii, ale dla placówki bez terminu wyczerpania seria jest pusta (nie ma „godzin do wyczerpania”; same zera znaczyłyby „wyczerpane”). Zostawiam pustą (panel obsługuje `series ?? []`), chyba że zdecydujesz inaczej.
 
 ## Następny krok
 
-Etap 4a: agent pisze testy serwera (sekcja 5 + spec 10 §2), potem 4b: inny agent naprawia potwierdzone + nazwa placówki w `feed`.
-
-## Pytania do właściciela
-
-0. Prognoza: spec 05 mówi „12 punktów” serii, ale dla placówki bez terminu wyczerpania seria jest pusta (brak „godzin do wyczerpania”). Zostawiam pustą (panel obsługuje `series ?? []`), chyba że wolisz inaczej.
-
-1. Semantyka `max_bytes` (zmiana API nr 1): akceptujesz „zawsze co najmniej jedno zdarzenie, nawet ponad limit”? Jeśli tak — warto dopisać to zdanie do spec 03 pkt 4 (kontrakt — Twoja decyzja). Alternatywa: odrzucenie żądania / `more=false` (gubi zdarzenia).
+Etap 4b: agent naprawia 5 usterek (bez D1, D2) → mój przegląd + `cargo test -p sz-server` → scalenie. Po decyzjach D1/D2 — osobna poprawka. Potem pełny `cargo test --workspace`, push, etap 5 (E2E).
