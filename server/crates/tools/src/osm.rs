@@ -1,6 +1,6 @@
 //! Budowa grafu z odpowiedzi Overpass API (JSON).
 
-use crate::szg::{haversine_m, Edge, Graph, Node, UnionFind};
+use crate::szg::{haversine_m, Edge, Graph, Node};
 use serde::Deserialize;
 use std::collections::HashMap;
 
@@ -140,26 +140,27 @@ pub fn build_graph(data: &Overpass, bbox: [f64; 4]) -> (Graph, BuildStats) {
 }
 
 fn largest_component(nodes: Vec<Node>, edges: Vec<Edge>, bbox: [f64; 4]) -> Graph {
-    let mut uf = UnionFind::new(nodes.len());
-    for e in &edges {
-        uf.union(e.a as usize, e.b as usize);
-    }
+    // Największa SILNIE spójna składowa (z uwzględnieniem jednokierunkowości):
+    // odcinki z węzłem poza nią odpadają, węzły i odcinki są przenumerowane.
+    let full = Graph { bbox: [0; 4], nodes, edges };
+    let comp = full.scc_ids();
+    let (nodes, edges) = (full.nodes, full.edges);
     let mut size: HashMap<usize, usize> = HashMap::new();
-    for i in 0..nodes.len() {
-        *size.entry(uf.find(i)).or_default() += 1;
+    for &c in &comp {
+        *size.entry(c).or_default() += 1;
     }
-    let best = size.iter().max_by_key(|(r, s)| (**s, std::cmp::Reverse(**r))).map(|(r, _)| *r);
+    let best = size.iter().max_by_key(|(c, s)| (**s, std::cmp::Reverse(**c))).map(|(c, _)| *c);
     let mut remap = vec![u32::MAX; nodes.len()];
     let mut out_nodes = Vec::new();
     for (i, n) in nodes.iter().enumerate() {
-        if Some(uf.find(i)) == best {
+        if Some(comp[i]) == best {
             remap[i] = out_nodes.len() as u32;
             out_nodes.push(*n);
         }
     }
     let out_edges = edges
         .iter()
-        .filter(|e| remap[e.a as usize] != u32::MAX)
+        .filter(|e| remap[e.a as usize] != u32::MAX && remap[e.b as usize] != u32::MAX)
         .map(|e| Edge { a: remap[e.a as usize], b: remap[e.b as usize], ..*e })
         .collect();
     Graph {
@@ -192,12 +193,14 @@ mod tests {
             {"type":"node","id":2,"lat":52.001,"lon":21.0},
             {"type":"node","id":3,"lat":52.002,"lon":21.0},
             {"type":"way","id":10,"nodes":[1,2],"tags":{"highway":"primary","oneway":"yes","bridge":"viaduct"}},
-            {"type":"way","id":11,"nodes":[2,3],"tags":{"highway":"residential","oneway":"-1","maxspeed":"20"}}
+            {"type":"way","id":11,"nodes":[2,3],"tags":{"highway":"residential","oneway":"-1","maxspeed":"20"}},
+            {"type":"way","id":12,"nodes":[2,1],"tags":{"highway":"residential"}},
+            {"type":"way","id":13,"nodes":[2,3],"tags":{"highway":"residential"}}
             ]}"#,
         );
         let (g, _) = build_graph(&d, BOX);
         assert_eq!(g.nodes.len(), 3);
-        assert_eq!(g.edges.len(), 2);
+        assert_eq!(g.edges.len(), 4);
         let e0 = g.edges[0];
         assert!(e0.oneway() && e0.bridge());
         assert_eq!((e0.a, e0.b), (0, 1));
@@ -219,7 +222,8 @@ mod tests {
             {"type":"node","id":2,"lat":52.001,"lon":21.0},
             {"type":"node","id":3,"lat":52.002,"lon":21.0},
             {"type":"way","id":10,"nodes":[1,2],"tags":{"highway":"tertiary","junction":"roundabout"}},
-            {"type":"way","id":11,"nodes":[2,3],"tags":{"highway":"trunk_link"}}
+            {"type":"way","id":11,"nodes":[2,3],"tags":{"highway":"trunk_link"}},
+            {"type":"way","id":12,"nodes":[2,1],"tags":{"highway":"residential"}}
             ]}"#,
         );
         let (g, _) = build_graph(&d, BOX);

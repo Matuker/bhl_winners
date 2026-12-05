@@ -2,6 +2,7 @@
 
 mod osm;
 mod route;
+mod scc;
 mod szg;
 
 use std::path::{Path, PathBuf};
@@ -114,7 +115,10 @@ fn print_inspect(g: &Graph, size: u64) {
     println!("odcinki-mosty: {bridges}");
     println!("odcinki jednokierunkowe: {oneway}");
     println!("odcinki wg klasy 0..6: {:?}", &by_class[..7]);
-    println!("składowe: {}", g.components());
+    println!("składowe (słabo spójne): {}", g.components());
+    println!("składowe silnie spójne: {}", g.scc_count());
+    let (no_out, no_in) = g.dead_ends();
+    println!("węzły bez wyjścia: {no_out}, bez wejścia: {no_in}");
 }
 
 fn inspect(args: &[String]) -> Result<(), String> {
