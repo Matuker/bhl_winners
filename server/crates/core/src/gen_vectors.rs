@@ -340,6 +340,37 @@ fn at(actor: Actor, seq: u64, ttl: u32, p: Payload) -> SignedEvent {
     sign_event(&actor.kp(), seq, hlc_at(200 + seq), ttl, p)
 }
 
+fn revoke_for_seq0() -> SignedEvent {
+    sign_event(&HQ.kp(), 105, hlc_at(405), 0, Payload::KeyRevoked(pb::KeyRevoked { author: FAC.kp().author_id().to_vec(), last_valid_seq: 5 }))
+}
+
+/// Pierwsze 32 bajty o wzorcu [i, 0, ..., 0], które nie są poprawnym punktem krzywej Ed25519.
+fn off_curve_key() -> [u8; 32] {
+    for i in 2u8..=255 {
+        let mut k = [0u8; 32];
+        k[0] = i;
+        if VerifyingKey::from_bytes(&k).is_err() {
+            return k;
+        }
+    }
+    panic!("brak punktu spoza krzywej");
+}
+
+/// Dodaje rząd grupy L = 2^252 + 27742317777372353535851937790883648493 do S (bajty 32..64, little endian).
+fn add_l_to_s(sig: &mut [u8]) {
+    const L: [u8; 32] = [
+        0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58, 0xd6, 0x9c, 0xf7, 0xa2, 0xde, 0xf9, 0xde, 0x14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0x10,
+    ];
+    let mut carry = 0u16;
+    for i in 0..32 {
+        let s = sig[32 + i] as u16 + L[i] as u16 + carry;
+        sig[32 + i] = s as u8;
+        carry = s >> 8;
+    }
+    assert_eq!(carry, 0);
+}
+
 fn cases() -> Vec<Case> {
     let g = grants();
     let mut v: Vec<Case> = vec![];
@@ -445,6 +476,70 @@ fn cases() -> Vec<Case> {
     add("expired_long_after", &g, exp, m, T0 + 10_000_000, Some(Reject::Expired));
     let forever = sign_event(&DRV.kp(), 4, Hlc(T0 << 16), 0, obs(false));
     add("ok_ttl_zero_never_expires", &g, forever, m, T0 + 10_000_000_000, None);
+
+    // ── Runda 1 recenzji: przypadki, w których Dart mógłby odrzucać inaczej ──
+    let raw_grant = |role: i32, pubkey: Vec<u8>| {
+        Payload::KeyGrant(pb::KeyGrant { pubkey, role, subject_id: 7, name: "x".into() })
+    };
+    add("malformed_seq_zero", &g, at(FAC, 0, 0, need(1, true, 60, "")), m, NOW, Some(Reject::Malformed));
+    let mut gr0 = g.clone();
+    gr0.push(revoke_for_seq0());
+    add("malformed_seq_zero_does_not_bypass_revocation", &gr0, at(FAC, 0, 0, need(1, true, 60, "")), m, NOW, Some(Reject::Malformed));
+    add("malformed_key_grant_role_hq", &g, at(HQ, 60, 0, raw_grant(Role::Hq as i32, Actor { role: Role::Hq, subject: 7 }.kp().public().to_vec())), m, NOW, Some(Reject::Malformed));
+    add("malformed_key_grant_role_unspecified", &g, at(HQ, 61, 0, raw_grant(0, STRANGER.kp().public().to_vec())), m, NOW, Some(Reject::Malformed));
+    add("malformed_key_grant_role_unknown_value", &g, at(HQ, 62, 0, raw_grant(77, STRANGER.kp().public().to_vec())), m, NOW, Some(Reject::Malformed));
+    add("malformed_key_grant_pubkey_31_bytes", &g, at(HQ, 63, 0, raw_grant(Role::Driver as i32, STRANGER.kp().public()[..31].to_vec())), m, NOW, Some(Reject::Malformed));
+    add("malformed_key_grant_pubkey_33_bytes", &g, at(HQ, 64, 0, raw_grant(Role::Driver as i32, [STRANGER.kp().public().to_vec(), vec![0]].concat())), m, NOW, Some(Reject::Malformed));
+    add("malformed_key_grant_pubkey_not_on_curve", &g, at(HQ, 65, 0, raw_grant(Role::Driver as i32, off_curve_key().to_vec())), m, NOW, Some(Reject::Malformed));
+    add("unauthorized_key_grant_from_dispatcher", &g, at(DISP, 2, 0, raw_grant(Role::Driver as i32, STRANGER.kp().public().to_vec())), m, NOW, Some(Reject::Unauthorized));
+    add("unauthorized_key_grant_role_hq_from_dispatcher", &g, at(DISP, 4, 0, raw_grant(Role::Hq as i32, DISP.kp().public().to_vec())), m, NOW, Some(Reject::Unauthorized));
+    add("unauthorized_key_revoked_from_dispatcher", &g, at(DISP, 3, 0, Payload::KeyRevoked(pb::KeyRevoked { author: DRV.kp().author_id().to_vec(), last_valid_seq: 0 })), m, NOW, Some(Reject::Unauthorized));
+    add("unauthorized_key_revoked_from_driver", &g, at(DRV, 3, 0, Payload::KeyRevoked(pb::KeyRevoked { author: FAC.kp().author_id().to_vec(), last_valid_seq: 0 })), m, NOW, Some(Reject::Unauthorized));
+
+    // Dwa nadania tego samego klucza w obu kolejnościach: obowiązuje nadanie o najniższym seq sztabu.
+    let k = Actor { role: Role::Driver, subject: 5 };
+    let g_low = sign_event(&HQ.kp(), 100, hlc_at(400), 0, grant_payload(&k));
+    let g_high = sign_event(
+        &HQ.kp(),
+        101,
+        hlc_at(401),
+        0,
+        raw_grant(Role::Facility as i32, k.kp().public().to_vec()),
+    );
+    let k_answer = at(k, 1, 0, Payload::ProposalAnswer(pb::ProposalAnswer { proposal_id: 11, accept: true }));
+    let k_need = at(k, 2, 0, need(7, true, 10, ""));
+    let k_beacon = at(k, 3, 600, Payload::Beacon(pb::PositionBeacon { vehicle_id: 5, lat_e5: 0, lon_e5: 0, battery_pct: 1 }));
+    for (suffix, setup) in [("low_first", vec![g_low.clone(), g_high.clone()]), ("high_first", vec![g_high.clone(), g_low.clone()])] {
+        // wynikowa rola: DRIVER, podmiot 5 (nadanie o seq 100)
+        add(if suffix == "low_first" { "grant_twice_low_first_driver_answer_ok" } else { "grant_twice_high_first_driver_answer_ok" }, &setup, k_answer.clone(), m, NOW, None);
+        add(if suffix == "low_first" { "grant_twice_low_first_driver_beacon_own_vehicle_ok" } else { "grant_twice_high_first_driver_beacon_own_vehicle_ok" }, &setup, k_beacon.clone(), m, NOW, None);
+        add(if suffix == "low_first" { "grant_twice_low_first_facility_need_unauthorized" } else { "grant_twice_high_first_facility_need_unauthorized" }, &setup, k_need.clone(), m, NOW, Some(Reject::Unauthorized));
+    }
+
+    // Samounieważnienie sztabu nie wyłącza korzenia zaufania.
+    let self_revoke = sign_event(&HQ.kp(), 110, hlc_at(410), 0, Payload::KeyRevoked(pb::KeyRevoked { author: HQ.kp().author_id().to_vec(), last_valid_seq: 1 }));
+    add("hq_self_revocation_ignored", &[self_revoke.clone()], at(HQ, 120, 0, Payload::Announcement(pb::Announcement { text: "x".into(), alarm: true })), m, NOW, None);
+    add("hq_self_revocation_ignored_grant_still_works", &[self_revoke], at(HQ, 121, 0, grant_payload(&STRANGER)), m, NOW, None);
+
+    // Podpis niekanoniczny: S' = S + L (ta sama równość krzywej, ale S' >= L).
+    let mut nc = good.clone();
+    add_l_to_s(&mut nc.sig);
+    add("bad_signature_non_canonical_s_plus_l", &g, nc, m, NOW, Some(Reject::BadSignature));
+
+    // Niepoprawny UTF-8 w polu tekstowym: dekodowanie protobufu się nie udaje.
+    let chat = pb::EventBody {
+        author: FAC.kp().author_id().to_vec(),
+        seq: 9,
+        hlc: hlc_at(1).0,
+        ttl_s: 86400,
+        payload: Some(Payload::Chat(pb::ChatMessage { to: vec![], text: "AAAA".into() })),
+    }
+    .encode_to_vec();
+    let pos = chat.windows(4).position(|w| w == b"AAAA").unwrap();
+    let mut bad = chat;
+    bad[pos..pos + 4].copy_from_slice(&[0xff, 0xfe, 0xfd, 0xfc]);
+    let bad_sig = FAC.kp().sk_sign(&bad);
+    add("malformed_invalid_utf8_in_text", &g, SignedEvent { body: bad, sig: bad_sig }, m, NOW, Some(Reject::Malformed));
 
     v
 }
