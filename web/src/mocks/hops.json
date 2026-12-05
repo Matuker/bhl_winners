@@ -1,0 +1,115 @@
+[
+ {
+  "from": "dev-fac-1",
+  "to": "dev-res-17",
+  "from_label": "Szpital Praski",
+  "to_label": "Mieszkaniec 17",
+  "transport": "nearby",
+  "bytes": 105,
+  "raw_bytes": 260,
+  "events": 1,
+  "rejected": 0,
+  "at_ms": 1780999970000,
+  "sample": [
+   {
+    "ref": "N-101",
+    "kind": "NeedReported",
+    "bytes": 105
+   }
+  ]
+ },
+ {
+  "from": "dev-res-17",
+  "to": "dev-gate-2",
+  "from_label": "Mieszkaniec 17",
+  "to_label": "Brama K2",
+  "transport": "nearby",
+  "bytes": 105,
+  "raw_bytes": 260,
+  "events": 1,
+  "rejected": 0,
+  "at_ms": 1780999976000,
+  "sample": [
+   {
+    "ref": "N-101",
+    "kind": "NeedReported",
+    "bytes": 105
+   }
+  ]
+ },
+ {
+  "from": "dev-gate-2",
+  "to": "server",
+  "from_label": "Brama K2",
+  "to_label": "Serwer sztabu",
+  "transport": "http",
+  "bytes": 118,
+  "raw_bytes": 290,
+  "events": 1,
+  "rejected": 0,
+  "at_ms": 1780999982000,
+  "sample": [
+   {
+    "ref": "N-101",
+    "kind": "NeedReported",
+    "bytes": 105
+   }
+  ]
+ },
+ {
+  "from": "dev-fake-1",
+  "to": "dev-gate-2",
+  "from_label": "Nieznane urządzenie",
+  "to_label": "Brama K2",
+  "transport": "nearby",
+  "bytes": 96,
+  "raw_bytes": 240,
+  "events": 1,
+  "rejected": 1,
+  "at_ms": 1780999988000,
+  "sample": [
+   {
+    "ref": "N-999",
+    "kind": "NeedReported",
+    "bytes": 96
+   }
+  ]
+ },
+ {
+  "from": "server",
+  "to": "dev-gate-2",
+  "from_label": "Serwer sztabu",
+  "to_label": "Brama K2",
+  "transport": "http",
+  "bytes": 80,
+  "raw_bytes": 80,
+  "events": 0,
+  "rejected": 0,
+  "at_ms": 1780999994000,
+  "sample": []
+ },
+ {
+  "from": "dev-gate-2",
+  "to": "dev-drv-4",
+  "from_label": "Brama K2",
+  "to_label": "K4 · Ewa Kamińska",
+  "transport": "nearby",
+  "bytes": 164,
+  "raw_bytes": 410,
+  "events": 2,
+  "rejected": 0,
+  "at_ms": 1781000000000,
+  "sample": [
+   {
+    "ref": "O-1",
+    "kind": "OfferIssued",
+    "bytes": 88
+   },
+   {
+    "ref": "P-1",
+    "kind": "OrderSet",
+    "bytes": 76
+   }
+  ]
+ }
+]

@@ -1,0 +1,57 @@
+import { Truck } from 'lucide-react';
+import type { Obstruction, Site, Vehicle } from '../api/types';
+import { AgeTag } from '../ui/AgeTag';
+import { CredibilityBar } from '../ui/CredibilityBar';
+import { fmtDuration } from '../ui/format';
+import { Icon } from '../ui/Icon';
+import { AVAIL_COLOR, OBSTRUCTION_ICON, SITE_ICON } from '../ui/icons';
+import { AVAIL_LABEL, OBSTRUCTION_KIND_LABEL } from '../ui/labels';
+import { useNow } from '../store';
+
+export function SiteMarker({ site, selected }: { site: Site; selected?: boolean }) {
+  const color = site.status ? AVAIL_COLOR[site.status.avail] : 'var(--color-muted)';
+  return (
+    <div className="flex items-center gap-1.5 select-none">
+      <span
+        className={`flex size-7 items-center justify-center rounded-md border-2 bg-bg text-text ${selected ? 'outline-2 outline-accent' : ''}`}
+        style={{ borderColor: color }}
+        title={site.status ? `${site.name} · ${AVAIL_LABEL[site.status.avail]}` : site.name}
+      >
+        <Icon icon={SITE_ICON[site.kind]} size={16} />
+      </span>
+      <span className="flex flex-col rounded-sm bg-bg/85 px-1.5 py-0.5 text-[11px] leading-tight">
+        <span className="font-medium text-text">{site.name}</span>
+        {site.status && <AgeTag info={site.status.info} />}
+      </span>
+    </div>
+  );
+}
+
+export function VehicleMarker({ vehicle }: { vehicle: Vehicle }) {
+  const now = useNow();
+  const since = vehicle.last_contact_ms != null ? now - vehicle.last_contact_ms : null;
+  const stale = since == null || since > 5 * 60000;
+  return (
+    <div className={`flex items-center gap-1.5 rounded-md border bg-bg px-1.5 py-1 select-none ${stale ? 'border-line text-muted' : 'border-accent text-text'}`}>
+      <Icon icon={Truck} size={14} className={stale ? 'text-muted' : 'text-accent'} />
+      <span className="text-[11px] font-semibold">{vehicle.name}</span>
+      <span className="num text-[11px] text-muted">{since == null ? 'brak kontaktu' : fmtDuration(since)}</span>
+    </div>
+  );
+}
+
+export function ObstructionMarker({ o }: { o: Obstruction }) {
+  const color = o.blocks_routing ? 'var(--color-critical)' : 'var(--color-warn)';
+  return (
+    <div className="flex items-center gap-1.5 select-none">
+      <span className="flex size-6 items-center justify-center rounded-md border-2 bg-bg" style={{ borderColor: color, color }}>
+        <Icon icon={OBSTRUCTION_ICON[o.kind]} size={14} />
+      </span>
+      <span className="flex flex-col gap-0.5 rounded-sm bg-bg/85 px-1.5 py-0.5 text-[11px] leading-tight">
+        <span className="font-medium">{OBSTRUCTION_KIND_LABEL[o.kind]}</span>
+        <CredibilityBar level={o.level} confirmations={o.confirmations} denials={o.denials} />
+        <AgeTag info={o.info} />
+      </span>
+    </div>
+  );
+}
