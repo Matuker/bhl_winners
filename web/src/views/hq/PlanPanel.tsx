@@ -4,9 +4,23 @@ import { approvePlan, recomputePlan } from '../../api/commands';
 import { Badge, Button, CHANGE_LABEL, fmtClock, Icon, Panel } from '../../ui';
 import { Empty } from './controls';
 import { carrierName, hhmm, productLabel, siteName, unitLabel, useChangeFlash, vehicleName } from './lib';
-import { run } from './notice';
+import { notify, run } from './notice';
 
 const sig = (i: PlanItem) => [i.vehicle_id, i.from_site, i.to_site, i.qty, i.eta_ms, i.late_min, i.change, i.approved].join('|');
+
+/** Zatwierdza i raportuje wynik: pełne powodzenie to informacja, częściowe — ostrzeżenie z powodami i akcją „Przelicz plan”, brak zatwierdzeń — błąd. */
+async function approve(state: State | null, sel: { keys: string[] } | { all: true }, okText: string) {
+  const r = await approvePlan(sel);
+  if (!r.ok) { notify('error', r.message); return; }
+  if (r.refused.length === 0) { notify('info', okText); return; }
+  const label = (key: string) => {
+    const it = state?.plan?.items.find((x) => x.key === key);
+    return it && state ? `${productLabel(state, it.product)} → ${siteName(state, it.to_site)}` : key;
+  };
+  const why = r.refused.map((x) => `${label(x.key)}: ${x.reason}`.trim()).join(' ');
+  notify('warn', `Zatwierdzono: ${r.approved.length}, odrzucono: ${r.refused.length}. ${why}`,
+    { label: 'Przelicz plan', run: () => void run(recomputePlan(), 'Zlecono przeliczenie planu') });
+}
 
 export function PlanPanel({ state, canCmd }: { state: State | null; canCmd: boolean }) {
   const plan = state?.plan ?? null;
@@ -24,7 +38,7 @@ export function PlanPanel({ state, canCmd }: { state: State | null; canCmd: bool
             Przelicz
           </Button>
           <Button size="sm" variant="primary" disabled={!canCmd || pending.length === 0} title={off}
-            onClick={() => void run(approvePlan({ all: true }), `Zatwierdzono pozycje: ${pending.length}`)}>
+            onClick={() => void approve(state, { all: true }, `Zatwierdzono pozycje: ${pending.length}`)}>
             Zatwierdź wszystkie ({pending.length})
           </Button>
         </>
@@ -69,7 +83,7 @@ export function PlanPanel({ state, canCmd }: { state: State | null; canCmd: bool
                       <div className="flex w-[104px] shrink-0 justify-end">
                         {i.approved ? <Badge tone="ok">Zatwierdzone</Badge> : (
                           <Button size="sm" variant="primary" disabled={!canCmd || i.frozen} title={off}
-                            onClick={() => void run(approvePlan({ keys: [i.key] }), `Zatwierdzono: ${productLabel(state, i.product)} → ${siteName(state, i.to_site)}`)}>
+                            onClick={() => void approve(state, { keys: [i.key] }, `Zatwierdzono: ${productLabel(state, i.product)} → ${siteName(state, i.to_site)}`)}>
                             Zatwierdź
                           </Button>
                         )}

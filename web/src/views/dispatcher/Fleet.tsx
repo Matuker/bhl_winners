@@ -3,9 +3,7 @@ import { CircleAlert, Truck } from 'lucide-react';
 import type { State, Vehicle } from '../../api/types';
 import { setVehicleAvailability } from '../../api/commands';
 import { Badge, Icon, fmtDuration, PRODUCT_LABEL } from '../../ui';
-import { useNow } from '../../store';
-
-const STALE_MS = 5 * 60_000;
+import { useVehicleContact } from '../../store';
 
 function Switch({ on, disabled, label, onToggle }: { on: boolean; disabled: boolean; label: string; onToggle: () => void }) {
   return (
@@ -22,13 +20,11 @@ function Switch({ on, disabled, label, onToggle }: { on: boolean; disabled: bool
 }
 
 function VehicleRow({ v, state, canCommand }: { v: Vehicle; state: State; canCommand: boolean }) {
-  const now = useNow();
+  const { since, stale } = useVehicleContact(v.last_contact_ms);
   const [error, setError] = useState<string | null>(null);
   // Tryb wzorcowy nie zmienia stanu: pokazujemy wartość po poleceniu do czasu zmiany ze strony serwera.
   const [local, setLocal] = useState<{ base: boolean; value: boolean } | null>(null);
   const available = local && local.base === v.available ? local.value : v.available;
-  const since = v.last_contact_ms != null ? now - v.last_contact_ms : null;
-  const stale = since == null || since > STALE_MS;
   const orderLabel = (id: number) => {
     const o = state.orders.find((x) => x.id === id);
     return o ? `Z-${o.id} ${PRODUCT_LABEL[o.product]} ${o.qty} → ${state.sites.find((s) => s.id === o.to_site)?.name ?? o.to_site}` : `Z-${id}`;

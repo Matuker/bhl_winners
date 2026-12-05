@@ -39,24 +39,31 @@ async function command(path: string, body?: unknown): Promise<CommandResult> {
 }
 
 export const recomputePlan = () => command('/api/plan/recompute');
+/** Pozycja zatwierdzona przez serwer (klucz pozycji planu; serwer dodaje też identyfikatory zlecenia i oferty). */
+export type ApprovedItem = { key: string };
+/** Pozycja odrzucona przy zatwierdzaniu, z powodem po polsku. */
+export type RefusedItem = { key: string; reason: string };
+/** Wynik zatwierdzenia: sukces niesie listy zatwierdzonych i odrzuconych (część pozycji może być odrzucona). */
+export type ApproveResult =
+  | { ok: true; approved: ApprovedItem[]; refused: RefusedItem[] }
+  | { ok: false; error: string; message: string };
+
 /**
  * Zatwierdzenie podpowiedzi planu. Serwer przy częściowym powodzeniu odpowiada 200 z listą `refused`
- * (np. pojazd wyłączony po policzeniu planu); gdy wszystkie pozycje odrzucone — 409 `nie_zatwierdzono`.
- * Częściowe odrzucenie zwracamy jako błąd z powodami po polsku, żeby użytkownik go zobaczył (pozostałe pozycje są zatwierdzone).
+ * (np. pojazd wyłączony po policzeniu planu) — to sukces z odrzuconymi pozycjami, nie błąd.
+ * Gdy wszystkie pozycje odrzucone, serwer odpowiada 409 `nie_zatwierdzono` — to zostaje błędem.
  */
-export async function approvePlan(sel: { keys: string[] } | { all: true }): Promise<CommandResult> {
+export async function approvePlan(sel: { keys: string[] } | { all: true }): Promise<ApproveResult> {
   const r = await command('/api/plan/approve', sel);
   if (!r.ok) return r;
-  const refused = (r as { refused?: unknown }).refused;
-  if (!Array.isArray(refused) || refused.length === 0) return r;
-  const reasons = refused.map((x) => (x as { reason?: string }).reason).filter((x): x is string => typeof x === 'string');
-  const approved = (r as { approved?: unknown }).approved;
-  const n = Array.isArray(approved) ? approved.length : 0;
-  return {
-    ok: false,
-    error: 'czesciowo_zatwierdzono',
-    message: `Zatwierdzono: ${n}, odrzucono: ${refused.length}. ${reasons.join(' ')}`.trim(),
-  };
+  const raw = r as { approved?: unknown; refused?: unknown };
+  const approved = (Array.isArray(raw.approved) ? raw.approved : [])
+    .filter((x): x is ApprovedItem => typeof (x as ApprovedItem | null)?.key === 'string');
+  const refused = (Array.isArray(raw.refused) ? raw.refused : [])
+    .map((x) => x as { key?: unknown; reason?: unknown })
+    .filter((x) => typeof x.key === 'string')
+    .map((x) => ({ key: x.key as string, reason: typeof x.reason === 'string' ? x.reason : '' }));
+  return { ok: true, approved, refused };
 }
 export const createOrder = (o: {
   to_site: Id; product: Product; qty: number; deadline_min: number; critical: boolean; from_site?: Id;

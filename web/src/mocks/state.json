@@ -59,7 +59,7 @@
     "note": "Brak wody, ograniczone przyjęcia",
     "info": {
      "at_ms": 1780999820000,
-     "author": "fac-1",
+     "author": "aaab710f58ecfdb1",
      "author_label": "Szpital Praski",
      "via": "nearby",
      "via_label": "mesh"
@@ -80,7 +80,7 @@
     ],
     "info": {
      "at_ms": 1780999280000,
-     "author": "fac-2",
+     "author": "ffa91905e13154be",
      "author_label": "Szpital Dzieciątka Jezus",
      "via": "nearby",
      "via_label": "mesh"
@@ -99,7 +99,7 @@
     "lacking": [],
     "info": {
      "at_ms": 1780997120000,
-     "author": "fac-3",
+     "author": "50913897562b3c4a",
      "author_label": "Szpital Czerniakowski",
      "via": "nearby",
      "via_label": "mesh"
@@ -140,7 +140,7 @@
     ],
     "info": {
      "at_ms": 1780998500000,
-     "author": "fac-5",
+     "author": "b59ef289a50c63bf",
      "author_label": "Punkt pomocy Politechnika",
      "via": "nearby",
      "via_label": "mesh"
@@ -162,7 +162,7 @@
     "note": "Komplet miejsc",
     "info": {
      "at_ms": 1780999580000,
-     "author": "fac-6",
+     "author": "bd8195316e629b65",
      "author_label": "Schronienie Torwar",
      "via": "nearby",
      "via_label": "mesh"
@@ -234,7 +234,7 @@
    "note": "Dializy, zapas na 1 h 40 min",
    "info": {
     "at_ms": 1780999880000,
-    "author": "fac-1",
+    "author": "aaab710f58ecfdb1",
     "author_label": "Szpital Praski",
     "via": "nearby",
     "via_label": "mesh"
@@ -254,7 +254,7 @@
    "order_id": 1,
    "info": {
     "at_ms": 1780999160000,
-    "author": "fac-2",
+    "author": "ffa91905e13154be",
     "author_label": "Szpital Dzieciątka Jezus",
     "via": "nearby",
     "via_label": "mesh"
@@ -274,7 +274,7 @@
    "order_id": 3,
    "info": {
     "at_ms": 1780998140000,
-    "author": "fac-6",
+    "author": "bd8195316e629b65",
     "author_label": "Schronienie Torwar",
     "via": "nearby",
     "via_label": "mesh"
@@ -294,7 +294,7 @@
    "order_id": 2,
    "info": {
     "at_ms": 1780999460000,
-    "author": "fac-4",
+    "author": "e6ecab2a22900c57",
     "author_label": "Punkt pomocy Plac Defilad",
     "via": "nearby",
     "via_label": "mesh"
@@ -314,7 +314,7 @@
    "order_id": 4,
    "info": {
     "at_ms": 1780996700000,
-    "author": "fac-5",
+    "author": "b59ef289a50c63bf",
     "author_label": "Punkt pomocy Politechnika",
     "via": "nearby",
     "via_label": "mesh"
@@ -352,7 +352,7 @@
    "order_id": 5,
    "info": {
     "at_ms": 1780994300000,
-    "author": "fac-3",
+    "author": "50913897562b3c4a",
     "author_label": "Szpital Czerniakowski",
     "via": "nearby",
     "via_label": "mesh"
@@ -680,7 +680,7 @@
     "lon": 20.9585,
     "info": {
      "at_ms": 1780999640000,
-     "author": "drv-1",
+     "author": "3be73ba710eb8fcb",
      "author_label": "K1 · Anna Nowak",
      "via": "nearby",
      "via_label": "mesh"
@@ -702,7 +702,7 @@
     "lon": 21.0075,
     "info": {
      "at_ms": 1780999940000,
-     "author": "drv-2",
+     "author": "695d2b5892a76b4a",
      "author_label": "K2 · Piotr Zieliński",
      "via": "nearby",
      "via_label": "mesh"
@@ -726,7 +726,7 @@
     "lon": 21.011,
     "info": {
      "at_ms": 1781000000000,
-     "author": "drv-3",
+     "author": "e8bcd28f10b8cade",
      "author_label": "K3 · Marek Wójcik",
      "via": "nearby",
      "via_label": "mesh"
@@ -750,7 +750,7 @@
     "lon": 21.068,
     "info": {
      "at_ms": 1780999880000,
-     "author": "drv-4",
+     "author": "e9aab104faddb9a3",
      "author_label": "K4 · Ewa Kamińska",
      "via": "nearby",
      "via_label": "mesh"
@@ -792,7 +792,7 @@
     "lon": 21.042,
     "info": {
      "at_ms": 1780999520000,
-     "author": "drv-5",
+     "author": "bf101e3d6c5cfa95",
      "author_label": "K5 · Tomasz Lewandowski",
      "via": "nearby",
      "via_label": "mesh"
@@ -816,7 +816,7 @@
     "lon": 21.0035,
     "info": {
      "at_ms": 1780999280000,
-     "author": "drv-6",
+     "author": "918e71f7fe3c32f4",
      "author_label": "K6 · Julia Dąbrowska",
      "via": "nearby",
      "via_label": "mesh"
@@ -836,7 +836,7 @@
    "available": 35,
    "info": {
     "at_ms": 1780999760000,
-    "author": "wh-10",
+    "author": "8e4e6797f128cad0",
     "author_label": "Magazynier W1 Odolany",
     "via": "server"
    }
@@ -849,7 +849,7 @@
    "available": 30,
    "info": {
     "at_ms": 1780999760000,
-    "author": "wh-10",
+    "author": "8e4e6797f128cad0",
     "author_label": "Magazynier W1 Odolany",
     "via": "server"
    }
@@ -862,7 +862,7 @@
    "available": 10,
    "info": {
     "at_ms": 1780999760000,
-    "author": "wh-10",
+    "author": "8e4e6797f128cad0",
     "author_label": "Magazynier W1 Odolany",
     "via": "server"
    }
@@ -875,7 +875,7 @@
    "available": 20,
    "info": {
     "at_ms": 1780999760000,
-    "author": "wh-10",
+    "author": "8e4e6797f128cad0",
     "author_label": "Magazynier W1 Odolany",
     "via": "server"
    }
@@ -888,7 +888,7 @@
    "available": 44,
    "info": {
     "at_ms": 1780999760000,
-    "author": "wh-10",
+    "author": "8e4e6797f128cad0",
     "author_label": "Magazynier W1 Odolany",
     "via": "server"
    }
@@ -901,7 +901,7 @@
    "available": 4,
    "info": {
     "at_ms": 1780999760000,
-    "author": "wh-10",
+    "author": "8e4e6797f128cad0",
     "author_label": "Magazynier W1 Odolany",
     "via": "server"
    }
@@ -914,7 +914,7 @@
    "available": 0,
    "info": {
     "at_ms": 1780998680000,
-    "author": "wh-11",
+    "author": "8f4dbf470d9797ac",
     "author_label": "Magazynier W2 Port Praski",
     "via": "server"
    }
@@ -927,7 +927,7 @@
    "available": 17,
    "info": {
     "at_ms": 1780998680000,
-    "author": "wh-11",
+    "author": "8f4dbf470d9797ac",
     "author_label": "Magazynier W2 Port Praski",
     "via": "server"
    }
@@ -940,7 +940,7 @@
    "available": 6,
    "info": {
     "at_ms": 1780998680000,
-    "author": "wh-11",
+    "author": "8f4dbf470d9797ac",
     "author_label": "Magazynier W2 Port Praski",
     "via": "server"
    }
@@ -953,7 +953,7 @@
    "available": 10,
    "info": {
     "at_ms": 1780998680000,
-    "author": "wh-11",
+    "author": "8f4dbf470d9797ac",
     "author_label": "Magazynier W2 Port Praski",
     "via": "server"
    }
@@ -966,7 +966,7 @@
    "available": 30,
    "info": {
     "at_ms": 1780998680000,
-    "author": "wh-11",
+    "author": "8f4dbf470d9797ac",
     "author_label": "Magazynier W2 Port Praski",
     "via": "server"
    }
@@ -979,7 +979,7 @@
    "available": 2,
    "info": {
     "at_ms": 1780998680000,
-    "author": "wh-11",
+    "author": "8f4dbf470d9797ac",
     "author_label": "Magazynier W2 Port Praski",
     "via": "server"
    }
@@ -992,7 +992,7 @@
    "available": 14,
    "info": {
     "at_ms": 1780995500000,
-    "author": "wh-12",
+    "author": "86bf3dd80b3e3606",
     "author_label": "Magazynier W3 Siekierki",
     "via": "server"
    }
@@ -1005,7 +1005,7 @@
    "available": 6,
    "info": {
     "at_ms": 1780995500000,
-    "author": "wh-12",
+    "author": "86bf3dd80b3e3606",
     "author_label": "Magazynier W3 Siekierki",
     "via": "server"
    }
@@ -1018,7 +1018,7 @@
    "available": 4,
    "info": {
     "at_ms": 1780995500000,
-    "author": "wh-12",
+    "author": "86bf3dd80b3e3606",
     "author_label": "Magazynier W3 Siekierki",
     "via": "server"
    }
@@ -1031,7 +1031,7 @@
    "available": 28,
    "info": {
     "at_ms": 1780995500000,
-    "author": "wh-12",
+    "author": "86bf3dd80b3e3606",
     "author_label": "Magazynier W3 Siekierki",
     "via": "server"
    }
@@ -1044,7 +1044,7 @@
    "available": 0,
    "info": {
     "at_ms": 1780995500000,
-    "author": "wh-12",
+    "author": "86bf3dd80b3e3606",
     "author_label": "Magazynier W3 Siekierki",
     "via": "server"
    }
@@ -1057,7 +1057,7 @@
    "available": 1,
    "info": {
     "at_ms": 1780995500000,
-    "author": "wh-12",
+    "author": "86bf3dd80b3e3606",
     "author_label": "Magazynier W3 Siekierki",
     "via": "server"
    }
@@ -1768,7 +1768,7 @@
    "blocks_routing": false,
    "info": {
     "at_ms": 1780998440000,
-    "author": "drv-5",
+    "author": "bf101e3d6c5cfa95",
     "author_label": "K5 · Tomasz Lewandowski",
     "via": "nearby",
     "via_label": "mesh"
@@ -2013,31 +2013,31 @@
    "last_seen_ms": 1781000000000
   },
   {
-   "device": "dev-fac-1",
+   "device": "aaab710f58ecfdb1",
    "label": "Szpital Praski (telefon)",
    "kind": "phone",
    "last_seen_ms": 1780999820000
   },
   {
-   "device": "dev-fac-6",
+   "device": "bd8195316e629b65",
    "label": "Schronienie Torwar (telefon)",
    "kind": "phone",
    "last_seen_ms": 1780999580000
   },
   {
-   "device": "dev-res-17",
+   "device": "03d44d025d7bb88f",
    "label": "Mieszkaniec 17",
    "kind": "phone",
    "last_seen_ms": 1780999880000
   },
   {
-   "device": "dev-gate-2",
+   "device": "460d71817be7296f",
    "label": "Brama K2",
    "kind": "phone",
    "last_seen_ms": 1780999940000
   },
   {
-   "device": "dev-drv-4",
+   "device": "e9aab104faddb9a3",
    "label": "K4 · Ewa Kamińska",
    "kind": "phone",
    "last_seen_ms": 1780999880000
@@ -2069,7 +2069,7 @@
   {
    "code": "K7-4M2",
    "label": "Telefon Magazyn W2",
-   "author": "dev-wh-11",
+   "author": "8f4dbf470d9797ac",
    "requested_at_ms": 1780999880000
   }
  ]

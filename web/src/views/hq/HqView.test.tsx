@@ -149,6 +149,26 @@ describe('sztab: podpowiedź planu (prawa góra)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Plan się zmienił, odśwież');
   });
 
+  it('częściowe zatwierdzenie: ostrzeżenie (nie błąd) z powodem i akcją „Przelicz plan”', async () => {
+    f = mockFetch((url) => (url === '/api/plan/approve'
+      ? json({ ok: true, approved: [{ key: 'P-2' }, { key: 'P-3' }], already: [], refused: [{ key: 'P-1', reason: 'Pojazd K1 jest niedostępny; podpowiedź planu jest nieaktualna, przelicz plan.' }] })
+      : json({ ok: true })));
+    renderAt(<HqView />);
+    fireEvent.click(screen.getByRole('button', { name: /Zatwierdź wszystkie/ }));
+    const w = await screen.findByText(/Zatwierdzono: 2, odrzucono: 1/);
+    expect(w).toHaveTextContent('niedostępny');
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Przelicz plan' }));
+    await waitFor(() => expect(calls(f).some((c) => c.url === '/api/plan/recompute')).toBe(true));
+  });
+
+  it('nic nie zatwierdzono (409 nie_zatwierdzono) zostaje błędem', async () => {
+    f = mockFetch(() => json({ ok: false, error: 'nie_zatwierdzono', message: 'Nie ma zlecenia Z-999.' }, 409));
+    renderAt(<HqView />);
+    fireEvent.click(screen.getByRole('button', { name: /Zatwierdź wszystkie/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nie ma zlecenia Z-999.');
+  });
+
   it('plan bez pozycji i brak planu nie wywracają widoku', () => {
     const s = freshState();
     s.plan = null;
@@ -378,6 +398,29 @@ describe('sztab: kanał zdarzeń, menu „Więcej”, urządzenia czekające na 
     fireEvent.click(within(dlg).getByRole('button', { name: 'Wyślij' }));
     await waitFor(() => expect(f).toHaveBeenCalled());
     expect(lastCall(f)).toMatchObject({ url: '/api/announcements', method: 'POST', body: { text: 'Woda niezdatna do picia', alarm: true } });
+  });
+
+  it('komunikat do mieszkańców: po wysłaniu dialog pokazuje potwierdzenie', async () => {
+    renderAt(<HqView />);
+    fireEvent.click(screen.getByRole('button', { name: /Więcej/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Komunikat do mieszkańców' }));
+    const dlg = screen.getByRole('dialog');
+    fireEvent.change(within(dlg).getByRole('textbox'), { target: { value: 'Woda niezdatna do picia' } });
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Wyślij' }));
+    expect(await within(dlg).findByText('Wysłano')).toBeInTheDocument();
+    expect(within(dlg).getByText('Woda niezdatna do picia')).toBeInTheDocument();
+  });
+
+  it('komunikat do mieszkańców: błąd serwera pokazuje komunikat, bez potwierdzenia', async () => {
+    f = mockFetch(() => json({ ok: false, error: 'zle_dane', message: 'Treść jest pusta.' }, 400));
+    renderAt(<HqView />);
+    fireEvent.click(screen.getByRole('button', { name: /Więcej/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Komunikat do mieszkańców' }));
+    const dlg = screen.getByRole('dialog');
+    fireEvent.change(within(dlg).getByRole('textbox'), { target: { value: 'x' } });
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Wyślij' }));
+    expect(await within(dlg).findByRole('alert')).toHaveTextContent('Treść jest pusta.');
+    expect(within(dlg).queryByText('Wysłano')).toBeNull();
   });
 
   it('status punktu: POST /api/sites/:id/status {avail, lacking, note}', async () => {

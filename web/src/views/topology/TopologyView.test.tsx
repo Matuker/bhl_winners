@@ -144,7 +144,7 @@ describe('topologia: nowe przeskoki na żywo', () => {
     renderAt(<TopologyView />, '/topologia');
     const t = Date.now();
     act(() => useStore.setState((s) => ({
-      hops: [...s.hops, hop({ at_ms: t, rejected: 1, from: 'fake', from_label: 'Nieznane urządzenie', to: 'dev-gate-2', to_label: 'Brama K2', transport: 'nearby' })],
+      hops: [...s.hops, hop({ at_ms: t, rejected: 1, from: 'fake', from_label: 'Nieznane urządzenie', to: '460d71817be7296f', to_label: 'Brama K2', transport: 'nearby' })],
       rejectedLog: [...s.rejectedLog, { reason: 'unknown_author', via: 'nearby', at_ms: t }],
     })));
     expect(await screen.findByText(/Odrzucono: nieznany autor/, {}, { timeout: 4000 })).toBeInTheDocument();

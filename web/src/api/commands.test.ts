@@ -46,7 +46,7 @@ const cases: Case[] = [
     call: () => api.reportObstruction({ lat: 52.2, lon: 21.0, kind: 'bridge_out', passable: false }),
     method: 'POST', path: '/api/obstructions', body: { lat: 52.2, lon: 21.0, kind: 'bridge_out', passable: false },
   },
-  { name: 'revokeKey', call: () => api.revokeKey('dev-wh-11'), method: 'POST', path: '/api/keys/revoke', body: { author: 'dev-wh-11' } },
+  { name: 'revokeKey', call: () => api.revokeKey('8f4dbf470d9797ac'), method: 'POST', path: '/api/keys/revoke', body: { author: '8f4dbf470d9797ac' } },
   { name: 'announce', call: () => api.announce('Uwaga: woda', true), method: 'POST', path: '/api/announcements', body: { text: 'Uwaga: woda', alarm: true } },
   { name: 'demoReset', call: () => api.demoReset(), method: 'POST', path: '/api/demo/reset' },
   { name: 'injectFake', call: () => api.injectFake('bad_sig'), method: 'POST', path: '/api/demo/inject-fake', body: { variant: 'bad_sig' } },
@@ -61,7 +61,7 @@ describe('klient API: polecenia (spec 05 §3)', () => {
     expect(c.method).toBe(method);
     expect(c.url).toBe(path);
     expect(c.body).toEqual(body);
-    expect(r).toEqual({ ok: true });
+    expect(r).toMatchObject({ ok: true });
   });
 
   it('polecenia bez ciała nie wysyłają ciała', async () => {
@@ -132,7 +132,7 @@ describe('klient API: tryb wzorcowy', () => {
     useStore.setState({ mock: true });
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
     const f = mockFetch();
-    expect(await api.approvePlan({ all: true })).toEqual({ ok: true });
+    expect(await api.approvePlan({ all: true })).toEqual({ ok: true, approved: [], refused: [] });
     expect(f).not.toHaveBeenCalled();
   });
 });
@@ -172,18 +172,15 @@ describe('klient API: odpowiedzi prawdziwego serwera (W4)', () => {
     expect(await api.approvePlan({ all: true })).toMatchObject({ ok: true, approved: [{ key: 'order:1' }] });
   });
 
-  it('approvePlan: częściowe odrzucenie (200 z refused) jest błędem z powodem, żeby użytkownik je zobaczył', async () => {
+  it('approvePlan: częściowe odrzucenie (200 z refused) to sukces z listą zatwierdzonych i odrzuconych', async () => {
+    const reason = 'Pojazd K2 jest niedostępny; podpowiedź planu jest nieaktualna, przelicz plan.';
     mockFetch(() => json({
       ok: true, approved: [{ key: 'order:1', order_id: 1, offer_id: 1 }], already: [],
-      refused: [{ key: 'order:2', reason: 'Pojazd K2 jest niedostępny; podpowiedź planu jest nieaktualna, przelicz plan.' }],
+      refused: [{ key: 'order:2', reason }],
     }));
-    const r = await api.approvePlan({ all: true });
-    expect(r.ok).toBe(false);
-    if (!r.ok) {
-      expect(r.error).toBe('czesciowo_zatwierdzono');
-      expect(r.message).toContain('niedostępny');
-      expect(r.message).toMatch(/Zatwierdzono: 1/);
-    }
+    expect(await api.approvePlan({ all: true })).toEqual({
+      ok: true, approved: [{ key: 'order:1', order_id: 1, offer_id: 1 }], refused: [{ key: 'order:2', reason }],
+    });
   });
 
   it('approvePlan: wszystkie odrzucone to 409 nie_zatwierdzono z komunikatem serwera', async () => {
