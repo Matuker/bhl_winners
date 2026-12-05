@@ -10,6 +10,7 @@ import 'package:vector_map_tiles_pmtiles/vector_map_tiles_pmtiles.dart';
 
 import '../contracts/models.dart';
 import '../routing/road_graph.dart';
+import '../ui/age_tag.dart';
 import '../ui/labels.dart';
 import '../ui/tokens.dart';
 import 'schematic_layer.dart';
@@ -164,6 +165,7 @@ class _SztafetaMapState extends State<SztafetaMap> {
       onTap: widget.onMapTap == null ? null : (_, p) => widget.onMapTap!(GeoPoint(p.latitude, p.longitude)),
     );
     return FlutterMap(
+      key: ValueKey(_controller), // zmiana kontrolera tworzy mapę od nowa (flutter_map nie przepina go sam)
       mapController: _controller,
       options: options,
       children: [
@@ -288,14 +290,6 @@ class _SztafetaMapState extends State<SztafetaMap> {
   }
 }
 
-IconData obstructionKindIcon(ObstructionKind k) => switch (k) {
-  ObstructionKind.blocked => Icons.block_outlined,
-  ObstructionKind.flooded => Icons.water_outlined,
-  ObstructionKind.bridgeOut => Icons.broken_image_outlined,
-  ObstructionKind.accident => Icons.car_crash_outlined,
-  ObstructionKind.debris => Icons.warning_amber_outlined,
-};
-
 /// Znacznik punktu pomocy: ikona rodzaju w kształcie zależnym od dostępności, kolorowa obwódka
 /// i znaczek dostępności w rogu (kolor nigdy nie jest jedynym nośnikiem znaczenia).
 class SiteMarker extends StatelessWidget {
@@ -349,6 +343,14 @@ class SiteMarker extends StatelessWidget {
                     child: Icon(availabilityIcon(site.avail), size: 13, color: c),
                   ),
                 ),
+                // Wiek informacji pod ikoną (nie zasłania jej); szerszy niż znacznik, bez przepełnienia.
+                if (site.info != null)
+                  Positioned(
+                    top: 46,
+                    left: -58,
+                    width: 160,
+                    child: Center(child: AgeTag.fromInfo(site.info!)),
+                  ),
               ],
             ),
           ),
