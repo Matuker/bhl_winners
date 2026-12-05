@@ -161,6 +161,8 @@ impl World {
                 banned_vehicles: if frozen { Vec::new() } else { banned_vehicles },
                 banned_carriers: if frozen { Vec::new() } else { o.banned_carriers.clone() },
                 onboard: o.state == OrderState::PickedUp,
+                // Źródło wskazane przez sztab obowiązuje do pierwszej oferty (spójnie z `offers.rs`); źródłem nie bywa cel.
+                source_lock: if frozen { None } else { o.from_site.filter(|&f| f != o.to_site && !core.offers.values().any(|x| x.order_id == o.id)) },
             });
             included.insert(o.id);
         }
@@ -190,6 +192,7 @@ impl World {
                 banned_vehicles: unavailable.clone(),
                 banned_carriers: Vec::new(),
                 onboard: false,
+                source_lock: None,
             });
         }
 

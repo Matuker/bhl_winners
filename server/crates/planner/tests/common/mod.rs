@@ -86,6 +86,7 @@ pub fn zlecenie(key: &str, product: u8, qty: u32, dest: usize, deadline_s: i64, 
         banned_vehicles: vec![],
         banned_carriers: vec![],
         onboard: false,
+        source_lock: None,
     }
 }
 

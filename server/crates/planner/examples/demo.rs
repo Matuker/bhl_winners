@@ -49,6 +49,7 @@ fn instance(seed: u64, nv: usize, no: usize) -> Problem {
             banned_vehicles: vec![],
             banned_carriers: vec![],
             onboard: false,
+            source_lock: None,
         })
         .collect();
     Problem {
