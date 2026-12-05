@@ -2,26 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
-import 'app/providers.dart';
+import 'app/boot.dart';
 import 'contracts/models.dart';
-import 'mock/mock_repository.dart';
 
 /// `--dart-define=GALLERY=true`: wzornik komponentów zamiast powłoki.
 const bool _gallery = bool.fromEnvironment('GALLERY');
 
 /// `--dart-define=DEMO_ROLE=driver|facility|warehouse|resident`: tożsamość mocka przy
-/// starcie, tylko do podglądu ekranów.
+/// starcie, tylko do podglądu ekranów (działa z `MOCK=true`).
 const String _demoRole = String.fromEnvironment('DEMO_ROLE');
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final role = Role.values.where((r) => r.name == _demoRole).firstOrNull;
-  final identityService = MockIdentityService.forRole(role ?? Role.resident);
+  // Wzornik nie potrzebuje węzła ani sieci: zawsze dane wzorcowe.
+  final boot = await bootApp(mock: kMock || _gallery, mockRole: role);
 
   runApp(
     ProviderScope(
-      overrides: [identityServiceProvider.overrideWithValue(identityService)],
+      overrides: boot.overrides,
       child: const SztafetaApp(gallery: _gallery),
     ),
   );
