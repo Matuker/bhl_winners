@@ -1,4 +1,4 @@
-# SZTAFETA — workspace serwera. Zależności wspólne uzupełnia paczka S1.
+# SZTAFETA — workspace serwera. Zależności wspólne dobrała paczka S1.
 [workspace]
 resolver = "2"
 members = ["crates/*"]
@@ -7,3 +7,33 @@ members = ["crates/*"]
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
+
+[workspace.dependencies]
+# crate'y wewnętrzne
+sz-core = { path = "crates/core" }
+sz-sync = { path = "crates/sync" }
+sz-domain = { path = "crates/domain" }
+sz-routing = { path = "crates/routing" }
+sz-planner = { path = "crates/planner" }
+
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.8", features = ["ws"] }
+tower-http = { version = "0.6", features = ["fs", "compression-full", "cors"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+sha2 = "0.10"
+prost = "0.14"
+prost-build = "0.14"
+protoc-bin-vendored = "3"
+# Kompresja DEFLATE ze wspólnym słownikiem wymaga backendu zlib (patrz test w sz-sync).
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+thiserror = "2"
+rand = "0.9"
+rand_chacha = "0.9"
+clap = { version = "4", features = ["derive", "env"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+hex = "0.4"
