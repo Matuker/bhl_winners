@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../contracts/models.dart';
 import '../features/driver/driver_home.dart';
+import '../features/driver/driver_map_screen.dart';
 import '../features/facility/facility_home.dart';
 import '../features/resident/resident_home.dart';
 import '../features/warehouse/warehouse_home.dart';
@@ -32,7 +33,7 @@ List<RoleDestination> driverDestinations() => [
       RoleDestination(
         label: 'Mapa',
         icon: Icons.map_outlined,
-        builder: (_) => const PlannedScreen('Mapa kierowcy'),
+        builder: (_) => const DriverMapScreen(),
       ),
     ];
 
