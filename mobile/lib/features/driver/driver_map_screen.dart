@@ -94,7 +94,7 @@ class DriverMapScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: SzSpace.s12),
               ],
-              if (route == null)
+              if (route == null && position != null)
                 StateNotice(
                   icon: Icons.route_outlined,
                   text: current == null
@@ -102,7 +102,7 @@ class DriverMapScreen extends ConsumerWidget {
                       : 'Brak przejazdu — skontaktuj się ze spedytorem',
                   color: current == null ? SzColors.textSecondary : SzColors.critical,
                 )
-              else
+              else if (route != null)
                 _RouteSummary(route: route),
               for (final extra in decisions.skip(1)) ...[
                 const SizedBox(height: SzSpace.s12),
