@@ -568,26 +568,41 @@ impl Run {
     fn s8(&mut self) -> Result<Done> {
         let bytes = std::fs::read(self.opts.data.join("graph/warszawa.szg")).context("wczytanie data/graph/warszawa.szg")?;
         let g = Graph::load(&bytes)?;
-        let pos = |id: u32| -> Result<(f64, f64)> {
-            self.sc.sites.iter().find(|s| s.id == id).map(|s| (s.lat, s.lon)).ok_or_else(|| anyhow!("brak punktu {id} w scenariuszu"))
-        };
-        let (w1, praski) = (pos(10)?, pos(1)?);
+        // Odcinek wybieramy z FAKTYCZNEJ trasy planu pojazdu wiozącego zlecenie A (po kroku 5 to
+        // nie musi być trasa z W1): najlepiej most, w razie braku — odcinek z objazdem.
+        let a_vehicle = self.a_snapshot.as_ref().and_then(|o| o.vehicle_id).ok_or_else(|| anyhow!("brak pojazdu zlecenia A"))?;
         let none = HashSet::new();
-        let base = g.route_between_points(w1, praski, &none).ok_or_else(|| anyhow!("brak trasy W1 Odolany → Szpital Praski w grafie"))?;
-        let edge = base
-            .edges
-            .iter()
-            .copied()
-            .find(|e| g.edge_is_bridge(*e))
-            .ok_or_else(|| anyhow!("na trasie W1 Odolany → Szpital Praski nie ma odcinka z flagą mostu"))?;
+        let before = self.panel.state()?;
+        let route = before
+            .plan
+            .as_ref()
+            .and_then(|p| p.routes.iter().find(|r| r.vehicle_id == a_vehicle))
+            .cloned()
+            .ok_or_else(|| anyhow!("oczekiwano: trasy planu pojazdu {a_vehicle} (zlecenie A); jest: brak"))?;
+        check!(route.line.len() >= 2, "trasa planu o ≥ 2 punktach", route.line.len());
+        // Odcinki grafu na trasie planu (dopasowanie punktów trasy do odcinków przez sz-routing).
+        let mut route_edges: Vec<u32> = Vec::new();
+        for w in route.line.windows(2) {
+            let e = g.nearest_edge((w[0].0 + w[1].0) / 2.0, (w[0].1 + w[1].1) / 2.0);
+            if line_uses_edge(&w[..], g.edge_line(e)) && !route_edges.contains(&e) {
+                route_edges.push(e);
+            }
+        }
+        let (r_from, r_to) = (route.line[0], route.line[route.line.len() - 1]);
+        let base = g.route_between_points(r_from, r_to, &none).ok_or_else(|| anyhow!("brak trasy po grafie dla trasy planu pojazdu {a_vehicle}"))?;
+        let has_detour = |e: u32| g.route_between_points(r_from, r_to, &HashSet::from([e])).map(|d| !d.edges.contains(&e)).unwrap_or(false);
+        let bridge_edge = route_edges.iter().copied().find(|e| g.edge_is_bridge(*e) && has_detour(*e));
+        let is_bridge = bridge_edge.is_some();
+        let edge = bridge_edge
+            .or_else(|| route_edges.iter().copied().filter(|e| has_detour(*e)).max_by_key(|e| g.edge(*e).len_m))
+            .ok_or_else(|| anyhow!("oczekiwano: odcinka trasy planu pojazdu {a_vehicle} z objazdem; jest: brak ({} odcinków)", route_edges.len()))?;
         let line = g.edge_line(edge);
         self.bridge = Some((edge, line));
-        let detour = g.route_between_points(w1, praski, &HashSet::from([edge]));
-        let Some(detour) = detour else { bail!("oczekiwano: objazdu mostu (odcinek {edge}); jest: brak trasy po zablokowaniu") };
-        check!(!detour.edges.contains(&edge), "objazd omija zablokowany odcinek", "objazd go zawiera");
+        let detour = g.route_between_points(r_from, r_to, &HashSet::from([edge])).ok_or_else(|| anyhow!("brak objazdu odcinka {edge}"))?;
+        check!(!detour.edges.contains(&edge), "objazd (sz-routing) omija zablokowany odcinek", "objazd go zawiera");
         let plus_min = (detour.secs as i64 - base.secs as i64).max(0) as f64 / 60.0;
+        let kind = if is_bridge { "most" } else { "odcinek (bez mostu na trasie)" };
 
-        let before = self.panel.state()?;
         let plan_before = before.plan.as_ref().map(|p| p.id).unwrap_or(0);
         let through_before = plan_routes_through(&before, line);
         let mid = ((line[0].0 + line[1].0) / 2.0, (line[0].1 + line[1].1) / 2.0);
@@ -613,22 +628,22 @@ impl Run {
         })?;
         check!(near(o2.credibility, 0.75), "wiarygodność 0,75 po dwóch kierowcach", o2.credibility);
         check!(o2.blocks_routing, "utrudnienie blokuje trasy", "nie blokuje");
-        let (st, _, _) = self.wait("nowy plan bez trasy przez zablokowany most", 6, |s| {
+        let (st, _, _) = self.wait("nowy plan bez trasy przez zablokowany odcinek", 6, |s| {
             let p = s.plan.as_ref()?;
-            (p.id > plan_before && plan_routes_through(s, line) == 0).then(|| s.clone())
+            (p.id > plan_before && plan_routes_through(s, line) == 0 && p.routes.iter().any(|r| r.vehicle_id == a_vehicle)).then(|| s.clone())
         })?;
         let plan_after = st.plan.as_ref().map(|p| p.id).unwrap_or(0);
-        let detail = format!(
-            "most (odcinek {edge}): wiarygodność 0,50 → {:.2}, blokuje; plan #{plan_before} → #{plan_after}; objazd W1→Szpital Praski +{plus_min:.0} min, omija odcinek {edge} (liczone sz-routing jak na telefonie)",
+        let new_route = st.plan.as_ref().and_then(|p| p.routes.iter().find(|r| r.vehicle_id == a_vehicle)).ok_or_else(|| anyhow!("brak nowej trasy pojazdu {a_vehicle}"))?;
+        check!(!line_uses_edge(&new_route.line, line), "nowa trasa pojazdu omija zablokowany odcinek", "przechodzi przez niego");
+        check!(new_route.line != route.line, "nowa trasa pojazdu inna niż przed blokadą", "taka sama");
+        let vname = vehicle_name(&st, a_vehicle);
+        let through_after = plan_routes_through(&st, line);
+        check!(through_before >= 1, "przed blokadą ≥ 1 trasa planu przez odcinek", through_before);
+        let a = self.order_a.unwrap_or(0);
+        Ok(Done::Ok(format!(
+            "{kind} {edge}: wiarygodność 0,50 → {:.2}, blokuje; plan #{plan_before} → #{plan_after}; trasa {vname} (Z-{a}) zmieniona na omijającą odcinek (tras planu przez niego: {through_before} → {through_after}); objazd +{plus_min:.0} min, omija odcinek {edge} (sz-routing jak na telefonie)",
             o2.credibility
-        );
-        if through_before == 0 {
-            return Ok(Done::Partial(
-                detail,
-                "żadna trasa planu nie przechodziła przez most przed blokadą, więc „nowe trasy” sprawdzono tylko jako przeliczenie planu i brak tras przez blokadę".into(),
-            ));
-        }
-        Ok(Done::Ok(format!("{detail}; tras planu przez most: {through_before} → 0")))
+        )))
     }
 
     fn s9(&mut self) -> Result<Done> {

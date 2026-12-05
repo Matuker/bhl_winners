@@ -57,7 +57,7 @@ podsumowanie z listą kroków częściowo sprawdzonych i niesprawdzonych (nic ni
 | 5 | odmowa, akceptacja, milczenie | obca firma dostaje 403; po odmowie w <= 3 s nowa oferta dla innej firmy; zlecenie `awaiting_driver`; milcząca oferta wygasa i idzie dalej; zaakceptowane bez zmian |
 | 6 | kierowca offline | `awaiting_driver`, kolejka pusta (serwer i telefon) |
 | 7 | kierowca łączy się i przyjmuje | `confirmed`, kolejka z 1 pozycją (serwer i telefon) |
-| 8 | dwóch kierowców zgłasza most z trasy W1 → Szpital Praski | wiarygodność 0,50 → 0,75, blokuje; nowy plan bez trasy przez most; objazd liczony `sz-routing` |
+| 8 | dwóch kierowców zgłasza most z faktycznej trasy planu pojazdu wiozącego zlecenie A (po kroku 5 to K4 z W3, nie z W1) | wiarygodność 0,50 → 0,75, blokuje; nowy plan ma dla tego pojazdu inną trasę bez zablokowanego odcinka; objazd liczony `sz-routing` |
 | 9 | fałszywki (zły podpis, nieznany autor, brak uprawnień) w sesji mesh | 3 odrzucenia; sąsiedzi i serwer ich nie dostali; `events_total` i liczniki odrzuceń serwera bez zmian; brak wpisu w stanie |
 | 10 | odebrano, dostarczono, placówka potwierdza | `closed`, potrzeba `delivered`, stan magazynu zmniejszony, rezerwacja 0; zlecenia pomocnicze anulowane |
 | 11 | restart serwera | patrz niżej |
