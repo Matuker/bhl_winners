@@ -1,0 +1,10 @@
+.git/
+**/target/
+**/node_modules/
+**/build/
+**/.dart_tool/
+var/
+dist/
+mobile/android/.gradle/
+mobile/windows/
+*.log

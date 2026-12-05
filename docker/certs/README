@@ -1,0 +1,2 @@
+# Opcjonalne dodatkowe certyfikaty CA (*.crt, PEM) dla budowania za serwerem proxy/antywirusem z przechwytywaniem TLS.
+# Pliki *.crt z tego katalogu trafiają do magazynu zaufanych certyfikatów obrazów. Nie commituj ich (zob. docker/certs/README).
