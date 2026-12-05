@@ -68,6 +68,55 @@ pub fn inflate_raw(data: &[u8], dict: Option<&[u8]>) -> anyhow::Result<Vec<u8>> 
     }
 }
 
+/// Format zlib (RFC 1950) ze słownikiem wstępnym, poziom 9: nagłówek `78 xx` z bitem FDICT,
+/// DICTID (Adler-32 słownika), dane DEFLATE, Adler-32 danych. Tak działa `DEFLATE_DICT`.
+pub fn deflate_zlib_dict(data: &[u8], dict: &[u8]) -> anyhow::Result<Vec<u8>> {
+    let mut c = Compress::new(Compression::best(), true);
+    c.set_dictionary(dict)?;
+    let mut out = Vec::with_capacity(data.len() / 2 + 64);
+    loop {
+        let before_in = c.total_in() as usize;
+        let before_out = out.len();
+        out.reserve(256);
+        let status = c.compress_vec(&data[before_in..], &mut out, FlushCompress::Finish)?;
+        if status == Status::StreamEnd {
+            return Ok(out);
+        }
+        if c.total_in() as usize == before_in && out.len() == before_out {
+            anyhow::bail!("kompresja nie postępuje");
+        }
+    }
+}
+
+/// Odwrotność `deflate_zlib_dict`. Strumień prosi o słownik (FDICT): podajemy `dict` po sygnale
+/// „need dict”; DICTID niezgodny ze słownikiem kończy się błędem. Z limitem rozmiaru wyniku.
+pub fn inflate_zlib_dict(data: &[u8], dict: &[u8]) -> anyhow::Result<Vec<u8>> {
+    let mut d = Decompress::new(true);
+    let mut out = Vec::with_capacity(data.len() * 3);
+    let mut dict_set = false;
+    loop {
+        let before_in = d.total_in() as usize;
+        let before_out = out.len();
+        out.reserve(1024);
+        match d.decompress_vec(&data[before_in..], &mut out, FlushDecompress::Finish) {
+            Ok(Status::StreamEnd) => return Ok(out),
+            Ok(_) => {}
+            Err(e) if e.needs_dictionary().is_some() && !dict_set => {
+                d.set_dictionary(dict)?;
+                dict_set = true;
+                continue;
+            }
+            Err(e) => return Err(e.into()),
+        }
+        if out.len() > MAX_INFLATED_BYTES {
+            anyhow::bail!("rozpakowane dane przekraczają limit");
+        }
+        if d.total_in() as usize == before_in && out.len() == before_out {
+            anyhow::bail!("dane zlib uszkodzone lub obcięte");
+        }
+    }
+}
+
 /// Zserializowany `EventList` (bajty przed kompresją).
 pub fn event_list_bytes(events: &[SignedEvent]) -> Vec<u8> {
     EventList { events: events.to_vec() }.encode_to_vec()
@@ -86,7 +135,7 @@ pub fn encode_list(list: Vec<u8>, peer_dict: u32) -> Batch {
         }
     }
     if peer_dict >= DICT_VERSION {
-        if let Ok(z) = deflate_raw(&list, Some(DICT_V1)) {
+        if let Ok(z) = deflate_zlib_dict(&list, DICT_V1) {
             if z.len() < best_len {
                 best = Some(Batch { data: z, codec: Codec::DeflateDict as i32, dict: DICT_VERSION });
             }
@@ -109,7 +158,7 @@ pub fn encode_batch_with(events: &[SignedEvent], codec: Codec, dict: u32) -> any
         Codec::Deflate => Batch { data: deflate_raw(&list, None)?, codec: Codec::Deflate as i32, dict: 0 },
         Codec::DeflateDict => {
             let d = dict_for(dict).ok_or_else(|| anyhow::anyhow!("nieznana wersja słownika {dict}"))?;
-            Batch { data: deflate_raw(&list, Some(d))?, codec: Codec::DeflateDict as i32, dict }
+            Batch { data: deflate_zlib_dict(&list, d)?, codec: Codec::DeflateDict as i32, dict }
         }
     })
 }
@@ -122,7 +171,7 @@ pub fn batch_list_bytes(b: &Batch) -> anyhow::Result<Vec<u8>> {
         Codec::Deflate => inflate_raw(&b.data, None),
         Codec::DeflateDict => {
             let d = dict_for(b.dict).ok_or_else(|| anyhow::anyhow!("nieznana wersja słownika {}", b.dict))?;
-            inflate_raw(&b.data, Some(d))
+            inflate_zlib_dict(&b.data, d)
         }
     }
 }
@@ -207,6 +256,26 @@ mod tests {
         let z = deflate_raw(&data, Some(DICT)).unwrap();
         let wynik = inflate_raw(&z, Some(b"inny slownik zupelnie"));
         assert!(wynik.map(|o| o != data).unwrap_or(true));
+    }
+
+    #[test]
+    fn deflate_dict_to_zlib_z_fdict_i_dictid() {
+        let data = sample();
+        let z = deflate_zlib_dict(&data, DICT_V1).unwrap();
+        // Dart polega na tym: CMF = 0x78 (deflate, okno 32 KB), FLG ma bit FDICT (0x20),
+        // (CMF*256 + FLG) % 31 == 0, a DICTID = Adler-32 słownika (big endian).
+        assert_eq!(z[0], 0x78);
+        assert_eq!(z[1] & 0x20, 0x20);
+        assert_eq!((u16::from(z[0]) * 256 + u16::from(z[1])) % 31, 0);
+        let (mut a, mut b) = (1u32, 0u32);
+        for &x in DICT_V1 {
+            a = (a + u32::from(x)) % 65521;
+            b = (b + a) % 65521;
+        }
+        assert_eq!(&z[2..6], &((b << 16) | a).to_be_bytes());
+        assert_eq!(inflate_zlib_dict(&z, DICT_V1).unwrap(), data);
+        assert!(inflate_zlib_dict(&z, b"inny slownik").is_err());
+        assert!(inflate_zlib_dict(&z[..z.len() / 2], DICT_V1).is_err());
     }
 
     #[test]
