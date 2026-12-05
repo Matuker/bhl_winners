@@ -89,7 +89,7 @@ Batch encodeList(Uint8List list, int peerDict) {
   final z = deflateRaw(list);
   if (z.length < bestLen) {
     bestLen = z.length;
-    best = Batch(data: z, codec: Codec.DEFLATE, dict: 0);
+    best = Batch(data: z, codec: Codec.DEFLATE);
   }
   if (dictSupported && peerDict >= dictVersion) {
     final zd = deflateRaw(list, dict: dictV1);
@@ -97,7 +97,7 @@ Batch encodeList(Uint8List list, int peerDict) {
       best = Batch(data: zd, codec: Codec.DEFLATE_DICT, dict: dictVersion);
     }
   }
-  return best ?? Batch(data: list, codec: Codec.RAW, dict: 0);
+  return best ?? Batch(data: list);
 }
 
 /// Paczka ze zdarzeń; `peerDict` = `Hello.dict` rozmówcy (0 = nie zna słownika).
@@ -110,9 +110,9 @@ Batch encodeBatchWith(List<SignedEvent> events, Codec codec, int dict) {
   final list = eventListBytes(events);
   switch (codec) {
     case Codec.RAW:
-      return Batch(data: list, codec: Codec.RAW, dict: 0);
+      return Batch(data: list);
     case Codec.DEFLATE:
-      return Batch(data: deflateRaw(list), codec: Codec.DEFLATE, dict: 0);
+      return Batch(data: deflateRaw(list), codec: Codec.DEFLATE);
     case Codec.DEFLATE_DICT:
       final d = dictFor(dict);
       if (d == null) throw FormatException('nieznana wersja słownika $dict');

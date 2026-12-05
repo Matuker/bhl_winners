@@ -7,7 +7,7 @@ import 'compress.dart';
 import 'dict_v1.dart' show dictVersion;
 import 'node.dart';
 import 'ranges.dart';
-import 'session.dart' show TransferStats;
+import 'session.dart' show TransferStats, buildHello;
 import 'store.dart';
 import 'trust.dart' show Origin, RejectException;
 
@@ -90,15 +90,7 @@ class SyncClient {
     var hops = node.store.hopsForPeer(_serverPeer);
     if (hops.length > hopRing) hops = hops.sublist(hops.length - hopRing);
     final req = pb.SyncRequest(
-      hello: pb.Hello(
-        proto: 1,
-        device: node.device,
-        label: node.label,
-        maxBytes: maxBytes,
-        haveHash: myHash,
-        knownPeerHash: knownPeerHash,
-        dict: advertisedDictVersion,
-      ),
+      hello: buildHello(node, maxBytes: maxBytes, haveHash: myHash, knownPeerHash: knownPeerHash),
       have: includeHave ? have.toProto() : null,
       batch: batch,
       hops: hops,
