@@ -57,6 +57,14 @@ impl Rng {
     pub fn bytes(&mut self, n: usize) -> Vec<u8> {
         (0..n).map(|_| self.next() as u8).collect()
     }
+    pub fn bytes_upto(&mut self, max: u64) -> Vec<u8> {
+        let n = self.below(max) as usize;
+        self.bytes(n)
+    }
+    pub fn bytes_one_of(&mut self, lens: &[usize]) -> Vec<u8> {
+        let n = lens[self.below(lens.len() as u64) as usize];
+        self.bytes(n)
+    }
 }
 
 // ───────────────────────── aktorzy i nadania ─────────────────────────
@@ -449,4 +457,30 @@ pub fn temp_dir(name: &str) -> std::path::PathBuf {
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
+}
+
+// ───────────────────────── bomba dekompresyjna ─────────────────────────
+
+/// Surowy DEFLATE, który rozpakowuje się do `megabytes` MB zer, a waży ok. 1 KB na MB.
+/// Budowa: pierwszy MB z `Sync`, potem powtórzony blok drugiego MB (odwołuje się tylko do okna
+/// zer, więc jest samodzielny), na końcu blok końcowy.
+pub fn deflate_bomb(megabytes: usize) -> Vec<u8> {
+    use flate2::{Compress, Compression, FlushCompress};
+    assert!(megabytes >= 2);
+    let zeros = vec![0u8; 1 << 20];
+    let mut c = Compress::new(Compression::best(), false);
+    let mut first = Vec::with_capacity(1 << 16);
+    c.compress_vec(&zeros, &mut first, FlushCompress::Sync).unwrap();
+    assert_eq!(c.total_in(), 1 << 20);
+    let mut block = Vec::with_capacity(1 << 16);
+    c.compress_vec(&zeros, &mut block, FlushCompress::Sync).unwrap();
+    assert_eq!(c.total_in(), 2 << 20);
+    let mut end = Vec::with_capacity(256);
+    c.compress_vec(&[], &mut end, FlushCompress::Finish).unwrap();
+    let mut out = first;
+    for _ in 1..megabytes {
+        out.extend_from_slice(&block);
+    }
+    out.extend_from_slice(&end);
+    out
 }
