@@ -1,0 +1,94 @@
+# 11 — Demo, prezentacja, dokumentacja
+
+## 1. Scenariusz danych (Warszawa)
+
+Plik `data/scenario/warszawa.json`. Obsada wystarczająca do demo i nieprzytłaczająca na mapie.
+
+| Typ | Liczba | Przykłady |
+|---|---|---|
+| Szpitale | 3 | Szpital Praski (prawy brzeg), Szpital Dzieciątka Jezus, Szpital Czerniakowski |
+| Punkty pomocy | 2 | Plac Defilad, Politechnika — Gmach Główny |
+| Schronienie | 1 | Torwar |
+| Punkty poboru wody | 2 | Plac Wileński, Pole Mokotowskie |
+| Magazyny | 3 | W1 Odolany, W2 Port Praski, W3 Siekierki |
+| Przewoźnicy | 3 | TransMaz, SpedPol, Flota Miejska |
+| Pojazdy z kierowcami | 6 | K1–K6, po dwa na firmę, pojemność 6–12 j.ł. |
+| Produkty | 6 | woda, żywność, leki, paliwo, koce, agregaty |
+
+Układ jest dobrany pod blokadę mostu: szpital po prawej stronie Wisły, najlepiej zaopatrzony magazyn po lewej. Zablokowanie mostu Poniatowskiego wymusza objazd innym mostem i jest widoczne na mapie z daleka. Współrzędne weryfikuje paczka S4 względem grafu.
+
+## 2. Urządzenia w demo
+
+| Urządzenie | Rola | Łączność |
+|---|---|---|
+| Laptop | serwer + panel (dwa okna: sztab, spedytor) + projektor z topologią | sieć lokalna |
+| Telefon A | placówka (Szpital Praski) | tryb samolotowy + Bluetooth |
+| Telefon B | mieszkaniec | tryb samolotowy + Bluetooth |
+| Telefon C | kierowca K3, jednocześnie brama | Bluetooth + Wi-Fi laptopa |
+| Symulator | pozostali kierowcy i placówki | w procesie na laptopie |
+
+## 3. Demo na żywo (ok. 3 minuty)
+
+| # | Co robimy | Co widzi jury | Kryterium |
+|---|---|---|---|
+| 1 | Stan wyjściowy: wszystko online | Panel sztabu: mapa, potrzeby, flota. Na projektorze topologia. | P |
+| 2 | Telefony A i B w tryb samolotowy | Pasek łączności: „Serwer: brak · W pobliżu: 2” | O |
+| 3 | Placówka: woda, „wystarczy na 2 h”, Wyślij (3 dotknięcia) | Topologia: komunikat skacze placówka → mieszkaniec → brama → serwer, przy każdym skoku „105 B”. Potrzeba wskakuje na górę listy z odliczaniem. | O, D |
+| 4 | Sztab: „Zatwierdź wszystkie” (1 kliknięcie) | Podpowiedź z wyjaśnieniem: „K3 (SpedPol): 12 min szybciej niż K5, zlecenie krytyczne”. Rezerwacja w magazynie. | I, D |
+| 5 | Spedytor jednej firmy: „Odrzuć” | Po 2–3 s nowa oferta dla innej firmy z wyjaśnieniem; zaakceptowane trasy się nie ruszają. | I |
+| 6 | Kierowca C: propozycja → „Przyjmij” | Panel: „oczekuje na potwierdzenie” zmienia się w „potwierdzone”. Wcześniej kolejka kierowcy była pusta. | P, O |
+| 7 | Symulowany kierowca i sztab zgłaszają blokadę mostu | Wiarygodność rośnie 1/3 → 3/3. Telefon C: „Objazd: +6 min, omija most Poniatowskiego” → „Jadę objazdem”. | I |
+| 8 | Telefon B: „Wyślij fałszywkę” | Telefony: „Odrzucono 1 komunikat: nieważny podpis”. Topologia: czerwony komunikat odbija się. | I, O |
+| 9 | Kierowca: Odebrano → Dostarczono. Placówka: „Potwierdź odbiór” | Zlecenie zamknięte; status punktu na telefonie mieszkańca zmienia się z wiekiem „przed chwilą · mesh”; prognoza magazynu: „W2: woda za ok. 9 h”. | P, K |
+| 10 | (jeśli zostanie 15 s) zabicie serwera i start | Panel wraca z tym samym stanem. | K |
+
+Zapas: nagranie tego przebiegu oraz `scripts/demo` odtwarzający go na symulatorze.
+
+## 4. Konspekt prezentacji (5 minut)
+
+| Czas | Slajd | Treść |
+|---|---|---|
+| 0:00 – 0:35 | **Otwarcie** | 28 kwietnia 2025, Hiszpania i Portugalia: w kilka sekund znika prąd w całym kraju, po kilku godzinach padają stacje bazowe na bateriach. Wrzesień 2024, południe Polski: zalane mosty, odcięte miejscowości. W obu przypadkach pomoc istniała — brakowało informacji, gdzie jest i którędy dojedzie. *(Liczby zweryfikować w źródłach przed prezentacją.)* |
+| 0:35 – 1:00 | **Teza** | SZTAFETA: informacja o pomocy dociera tak jak pomoc — przekazywana z rąk do rąk. Telefony mieszkańców i pojazdy floty przenoszą podpisane komunikaty bez internetu. |
+| 1:00 – 4:00 | **Demo na żywo** | Scenariusz z sekcji 3. Jedna osoba mówi, druga obsługuje telefony. |
+| 4:00 – 4:30 | **Jak to działa** | Jeden diagram: podpisany dziennik zdarzeń → skrót stanu kilkaset bajtów → tylko brakujące zmiany, najważniejsze najpierw. Serwer to jeden plik na laptopie albo Raspberry Pi. |
+| 4:30 – 4:50 | **Kryteria** | Tabela: kryterium → co pokazaliśmy (sekcja 6). |
+| 4:50 – 5:00 | **Dalej** | Moduł w mObywatelu (13,5 mln użytkowników = gotowa sieć), LoRa w pojazdach, szyfrowanie dla adresatów. |
+
+Przygotowane odpowiedzi na pytania jury:
+
+| Pytanie | Odpowiedź |
+|---|---|
+| Co, jeśli ktoś ukradnie telefon kierowcy? | Unieważnienie klucza ma najwyższy priorytet w meshu; zdarzenia po wskazanym numerze są odrzucane. |
+| Czy mieszkaniec może zaśmiecić mapę? | Nie ma klucza, więc nie może nic napisać. Jego telefon tylko przenosi komunikaty podpisane przez innych. |
+| Co z zegarami bez sieci? | Zegar hybrydowy, a tam gdzie się da, rozstrzyga numer kolejny autora, nie czas. |
+| Skalowanie do miasta? | Piszą tylko zweryfikowane konta, więc skrót stanu rośnie z liczbą placówek i kierowców, nie mieszkańców. Podział na regiony. |
+| Dlaczego nie LLM? | Planowanie musi działać na laptopie bez sieci i dawać powtarzalny, wytłumaczalny wynik. |
+| Co serwer robi, gdy padnie? | Stan jest w dzienniku na dysku; po starcie odtwarza się sam. Telefony w tym czasie działają dalej na swoich kopiach. |
+| Co jest atrapą? | SMS i LoRa. Klucze demo są wyprowadzane z frazy. Szyfrowanie adresatów jest zaprojektowane, nie zaimplementowane. |
+
+## 5. README (wymóg regulaminu)
+
+Struktura pliku `README.md` w korzeniu repozytorium:
+
+1. **Jedno zdanie i zrzut ekranu** (panel + telefon + topologia).
+2. **Uruchomienie jedną komendą:** `docker compose up` albo `cargo run -p sz-server`; adres panelu; `scripts/demo` dla scenariusza na symulatorze; instalacja APK.
+3. **Diagram architektury** (Mermaid z rozdz. 02).
+4. **Jak to działa** w pięciu akapitach: dziennik zdarzeń, synchronizacja, mesh, planista, trasy.
+5. **Wykorzystane rozwiązania i technologie** — tabela: technologia, do czego, dlaczego (z rozdz. 01, sekcja 1) oraz lista bibliotek z licencjami i źródeł danych (OpenStreetMap, Protomaps).
+6. **Jak spełniamy kryteria** — tabela z sekcji 6.
+7. **Testy:** jak uruchomić, co pokrywają, wynik scenariusza E2E.
+8. **Co jest atrapą i co dalej** — uczciwie.
+9. **Zespół i sposób pracy** (w tym użycie agentów AI przy implementacji).
+
+Dodatkowo `docs/OVERVIEW.md` (przegląd) i `docs/spec/` (ta specyfikacja) jako dokumentacja projektowa.
+
+## 6. Jak spełniamy kryteria
+
+| Kryterium | Waga | Co pokazujemy |
+|---|---|---|
+| Innowacyjność | 30% | Przeliczanie przyrostowe ALNS z zamrożeniem i karą za zmianę planu; jedno zdanie wyjaśnienia przy każdym przydziale; wiarygodność utrudnień z niezależnych, podpisanych potwierdzeń (odsiewanie fałszywych alarmów); objazd liczony na telefonie offline (dynamiczne ścieżki); prognoza wyczerpania zapasów (symulacja czasu przetrwania); flota jako nośnik danych |
+| Odporność | 20% | Brak chmury: serwer to jeden plik w sieci lokalnej; aplikacje działają w pełni offline; mesh telefon–telefon; skrót stanu kilkaset bajtów i wymiana tylko braków; format binarny z licznikiem bajtów na żywo; priorytety transmisji; okna synchronizacji i tryb oszczędny; odtwarzanie po restarcie |
+| Praktyczność | 20% | Pełna ścieżka od zgłoszenia do potwierdzonej dostawy na pięciu rolach; pilność z „na ile wystarczy”; rezerwacje magazynowe; publiczna mapa pomocy tylko do odczytu |
+| Design | 20% | Ciemny motyw, kontrast 7:1; główna akcja w 1 dotknięciu (zgłoszenie potrzeby w 3); wiek i źródło przy każdej informacji; wiarygodność jako segmenty ze słowem; kolor nigdy jedynym nośnikiem |
+| Kompletność | 10% | Idempotentne łączenie zdarzeń i reguły konfliktów pokryte testami niezależności od kolejności; wektory zgodności Rust ↔ Dart; scenariusz E2E; uruchomienie jedną komendą; uczciwa lista atrap |
