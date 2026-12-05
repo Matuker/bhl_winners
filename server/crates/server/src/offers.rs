@@ -145,9 +145,21 @@ pub fn approve_key(core: &mut Core, key: &str) -> Approved {
                 return Approved::Refused(why);
             }
             // Magazyn wskazany przez sztab przy „Zleć przewóz” obowiązuje do pierwszej oferty.
+            // Planista przypina go (`OrderIn.source_lock`), więc pozycja planu ma ten sam magazyn;
+            // rozjazd oznacza nieaktualną podpowiedź i nie jest maskowany podmianą źródła.
             let ever_offered = core.world.offers_iter().any(|x| x.order_id == id);
             let src = match (o.from_site, ever_offered) {
-                (Some(s), false) => s,
+                (Some(s), false) => {
+                    if item.source_site != s {
+                        return Approved::Refused(format!(
+                            "Podpowiedź planu wskazuje magazyn {}, a zlecenie {} ma wskazany magazyn {}; przelicz plan.",
+                            item.source_site,
+                            order_label(id),
+                            s
+                        ));
+                    }
+                    s
+                }
                 _ => item.source_site,
             };
             let avail = core.world.stock_available(src, o.product).2;
