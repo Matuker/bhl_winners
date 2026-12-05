@@ -13,6 +13,7 @@ import '../core/crypto.dart';
 import '../core/keys.dart';
 import '../core/store.dart';
 import '../domain/domain.dart';
+import '../domain/reroute.dart';
 import '../gen/sztafeta.pbenum.dart' as pbe;
 import '../routing/road_graph.dart' show RoadGraph;
 import 'beacon_emitter.dart';
@@ -33,6 +34,8 @@ class AppStack {
     required this.sync,
     required this.position,
     required this.repository,
+    required this.graph,
+    required this.reroute,
     required this.settings,
     required BeaconEmitter beacons,
   }) : _beacons = beacons;
@@ -43,6 +46,12 @@ class AppStack {
   final SyncEngine sync;
   final PositionHub position;
   final LiveRepository repository;
+
+  /// Graf drogowy (podkład map ekranów); `null` = brak grafu.
+  final RoadGraph? graph;
+
+  /// Objazdy liczone lokalnie (M11); `null` bez grafu.
+  final RerouteEngine? reroute;
   final KeyValueStore settings;
   final BeaconEmitter _beacons;
   bool _closed = false;
@@ -127,6 +136,8 @@ class AppStack {
       tick: repositoryTick,
     );
     position.attachRoute(repo.currentRoute);
+    final reroute = graph == null ? null : RerouteEngine.forRepository(repo, graph, position);
+    repo.reroute = reroute;
     if (gps != null) position.useGps(gps());
     final beacons = BeaconEmitter(
       node: node,
@@ -144,6 +155,8 @@ class AppStack {
       sync: engine,
       position: position,
       repository: repo,
+      graph: graph,
+      reroute: reroute,
       settings: kv,
       beacons: beacons,
     );
@@ -157,6 +170,7 @@ class AppStack {
     _closed = true;
     await _beacons.dispose();
     await sync.dispose();
+    await reroute?.dispose();
     await repository.dispose();
     await position.dispose();
     await identity.dispose();

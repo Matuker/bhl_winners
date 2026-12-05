@@ -1,5 +1,5 @@
 // Kierowca: mapa. Cała logika (baner objazdu, pytanie „Nadal nieprzejezdne?”, lista utrudnień,
-// podsumowanie trasy) działa już teraz; podkład daje wymienny `DriverMapSurface`.
+// podsumowanie trasy) działa na komponencie mapy `SztafetaMap` (lib/map/).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,8 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../contracts/models.dart';
 import '../../ui/ui.dart';
-import 'driver_map_surface.dart';
+import '../../map/sztafeta_map.dart' show SztafetaMap;
 import 'driver_widgets.dart';
+import 'reroute/reroute_decision.dart';
 
 /// Promień, w którym kierowca dostaje pytanie o potwierdzenie utrudnienia (06 §4).
 const double kConfirmRadiusM = 150;
@@ -24,6 +25,8 @@ class DriverMapScreen extends ConsumerWidget {
     final obstructions = ref.watch(obstructionsProvider).value ?? const <ObstructionVM>[];
     final position = ref.watch(myPositionProvider).value;
     final queue = ref.watch(queueProvider).value ?? const <QueueItemVM>[];
+    final sites = ref.watch(sitesProvider).value ?? const <SiteVM>[];
+    final graph = ref.watch(roadGraphProvider);
 
     final current = queue.isEmpty ? null : queue.first;
     final question = _nearestToConfirm(obstructions, position);
@@ -31,7 +34,7 @@ class DriverMapScreen extends ConsumerWidget {
     // Decyzje oczekujące na dotknięcie. Pierwsza przypięta na dole, kolejne w liście.
     final decisions = <Widget>[
       if (reroute != null)
-        _RerouteDecision(
+        RerouteDecision(
           reroute: reroute,
           onAnswer: (accept) {
             showDriverToast(context, accept ? 'Jedziesz objazdem' : 'Zostajesz na trasie');
@@ -61,13 +64,27 @@ class DriverMapScreen extends ConsumerWidget {
             children: [
               SizedBox(
                 height: 220,
-                child: DriverMapSurface(
-                  route: route,
-                  detour: reroute?.newRoute,
-                  position: position,
-                  obstructions: obstructions,
-                  points: [if (current != null) ...[current.from, current.to]],
-                ),
+                child: graph == null
+                    ? const StateNotice(
+                        icon: Icons.map_outlined,
+                        text: 'Mapa offline niedostępna: brak grafu drogowego w aplikacji.',
+                        color: SzColors.warning,
+                      )
+                    : ClipRRect(
+                        borderRadius: SzRadius.normalAll,
+                        child: SztafetaMap(
+                          graph: graph,
+                          // Przy propozycji objazdu stara trasa zostaje pod kreską objazdu.
+                          currentRoute: reroute?.oldRoute ?? route,
+                          proposedRoute: reroute?.newRoute,
+                          myPosition: position,
+                          obstructions: obstructions,
+                          sites: [
+                            for (final s in sites)
+                              if (current != null && (s.id == current.from.id || s.id == current.to.id)) s,
+                          ],
+                        ),
+                      ),
               ),
               const SizedBox(height: SzSpace.s12),
               if (position == null) ...[
@@ -146,32 +163,6 @@ class DecisionDock extends StatelessWidget {
           child: SingleChildScrollView(child: child),
         ),
       ),
-    );
-  }
-}
-
-class _RerouteDecision extends StatelessWidget {
-  const _RerouteDecision({required this.reroute, required this.onAnswer});
-
-  final RerouteVM reroute;
-  final void Function(bool accept) onAnswer;
-
-  @override
-  Widget build(BuildContext context) {
-    final o = reroute.obstruction;
-    final age = formatAge(DateTime.now().difference(o.info.at));
-    final detail = 'Omija: ${reroute.avoids}. '
-        'Zgłoszenie: ${o.confirmations} ${plural(o.confirmations, 'osoba', 'osoby', 'osób')}, '
-        '${credibilityLabel(o.level)}, sprzed $age.';
-    return DecisionBanner(
-      icon: Icons.alt_route_outlined,
-      title: 'Objazd: +${reroute.addedMinutes} min',
-      detail: detail,
-      info: o.info,
-      positiveLabel: 'Jadę objazdem',
-      negativeLabel: 'Zostaję',
-      onPositive: () => onAnswer(true),
-      onNegative: () => onAnswer(false),
     );
   }
 }

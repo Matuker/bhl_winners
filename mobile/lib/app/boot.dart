@@ -57,7 +57,11 @@ Future<AppBoot> bootApp({
 }) async {
   if (mock) {
     final identity = MockIdentityService.forRole(mockRole ?? Role.resident);
-    return AppBoot([identityServiceProvider.overrideWithValue(identity)], null);
+    final mockGraph = graph ?? (loadGraph ? await _loadGraph() : null);
+    return AppBoot([
+      identityServiceProvider.overrideWithValue(identity),
+      roadGraphProvider.overrideWithValue(mockGraph),
+    ], null);
   }
   final Directory? data = inMemory ? null : (dir ?? Directory(p.join((await getApplicationSupportDirectory()).path, 'sztafeta')));
   final stack = await AppStack.open(
@@ -73,6 +77,7 @@ Future<AppBoot> bootApp({
   );
   return AppBoot([
     appStackProvider.overrideWithValue(stack),
+    roadGraphProvider.overrideWithValue(stack.graph),
     identityServiceProvider.overrideWithValue(stack.identity),
     appRepositoryProvider.overrideWithValue(stack.repository),
   ], stack);
