@@ -1,0 +1,149 @@
+# SZTAFETA — kontenery (docs/spec/12-kontenery.md).
+#
+#   docker compose up                                  serwer + panel na http://localhost:8080
+#   docker compose --profile demo up                   + symulowane telefony w pętli
+#   docker compose run --rm test-rust | test-web       testy
+#   docker compose --profile test up --build --abort-on-container-exit --exit-code-from e2e
+#   docker compose run --rm proto                      kod Dart z proto/ do mobile/lib/gen/
+#   docker compose run --rm data | apk                 dane map | APK do dist/
+#   docker compose down -v                             czysty start
+#
+# Katalogi budowania (target, rejestr cargo, node_modules, pub-cache) leżą na wolumenach
+# nazwanych, nie na podmontowanym repo (Windows).
+
+x-server-build: &server-build
+  context: .
+  dockerfile: docker/server.Dockerfile
+
+x-dev-build: &dev-build
+  context: .
+  dockerfile: docker/dev.Dockerfile
+
+x-rust-cache: &rust-cache
+  - .:/work
+  - cargo-target:/cache/target
+  - cargo-registry:/usr/local/cargo/registry
+  - cargo-git:/usr/local/cargo/git
+
+services:
+  # ---- musi ----------------------------------------------------------------
+  server:
+    build: *server-build
+    image: sztafeta-server
+    restart: unless-stopped
+    ports:
+      - "8080:8080" # wszystkie interfejsy hosta: telefony łączą się z adresem laptopa
+    volumes:
+      - sztafeta-db:/var/lib/sztafeta
+    # Flagi zgodne z docs/spec/05 §1; wartości domyślne pozostałych (demo-timeouts, auto-reoffer, planner-ms).
+    command:
+      - "--listen"
+      - "0.0.0.0:8080"
+      - "--db"
+      - "/var/lib/sztafeta/sztafeta.db"
+      - "--data"
+      - "/app/data"
+      - "--web"
+      - "/app/web/dist"
+
+  sim:
+    profiles: ["demo"]
+    build: *server-build
+    image: sztafeta-server
+    entrypoint: ["sz-sim"]
+    # Scenariusz demo odtwarzany w pętli (R8: tryb „odtwarzaj w pętli”).
+    command: ["scenario", "demo", "--server", "http://server:8080", "--loop"]
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: "no"
+
+  e2e:
+    profiles: ["test"]
+    build: *server-build
+    image: sztafeta-server
+    entrypoint: ["sz-sim"]
+    command: ["scenario", "demo", "--server", "http://server:8080", "--assert"]
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: "no"
+
+  test-rust:
+    profiles: ["test"]
+    build: *dev-build
+    image: sztafeta-dev
+    working_dir: /work/server
+    volumes: *rust-cache
+    command: ["cargo", "test", "--workspace"]
+
+  test-web:
+    profiles: ["test"]
+    image: node:22-bookworm
+    working_dir: /work/web
+    volumes:
+      - .:/work
+      - web-node-modules:/work/web/node_modules
+      - npm-cache:/root/.npm
+    # npm ci, sprawdzenie typów, budowanie, testy.
+    command: ["sh", "-c", "npm ci && npx tsc --noEmit && npm run build && npm test --if-present"]
+
+  proto:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: docker/proto.Dockerfile
+    image: sztafeta-proto
+    volumes:
+      - .:/work
+
+  data:
+    profiles: ["tools"]
+    build: *dev-build
+    image: sztafeta-dev
+    working_dir: /work
+    volumes: *rust-cache
+    # scripts/build-data.sh należy do paczki S4: graf z OSM, kafle, czcionki i ikony do data/.
+    command: ["sh", "scripts/build-data.sh"]
+
+  # ---- powinno być ---------------------------------------------------------
+  test-mobile:
+    profiles: ["test"]
+    image: ghcr.io/cirruslabs/flutter:3.35.6
+    working_dir: /work/mobile
+    volumes:
+      - .:/work
+      - pub-cache:/root/.pub-cache
+      - mobile-dart-tool:/work/mobile/.dart_tool
+    command: ["sh", "-c", "flutter pub get && flutter analyze && flutter test"]
+
+  apk:
+    profiles: ["tools"]
+    image: ghcr.io/cirruslabs/flutter:3.35.6
+    working_dir: /work/mobile
+    volumes:
+      - .:/work
+      - pub-cache:/root/.pub-cache
+      - mobile-dart-tool:/work/mobile/.dart_tool
+      - mobile-build:/work/mobile/build
+      - gradle-cache:/root/.gradle
+    command:
+      - sh
+      - -c
+      - >-
+        flutter pub get &&
+        flutter build apk --release &&
+        mkdir -p /work/dist &&
+        cp build/app/outputs/flutter-apk/app-release.apk /work/dist/sztafeta.apk
+
+volumes:
+  sztafeta-db:
+  cargo-target:
+  cargo-registry:
+  cargo-git:
+  web-node-modules:
+  npm-cache:
+  pub-cache:
+  mobile-dart-tool:
+  mobile-build:
+  gradle-cache:
