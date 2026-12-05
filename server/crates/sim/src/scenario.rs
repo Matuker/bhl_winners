@@ -437,10 +437,11 @@ impl Run {
         self.panel.order(&mk(4, Product::Food))?;
         self.panel.order(&mk(6, Product::Blankets))?;
         let targets = [(4u32, Product::Food), (6, Product::Blankets)];
-        self.wait("podpowiedź albo zlecenia dla trzech celów", 6, |s| {
+        // „Zatwierdź wszystko” działa na bieżącej podpowiedzi: zlecenie ręczne istnieje od razu, ale
+        // w podpowiedzi pojawia się dopiero po przeliczeniu planu — czekamy na pozycje planu, nie na zlecenia.
+        self.wait("podpowiedź planu dla trzech celów", 6, |s| {
             let have = |to: u32, p: Product| {
                 s.plan.as_ref().map(|pl| pl.items.iter().any(|i| i.to_site == to && i.product == p)).unwrap_or(false)
-                    || s.orders.iter().any(|o| o.to_site == to && o.product == p)
             };
             (s.plan.as_ref()?.items.iter().any(|i| i.need_id.as_deref() == Some(need_id.as_str())) && targets.iter().all(|(t, p)| have(*t, *p))).then_some(())
         })?;
@@ -678,7 +679,12 @@ impl Run {
     fn s10(&mut self) -> Result<Done> {
         let a = self.order_a.ok_or_else(|| anyhow!("brak zlecenia A"))?;
         let v = self.a_snapshot.as_ref().and_then(|o| o.vehicle_id).ok_or_else(|| anyhow!("brak pojazdu zlecenia A"))?;
-        let (from, q0) = self.a_stock.ok_or_else(|| anyhow!("brak stanu magazynu z kroku 4"))?;
+        self.a_stock.ok_or_else(|| anyhow!("brak stanu magazynu z kroku 4"))?;
+        // Magazyn źródłowy mógł się zmienić po odmowie i ponownej ofercie (krok 5), więc magazyn
+        // i stan wyjściowy czytamy tuż przed odbiorem, a nie z kroku 4.
+        let st0 = self.panel.state()?;
+        let from = order_of(&st0, a).and_then(|o| o.from_site).ok_or_else(|| anyhow!("zlecenie {a} nie ma magazynu źródłowego"))?;
+        let q0 = stock_row(&st0, from, Product::Water).map(|r| r.qty).ok_or_else(|| anyhow!("brak wiersza magazynu {from} woda"))?;
         let qty = self.a_snapshot.as_ref().map(|o| o.qty).unwrap_or(0);
         self.driver_progress(v, a, pb::Stage::PickedUp)?;
         let (_, _, _) = self.wait("odebrano: stan magazynu zmniejszony", 3, |s| {
