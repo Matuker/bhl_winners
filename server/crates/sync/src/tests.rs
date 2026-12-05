@@ -301,14 +301,6 @@ fn nieznany_slownik_i_smieci_daja_blad() {
     assert!(decode_batch(&junk).is_err());
 }
 
-// ───────────────────────── sesja i brama (wymagają R1) ─────────────────────────
-
-#[test]
-#[ignore = "wymaga R1"]
-fn sesja_i_brama_wymagaja_trust_verify() {
-    // Dokończy tester po scaleniu R1: `Trust::verify` jest potrzebne w `Node::ingest`.
-}
-
 // ───────────────────────── generatory wektorów ─────────────────────────
 
 fn vectors_dir() -> PathBuf {
@@ -402,7 +394,7 @@ fn gen_vectors_ranges() {
 fn gen_vectors_compress() {
     let mut cases = Vec::new();
     for (name, n) in [("jedno_zdarzenie", 1usize), ("pieciu", 5), ("trzydziesci", 30), ("sto_dwadziescia", 120)] {
-        let vs = sample_events(n);
+        let vs = crate::real_tests::signed_sample(n);
         let evs = raws(&vs);
         let list = event_list_bytes(&evs);
         let mut variants = Vec::new();
@@ -424,7 +416,7 @@ fn gen_vectors_compress() {
     write_json(
         "sync_compress.json",
         &json!({
-            "_opis": "EventList skompresowany przez Rust każdym wariantem (raw DEFLATE poziom 9, bez nagłówka zlib); po rozpakowaniu mają wyjść bajty event_list_hex. Zdarzenia mają PODPISY NIEPRAWDZIWE (bajty pseudolosowe): wektor sprawdza tylko kompresję. Słownik: proto/dict-v1.bin.",
+            "_opis": "EventList skompresowany przez Rust każdym wariantem (raw DEFLATE poziom 9, bez nagłówka zlib); po rozpakowaniu mają wyjść bajty event_list_hex. Zdarzenia są prawdziwie podpisane kluczami demo (fraza sztafeta-bhl-2026), podpisy można weryfikować. Słownik: proto/dict-v1.bin.",
             "dict_version": DICT_VERSION,
             "dict_len": DICT_V1.len(),
             "dict_sha256_hex": hex::encode(Sha256::digest(DICT_V1)),
@@ -434,10 +426,10 @@ fn gen_vectors_compress() {
 }
 
 #[test]
-#[ignore = "generator: zapisuje testdata/vectors/sync_order.json (zdarzenia ręcznie zbudowane, bez sz-core)"]
+#[ignore = "generator: zapisuje testdata/vectors/sync_order.json (prawdziwie podpisane)"]
 fn gen_vectors_order() {
-    let now = T0 + 5_000;
-    let set = zestaw();
+    let now = crate::real_tests::T0 + 5_000;
+    let set = crate::real_order::signed_order_set();
     let events: Vec<Value> = set
         .iter()
         .map(|v| {
@@ -456,9 +448,9 @@ fn gen_vectors_order() {
         keys(&evs).iter().map(|(a, q)| format!("{}:{}", hex::encode(a), q)).collect()
     };
     let mut peer = Have::default();
-    peer.insert(A2, 1);
-    peer.insert(A2, 2);
-    peer.insert(A3, 2);
+    peer.insert(set[2].author, set[2].seq);
+    peer.insert(set[3].author, set[3].seq);
+    peer.insert(set[6].author, set[6].seq);
     let all = s.missing_for(&Have::default(), now, 0);
     let two = wire_cost(&all[0]) + wire_cost(&all[1]);
     let cases = vec![
@@ -469,7 +461,7 @@ fn gen_vectors_order() {
     ];
     write_json(
         "sync_order.json",
-        &json!({"_opis": "Zbiór zdarzeń -> kolejność wysyłki (spec 03 §6). Zdarzenia zbudowane ręcznie (bez sz-core, podpisy nieprawdziwe); klasa, zakres i kind podane jawnie. Wygasanie: zdarzenie wygasło, gdy now_ms > (hlc>>16) + ttl_s*1000. max_bytes: ścisły prefiks wg kosztu `cost` (0 = bez limitu).",
+        &json!({"_opis": "Zbiór zdarzeń -> kolejność wysyłki (spec 03 §6). Zdarzenia PRAWDZIWIE podpisane (klucze demo, fraza sztafeta-bhl-2026); klasa, zakres i kind podane jawnie. Wygasanie: zdarzenie wygasło, gdy now_ms >= (hlc>>16) + ttl_s*1000. max_bytes: ścisły prefiks wg kosztu `cost` (0 = bez limitu).",
                 "now_ms": now, "events": events, "cases": cases}),
     );
 }

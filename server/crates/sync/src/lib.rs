@@ -11,6 +11,10 @@ mod session;
 mod store;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod real_tests;
+#[cfg(test)]
+mod real_order;
 
 pub use compress::{
     decode_batch, encode_batch, pack_all, pack_first, DICT_V1, DICT_VERSION, MAX_BATCH_BYTES,

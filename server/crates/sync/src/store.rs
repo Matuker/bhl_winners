@@ -80,6 +80,13 @@ pub trait EventStore: Send {
     /// nigdy zakres serwer. Reszta jak w `missing_for`.
     fn missing_for_server(&self, server_have: &Have, now_ms: u64, max_bytes: usize) -> Vec<SignedEvent>;
     /// Zapamiętuje `Have` rozmówcy (16 ostatnich, najnowszy na końcu).
+    /// Tryb demo (krótsze TTL utrudnień w `Node::emit`); domyślnie wyłączony.
+    fn set_demo(&mut self, demo: bool) {
+        let _ = demo;
+    }
+    fn is_demo(&self) -> bool {
+        false
+    }
     fn remember_peer(&mut self, device: [u8; 8], have: Have) {
         let _ = (device, have);
     }
@@ -152,9 +159,9 @@ pub fn expires_ms(hlc: Hlc, ttl_s: u32) -> u64 {
     }
 }
 
-/// Wygasłe = `teraz` jest po momencie wygaśnięcia.
+/// Wygasłe = `teraz` >= moment wygaśnięcia (jak w sz-core).
 pub fn is_expired(expires_ms: u64, now_ms: u64) -> bool {
-    expires_ms != 0 && now_ms > expires_ms
+    expires_ms != 0 && now_ms >= expires_ms
 }
 
 /// Koszt zdarzenia w `EventList` na przewodzie (treść + znacznik + długość).
@@ -209,6 +216,7 @@ struct Book {
     hops: VecDeque<(u64, Option<[u8; 8]>, HopReport)>,
     next_hop: u64,
     cursors: HashMap<[u8; 8], u64>,
+    demo: bool,
 }
 
 impl Book {
@@ -258,7 +266,12 @@ impl Book {
         let out: Vec<HopReport> = self
             .hops
             .iter()
-            .filter(|(i, from, _)| cursor.is_none_or(|c| *i > c) && *from != Some(peer))
+            .filter(|(i, from, h)| {
+                cursor.is_none_or(|c| *i > c)
+                    && *from != Some(peer)
+                    && h.from_device != peer.as_slice()
+                    && h.to_device != peer.as_slice()
+            })
             .map(|(_, _, h)| h.clone())
             .collect();
         if self.next_hop > 0 {
@@ -363,6 +376,12 @@ impl EventStore for MemStore {
         Ok(())
     }
 
+    fn set_demo(&mut self, demo: bool) {
+        self.book.demo = demo;
+    }
+    fn is_demo(&self) -> bool {
+        self.book.demo
+    }
     fn remember_peer(&mut self, device: [u8; 8], have: Have) {
         self.book.remember(device, have);
     }
@@ -499,7 +518,7 @@ impl SqliteStore {
         let run = || -> anyhow::Result<Vec<SignedEvent>> {
             let mut st = self.conn.prepare_cached(
                 "SELECT author, seq, class, kind, hlc, body, sig FROM events \
-                 WHERE class < 9 AND (expires_ms = 0 OR expires_ms >= ?1)",
+                 WHERE class < 9 AND (expires_ms = 0 OR expires_ms > ?1)",
             )?;
             let mut rows = st.query(params![now_ms as i64])?;
             let mut cands = Vec::new();
@@ -628,6 +647,12 @@ impl EventStore for SqliteStore {
         self.reload_have()
     }
 
+    fn set_demo(&mut self, demo: bool) {
+        self.book.demo = demo;
+    }
+    fn is_demo(&self) -> bool {
+        self.book.demo
+    }
     fn remember_peer(&mut self, device: [u8; 8], have: Have) {
         self.book.remember(device, have);
         self.persist_peers();
