@@ -21,7 +21,7 @@ Binarny, little endian.
 
 - `flags`: bit 0 = jednokierunkowa (a→b); bity 1–3 = klasa drogi (0 autostrada … 6 lokalna); bit 4 = most.
 - **`edge_id` to indeks odcinka w pliku.** Zdarzenie `ObstructionObs` odwołuje się do niego. Blokada dotyczy obu kierunków.
-- Czas przejazdu odcinka w sekundach: `len_m · 3,6 / speed_kmh`, zaokrąglony w górę.
+- Czas przejazdu odcinka w sekundach, w arytmetyce całkowitej: `ceil(len_m · 36 / (speed_kmh · 10))`. Rust i Dart muszą użyć dokładnie tego wzoru (wektor `routing_pairs.json`; zgodność sprawdzamy po sekundach).
 - Zachowujemy wszystkie węzły geometrii (bez ściągania węzłów stopnia 2), żeby linia trasy wyglądała jak ulica.
 - Zgodność wersji: `GET /v1/bootstrap` zwraca `graph_sha256`. W MVP jest jedna wersja pliku, wbudowana w aplikację.
 

@@ -145,6 +145,7 @@ type WsMsg = { t: 'state'; state: State } | { t: 'hop'; hop: Hop } | { t: 'rejec
 Uwagi:
 
 - Współrzędne w polach `line`, `route` i podobnych mają kolejność **[lat, lon]**. `Obstruction.credibility` jest w skali 0..1.
+- `Forecast.series`: 12 punktów `[czas_ms, wartość]` co godzinę od teraz; dla magazynu wartość to dostępna ilość, dla placówki godziny do wyczerpania.
 - Serwer zawsze wysyła **pełny stan**. Przy skali demo to kilkadziesiąt KB w sieci lokalnej, a klient nie musi składać zmian.
 - `PlanItem.frozen = true` to przydziały już zatwierdzone, pokazane w planie dla kontekstu; `approved = false` to pozycje czekające na kliknięcie sztabu.
 - Raporty przeskoków serwer rozsyła w kolejności `at_ms`, także gdy przyszły hurtem z jednej synchronizacji.

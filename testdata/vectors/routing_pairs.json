@@ -1,0 +1,326 @@
+{
+  "comment": "Wektor zgodności routingu Rust ↔ Dart na data/graph/warszawa.szg. Punkt → nearest_node → trasa z blokadami; secs/meters null = brak trasy.",
+  "pairs": [
+    {
+      "blocked": [],
+      "from": {
+        "lat": 52.218958,
+        "lon": 20.968423
+      },
+      "from_node": 22336,
+      "meters": 8899,
+      "secs": 864,
+      "to": {
+        "lat": 52.253155,
+        "lon": 21.022862
+      },
+      "to_node": 26032
+    },
+    {
+      "blocked": [],
+      "from": {
+        "lat": 52.25142,
+        "lon": 21.072564
+      },
+      "from_node": 11370,
+      "meters": 8722,
+      "secs": 851,
+      "to": {
+        "lat": 52.252936,
+        "lon": 20.984946
+      },
+      "to_node": 13756
+    },
+    {
+      "blocked": [],
+      "from": {
+        "lat": 52.192917,
+        "lon": 20.946025
+      },
+      "from_node": 19833,
+      "meters": null,
+      "secs": null,
+      "to": {
+        "lat": 52.269881,
+        "lon": 21.075576
+      },
+      "to_node": 15164
+    },
+    {
+      "blocked": [],
+      "from": {
+        "lat": 52.205854,
+        "lon": 21.072295
+      },
+      "from_node": 25154,
+      "meters": 7484,
+      "secs": 657,
+      "to": {
+        "lat": 52.228462,
+        "lon": 21.079028
+      },
+      "to_node": 35924
+    },
+    {
+      "blocked": [],
+      "from": {
+        "lat": 52.213872,
+        "lon": 21.054912
+      },
+      "from_node": 33392,
+      "meters": 4667,
+      "secs": 373,
+      "to": {
+        "lat": 52.239756,
+        "lon": 21.02146
+      },
+      "to_node": 6961
+    },
+    {
+      "blocked": [],
+      "from": {
+        "lat": 52.229128,
+        "lon": 20.945002
+      },
+      "from_node": 47101,
+      "meters": 6709,
+      "secs": 666,
+      "to": {
+        "lat": 52.189511,
+        "lon": 20.966062
+      },
+      "to_node": 18821
+    },
+    {
+      "blocked": [],
+      "from": {
+        "lat": 52.237599,
+        "lon": 21.055012
+      },
+      "from_node": 31865,
+      "meters": 4385,
+      "secs": 462,
+      "to": {
+        "lat": 52.264422,
+        "lon": 21.030787
+      },
+      "to_node": 44587
+    },
+    {
+      "blocked": [],
+      "from": {
+        "lat": 52.266603,
+        "lon": 20.981537
+      },
+      "from_node": 13340,
+      "meters": 2638,
+      "secs": 300,
+      "to": {
+        "lat": 52.250165,
+        "lon": 20.971012
+      },
+      "to_node": 45601
+    },
+    {
+      "blocked": [],
+      "from": {
+        "lat": 52.265091,
+        "lon": 21.06292
+      },
+      "from_node": 10298,
+      "meters": 10580,
+      "secs": 1010,
+      "to": {
+        "lat": 52.207727,
+        "lon": 21.077369
+      },
+      "to_node": 9575
+    },
+    {
+      "blocked": [],
+      "from": {
+        "lat": 52.272974,
+        "lon": 21.067073
+      },
+      "from_node": 26199,
+      "meters": 9313,
+      "secs": 913,
+      "to": {
+        "lat": 52.227075,
+        "lon": 21.087609
+      },
+      "to_node": 11049
+    },
+    {
+      "blocked": [
+        42986
+      ],
+      "from": {
+        "lat": 52.247816,
+        "lon": 20.985698
+      },
+      "from_node": 24268,
+      "meters": 8787,
+      "secs": 847,
+      "to": {
+        "lat": 52.243448,
+        "lon": 21.083111
+      },
+      "to_node": 16819
+    },
+    {
+      "blocked": [
+        4286
+      ],
+      "from": {
+        "lat": 52.209711,
+        "lon": 21.08077
+      },
+      "from_node": 15355,
+      "meters": 8061,
+      "secs": 875,
+      "to": {
+        "lat": 52.226766,
+        "lon": 20.988865
+      },
+      "to_node": 6016
+    },
+    {
+      "blocked": [
+        16731
+      ],
+      "from": {
+        "lat": 52.25615,
+        "lon": 20.960698
+      },
+      "from_node": 46888,
+      "meters": 12356,
+      "secs": 1107,
+      "to": {
+        "lat": 52.206394,
+        "lon": 21.070411
+      },
+      "to_node": 48065
+    },
+    {
+      "blocked": [
+        4286
+      ],
+      "from": {
+        "lat": 52.213335,
+        "lon": 21.064492
+      },
+      "from_node": 15454,
+      "meters": 9900,
+      "secs": 750,
+      "to": {
+        "lat": 52.218354,
+        "lon": 20.975488
+      },
+      "to_node": 34851
+    },
+    {
+      "blocked": [
+        28770
+      ],
+      "from": {
+        "lat": 52.224799,
+        "lon": 20.960415
+      },
+      "from_node": 32622,
+      "meters": 9299,
+      "secs": 926,
+      "to": {
+        "lat": 52.247944,
+        "lon": 21.065804
+      },
+      "to_node": 12329
+    },
+    {
+      "blocked": [
+        29656,
+        4466
+      ],
+      "from": {
+        "lat": 52.254417,
+        "lon": 21.083544
+      },
+      "from_node": 11384,
+      "meters": 12446,
+      "secs": 1035,
+      "to": {
+        "lat": 52.200097,
+        "lon": 20.974328
+      },
+      "to_node": 14376
+    },
+    {
+      "blocked": [
+        524
+      ],
+      "from": {
+        "lat": 52.206713,
+        "lon": 21.005386
+      },
+      "from_node": 765,
+      "meters": 5442,
+      "secs": 636,
+      "to": {
+        "lat": 52.21722,
+        "lon": 21.067017
+      },
+      "to_node": 15464
+    },
+    {
+      "blocked": [
+        42975,
+        26832
+      ],
+      "from": {
+        "lat": 52.257731,
+        "lon": 21.061005
+      },
+      "from_node": 38407,
+      "meters": 7109,
+      "secs": 747,
+      "to": {
+        "lat": 52.25515,
+        "lon": 20.98844
+      },
+      "to_node": 46262
+    },
+    {
+      "blocked": [
+        4348,
+        39660
+      ],
+      "from": {
+        "lat": 52.251808,
+        "lon": 20.999448
+      },
+      "from_node": 33473,
+      "meters": 7996,
+      "secs": 773,
+      "to": {
+        "lat": 52.223767,
+        "lon": 21.07034
+      },
+      "to_node": 35560
+    },
+    {
+      "blocked": [],
+      "from": {
+        "lat": 52.207399,
+        "lon": 21.062019
+      },
+      "from_node": 36394,
+      "meters": 5309,
+      "secs": 562,
+      "to": {
+        "lat": 52.209351,
+        "lon": 20.999135
+      },
+      "to_node": 505
+    }
+  ]
+}
