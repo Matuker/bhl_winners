@@ -165,3 +165,52 @@ describe('klient API: stockSources (GET /api/stock/sources)', () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe('klient API: odpowiedzi prawdziwego serwera (W4)', () => {
+  it('approvePlan: pełne powodzenie zwraca ok z listą zatwierdzonych', async () => {
+    mockFetch(() => json({ ok: true, approved: [{ key: 'order:1', order_id: 1, offer_id: 1 }], already: [], refused: [] }));
+    expect(await api.approvePlan({ all: true })).toMatchObject({ ok: true, approved: [{ key: 'order:1' }] });
+  });
+
+  it('approvePlan: częściowe odrzucenie (200 z refused) jest błędem z powodem, żeby użytkownik je zobaczył', async () => {
+    mockFetch(() => json({
+      ok: true, approved: [{ key: 'order:1', order_id: 1, offer_id: 1 }], already: [],
+      refused: [{ key: 'order:2', reason: 'Pojazd K2 jest niedostępny; podpowiedź planu jest nieaktualna, przelicz plan.' }],
+    }));
+    const r = await api.approvePlan({ all: true });
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.error).toBe('czesciowo_zatwierdzono');
+      expect(r.message).toContain('niedostępny');
+      expect(r.message).toMatch(/Zatwierdzono: 1/);
+    }
+  });
+
+  it('approvePlan: wszystkie odrzucone to 409 nie_zatwierdzono z komunikatem serwera', async () => {
+    mockFetch(() => json({ ok: false, error: 'nie_zatwierdzono', message: 'Nie ma zlecenia Z-999.' }, 409));
+    expect(await api.approvePlan({ keys: ['order:999'] })).toEqual({ ok: false, error: 'nie_zatwierdzono', message: 'Nie ma zlecenia Z-999.' });
+  });
+
+  it('400 zle_dane (współrzędne utrudnienia) przekazuje komunikat serwera', async () => {
+    mockFetch(() => json({ ok: false, error: 'zle_dane', message: 'Współrzędne muszą być liczbami skończonymi.' }, 400));
+    expect(await api.reportObstruction({ lat: 1000, lon: 21, kind: 'blocked', passable: false }))
+      .toEqual({ ok: false, error: 'zle_dane', message: 'Współrzędne muszą być liczbami skończonymi.' });
+  });
+
+  it('stockSources: 403 tylko_sztab (firma) to błąd z komunikatem', async () => {
+    mockFetch(() => json({ ok: false, error: 'tylko_sztab', message: 'To polecenie może wydać tylko sztab.' }, 403));
+    expect(await api.stockSources({ product: 'water', to_site: 1, qty: 1 })).toEqual({ ok: false, error: 'tylko_sztab', message: 'To polecenie może wydać tylko sztab.' });
+  });
+
+  it('stockSources: pusta lista to sukces z pustą tablicą', async () => {
+    mockFetch(() => json([]));
+    expect(await api.stockSources({ product: 'water', to_site: 1, qty: 99 })).toEqual({ ok: true, data: [] });
+  });
+
+  it('stockSources: kształt spoza kontraktu (brak pola, zły typ) to błąd, nie dane', async () => {
+    mockFetch(() => json([{ site_id: 10, name: 'W1', available: 5, suggested: true }]));
+    expect(await api.stockSources({ product: 'water', to_site: 1, qty: 1 })).toMatchObject({ ok: false, error: 'zly_ksztalt' });
+    mockFetch(() => json({ nie: 'lista' }));
+    expect(await api.stockSources({ product: 'water', to_site: 1, qty: 1 })).toMatchObject({ ok: false, error: 'zly_ksztalt' });
+  });
+});

@@ -116,6 +116,28 @@ describe('magazyn: utrata serwera i wznawianie (spec 08 §1)', () => {
     stop();
   });
 
+  it('błąd połączenia bez zdarzenia „close” (Node/undici) też uruchamia wznowienie, tylko raz', () => {
+    const stop = startLive();
+    const ws = FakeWS.all[0];
+    ws.onerror?.();
+    ws.onerror?.();
+    expect(useStore.getState().conn).toBe('offline');
+    vi.advanceTimersByTime(1000);
+    expect(FakeWS.all).toHaveLength(2);
+    ws.onclose?.(); // spóźnione „close” tego samego gniazda nie planuje drugiego wznowienia
+    vi.advanceTimersByTime(20000);
+    expect(FakeWS.all).toHaveLength(2);
+    stop();
+  });
+
+  it('close() w obsłudze błędu, które samo zgłasza błąd, nie zapętla się', () => {
+    const stop = startLive();
+    const ws = FakeWS.all[0];
+    ws.close = () => { ws.onerror?.(); };
+    expect(() => ws.onerror?.()).not.toThrow();
+    stop();
+  });
+
   it('odstęp wznawiania nie przekracza ok. 8 s', () => {
     const stop = startLive();
     for (let i = 0; i < 12; i++) {

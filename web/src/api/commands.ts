@@ -1,4 +1,4 @@
-import type { Id, Product } from './types';
+import type { Id, Product, StockSource } from './types';
 import { useStore } from '../store/store';
 
 export type CommandResult = { ok: true } | { ok: false; error: string; message: string };
@@ -39,7 +39,25 @@ async function command(path: string, body?: unknown): Promise<CommandResult> {
 }
 
 export const recomputePlan = () => command('/api/plan/recompute');
-export const approvePlan = (sel: { keys: string[] } | { all: true }) => command('/api/plan/approve', sel);
+/**
+ * Zatwierdzenie podpowiedzi planu. Serwer przy częściowym powodzeniu odpowiada 200 z listą `refused`
+ * (np. pojazd wyłączony po policzeniu planu); gdy wszystkie pozycje odrzucone — 409 `nie_zatwierdzono`.
+ * Częściowe odrzucenie zwracamy jako błąd z powodami po polsku, żeby użytkownik go zobaczył (pozostałe pozycje są zatwierdzone).
+ */
+export async function approvePlan(sel: { keys: string[] } | { all: true }): Promise<CommandResult> {
+  const r = await command('/api/plan/approve', sel);
+  if (!r.ok) return r;
+  const refused = (r as { refused?: unknown }).refused;
+  if (!Array.isArray(refused) || refused.length === 0) return r;
+  const reasons = refused.map((x) => (x as { reason?: string }).reason).filter((x): x is string => typeof x === 'string');
+  const approved = (r as { approved?: unknown }).approved;
+  const n = Array.isArray(approved) ? approved.length : 0;
+  return {
+    ok: false,
+    error: 'czesciowo_zatwierdzono',
+    message: `Zatwierdzono: ${n}, odrzucono: ${refused.length}. ${reasons.join(' ')}`.trim(),
+  };
+}
 export const createOrder = (o: {
   to_site: Id; product: Product; qty: number; deadline_min: number; critical: boolean; from_site?: Id;
 }) => command('/api/orders', o);
@@ -63,17 +81,24 @@ export const demoReset = () => command('/api/demo/reset');
 export const injectFake = (variant: 'bad_sig' | 'unknown_author' | 'unauthorized') =>
   command('/api/demo/inject-fake', { variant });
 
-/**
- * „Gdzie jest towar”. Kształt odpowiedzi nie jest zdefiniowany w kontrakcie (types.ts) —
- * zwracamy surowy JSON; do uzupełnienia po prośbie o zmianę kontraktu.
- */
+function isStockSource(x: unknown): x is StockSource {
+  const o = x as Record<string, unknown> | null;
+  return typeof o === 'object' && o !== null && Number.isFinite(o.site_id) && typeof o.name === 'string' &&
+    Number.isFinite(o.available) && Number.isFinite(o.travel_s) && typeof o.suggested === 'boolean';
+}
+
+/** „Gdzie jest towar” (`GET /api/stock/sources`, tylko sztab): magazyny z dostępnym towarem, posortowane czasem dojazdu. */
 export async function stockSources(q: { product: Product; to_site: Id; qty: number }):
-  Promise<{ ok: true; data: unknown } | { ok: false; error: string; message: string }> {
-  const r = await send('GET', `/api/stock/sources?product=${q.product}&to_site=${q.to_site}&qty=${q.qty}`);
-  if (!(r instanceof Response)) return r.ok ? { ok: true, data: null } : r;
+  Promise<{ ok: true; data: StockSource[] } | { ok: false; error: string; message: string }> {
+  const r = await send('GET', `/api/stock/sources?product=${encodeURIComponent(q.product)}&to_site=${q.to_site}&qty=${q.qty}`);
+  if (!(r instanceof Response)) return r.ok ? { ok: true, data: [] } : r;
   try {
     const j: unknown = await r.json();
-    if (r.ok) return { ok: true, data: j };
+    if (r.ok) {
+      if (!Array.isArray(j) || !j.every(isStockSource))
+        return { ok: false, error: 'zly_ksztalt', message: 'Serwer zwrócił nieoczekiwany kształt listy magazynów' };
+      return { ok: true, data: j };
+    }
     const e = j as { error?: string; message?: string };
     return { ok: false, error: e.error ?? `http_${r.status}`, message: e.message ?? 'Błąd serwera' };
   } catch {
