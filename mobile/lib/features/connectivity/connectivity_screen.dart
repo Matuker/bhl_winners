@@ -117,6 +117,12 @@ class _ConnectivityScreenState extends ConsumerState<ConnectivityScreen> {
                 icon: Icons.gpp_bad_outlined,
                 value: '${rejectionLabel(e.key)}: ${e.value}',
               ),
+          if (ref.watch(appStackProvider)?.settingsProblem != null)
+            const InfoRow(
+              label: 'Ustawienia',
+              icon: Icons.info_outline,
+              value: 'Plik ustawień był uszkodzony i został odłożony na bok; przywrócono ustawienia domyślne.',
+            ),
           const SectionHeader('Tryb energii'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: SzSpace.s16),

@@ -111,6 +111,7 @@ class AppStack {
       demoPhrase: demoPhrase,
       verifier: verifier,
       enroll: (pub, lbl) => engineRef!.enroll(pub, lbl),
+      onReset: () => engineRef?.forgetAcks(),
       nowMs: nowMs,
     );
     final engine = SyncEngine(
