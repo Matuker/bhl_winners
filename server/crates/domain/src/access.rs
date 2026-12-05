@@ -85,14 +85,13 @@ impl World {
                     qty: s.qty,
                     reserved: s.reserved,
                     available: s.qty.saturating_sub(s.reserved),
-                    picked_last_60min: picks.iter().map(|p| p.1).sum(),
+                    picked_last_60min: picks.iter().fold(0u32, |a, p| a.saturating_add(p.1)),
                     pickups_last_60min: picks,
                     open_needs_qty: core
                         .needs
                         .iter()
                         .filter(|n| n.state == NeedState::Open && n.product == s.product)
-                        .map(|n| n.qty)
-                        .sum(),
+                        .fold(0u32, |a, n| a.saturating_add(n.qty)),
                 }
             })
             .collect()
