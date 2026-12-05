@@ -4,7 +4,6 @@
 // dotyka `Node`, `World` ani dziennika. Reszta serwera rozmawia z nim przez `AppHandle`.
 
 // Część publicznego API jest przeznaczona dla paczki R7 i nie jest jeszcze używana.
-#![allow(dead_code)]
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -181,20 +180,11 @@ pub struct Core {
     pub enrollments: EnrollStore,
     pub rev: u64,
     dirty: bool,
+    /// Stan orkiestracji (liczniki odroczeń, cache tras, pamięć podpowiedzi).
+    pub orch: orchestrator::Orch,
     /// Własny nadawca do aktora (dla zadań R7, np. wynik z `spawn_blocking`).
     pub tx: mpsc::Sender<Cmd>,
     ws: broadcast::Sender<Arc<str>>,
-}
-
-pub fn via_to_dto(v: SyncVia) -> dto::Via {
-    match v {
-        SyncVia::Local => dto::Via::Local,
-        SyncVia::Server => dto::Via::Server,
-        SyncVia::Nearby => dto::Via::Nearby,
-        SyncVia::Lan => dto::Via::Lan,
-        SyncVia::Sim => dto::Via::Sim,
-        SyncVia::Http => dto::Via::Http,
-    }
 }
 
 /// Nazwa przyczyny odrzucenia, taka jak pole w `Stats.rejected`.
@@ -298,7 +288,8 @@ impl Core {
             tracing::warn!("brak kafli {}; mapa w panelu nie zadziała", tiles_path(&cfg).display());
         }
 
-        let world = World::new(&scenario);
+        let mut world = World::new(&scenario);
+        world.set_demo_timeouts(cfg.demo_timeouts);
         let boot = BootInfo {
             hq_pubkey: hex::encode(hq.public()),
             graph_sha256,
@@ -326,6 +317,7 @@ impl Core {
             enrollments,
             rev: 0,
             dirty: true,
+            orch: orchestrator::Orch::default(),
             tx,
             ws,
         };
@@ -348,17 +340,29 @@ impl Core {
             tracing::info!("dziennik pusty: załadowano {n} zdarzeń startowych ze scenariusza");
         }
         let started = Instant::now();
+        let n = self.rebuild_world();
+        // Liczniki zdarzeń wynikają z dziennika, więc przeżywają restart.
+        self.stats.events_total = n as u64;
+        let mut json_total = 0u64;
+        self.node.store.replay(&mut |e| json_total += sz_core::json_equiv_len(&e.v) as u64);
+        self.stats.json_equiv_bytes = json_total;
+        tracing::info!("odtworzono stan z {} zdarzeń dziennika w {} ms", n, started.elapsed().as_millis());
+        Ok(())
+    }
+
+    /// Odtwarza zaufanie i `World` z dziennika (start, po unieważnieniu klucza). Zwraca liczbę zdarzeń.
+    pub fn rebuild_world(&mut self) -> usize {
         let mut events: Vec<StoredEvent> = Vec::new();
         self.node.store.replay(&mut |e| events.push(e.clone()));
         self.node.trust = Trust::new(self.hq.public());
         self.world = World::new(&self.scenario);
+        self.world.set_demo_timeouts(self.cfg.demo_timeouts);
         for e in &events {
             self.node.trust.apply(&e.v);
             self.world.apply(e);
         }
         self.touch();
-        tracing::info!("odtworzono stan z {} zdarzeń dziennika w {} ms", events.len(), started.elapsed().as_millis());
-        Ok(())
+        events.len()
     }
 
     /// Klucz demo dla roli i podmiotu ze scenariusza (spec 03 §3).
@@ -371,6 +375,7 @@ impl Core {
     pub fn reset_journal(&mut self) -> anyhow::Result<()> {
         // Zwolnienie uchwytu do pliku (Windows nie pozwala usunąć otwartego pliku).
         self.node.store = Box::new(sz_sync::MemStore::new());
+        self.enrollments = EnrollStore::open_in_memory()?;
         for suffix in ["", "-wal", "-shm"] {
             let mut p = self.cfg.db.clone().into_os_string();
             p.push(suffix);
@@ -381,11 +386,13 @@ impl Core {
         }
         self.node.store = Box::new(SqliteStore::open(&self.cfg.db)?);
         self.node.clock = Default::default();
+        self.enrollments = EnrollStore::open(&self.cfg.db)?;
         self.enrollments.clear()?;
         self.plan = None;
         self.plan_approved.clear();
         self.feed.clear();
         self.stats = dto::Stats::default();
+        self.orch = orchestrator::Orch::default();
         self.load_journal()
     }
 
@@ -412,12 +419,16 @@ impl Core {
     }
 
     /// Podpisuje zdarzenie podanym kluczem, zapisuje w dzienniku, nanosi na zaufanie i `World`.
-    /// Nie woła haków R7.
+    /// Zdarzenie istotne dla planu uruchamia odroczone przeliczenie (300 ms ciszy).
     pub fn emit(&mut self, kp: &Keypair, payload: Payload) -> Verified {
         let now = now_ms();
-        let v = self.node.emit(kp, payload, now);
+        let ttl = sz_core::default_ttl_s(&payload, self.cfg.demo_timeouts);
+        let v = self.node.emit_with_ttl(kp, payload, ttl, now);
         self.node.trust.apply(&v);
         self.world.apply(&StoredEvent { v: v.clone(), via: SyncVia::Local, received_ms: now });
+        self.stats.events_total += 1;
+        self.stats.json_equiv_bytes += sz_core::json_equiv_len(&v) as u64;
+        orchestrator::note_payload(self, &v.payload);
         self.touch();
         v
     }
@@ -461,12 +472,9 @@ impl Core {
         self.dirty = true;
     }
 
-    /// Zbiór zablokowanych odcinków do routingu: utrudnienia ze `blocks_routing`.
-    /// Wyznaczany z migawki (patrz raport: brak `World::blocked_edges`).
+    /// Zbiór zablokowanych odcinków do routingu (wiarygodność ≥ 0,5).
     pub fn blocked_edges(&self) -> HashSet<u32> {
-        let now = now_ms();
-        let st = self.snapshot_at(now);
-        st.obstructions.iter().filter(|o| o.blocks_routing).map(|o| o.edge_id).collect()
+        self.world.blocked_edges(now_ms())
     }
 
     /// Czasy przejazdu dla `World::planning_problem`; `None`, gdy nie ma grafu.
@@ -501,8 +509,47 @@ impl Core {
             plan_trigger: self.plan_trigger.clone(),
             plan_computed_at_ms: self.plan_computed_at_ms,
             plan_approved: self.plan_approved.clone(),
+            route_lines: self.orch.route_lines.clone(),
+            edge_lines: self.edge_lines(now),
         };
-        self.world.snapshot(now, self.plan.as_ref(), &extras)
+        let mut st = self.world.snapshot(now, self.plan.as_ref(), &extras);
+        st.forecasts = self.forecasts(now);
+        st
+    }
+
+    /// Geometria odcinków z utrudnieniami (`[lat, lon]`), z grafu.
+    fn edge_lines(&self, now: u64) -> std::collections::BTreeMap<u32, Vec<(f64, f64)>> {
+        let Some(g) = &self.graph else { return Default::default() };
+        let none = std::collections::BTreeMap::new();
+        self.world
+            .obstructions(now, &none)
+            .into_iter()
+            .filter(|o| (o.edge_id as usize) < g.edge_count())
+            .map(|o| (o.edge_id, g.edge_line(o.edge_id).to_vec()))
+            .collect()
+    }
+
+    /// Prognozy; czasy przejazdu między magazynami z grafu (z blokadami), bez grafu: oszacowanie.
+    fn forecasts(&self, now: u64) -> Vec<dto::Forecast> {
+        let Some(g) = &self.graph else {
+            return sz_domain::forecast::forecast(&self.world, self.plan.as_ref(), now);
+        };
+        let ids: Vec<u32> = self.scenario.sites.iter().filter(|s| s.kind == dto::SiteKind::Warehouse).map(|s| s.id).collect();
+        let nodes: Vec<u32> = ids
+            .iter()
+            .map(|id| match self.world.site(*id) {
+                Some(s) => g.nearest_node(s.lat, s.lon),
+                None => 0,
+            })
+            .collect();
+        let m = g.matrix(&nodes, &self.world.blocked_edges(now));
+        let travel = |a: u32, b: u32| -> u32 {
+            match (ids.iter().position(|x| *x == a), ids.iter().position(|x| *x == b)) {
+                (Some(i), Some(j)) => m[i][j],
+                _ => u32::MAX,
+            }
+        };
+        sz_domain::forecast::forecast_with_travel(&self.world, self.plan.as_ref(), now, &travel)
     }
 
     /// Rozgłasza wiadomość wszystkim klientom WebSocket (nie blokuje; brak odbiorców to nie błąd).
@@ -567,7 +614,8 @@ impl Core {
                 self.see_device(dev, &h.label, dto::DeviceKind::Phone, now);
             }
         }
-        let (resp, accepted, hops) = sz_sync::handle_sync(&mut self.node, req, now);
+        let outcome = sz_sync::handle_sync_detailed(&mut self.node, req, now);
+        let sz_sync::SyncOutcome { response: resp, accepted, hops, rejects, .. } = outcome;
 
         // Zaufanie (nadania i unieważnienia) przed projekcją; `apply` ignoruje inne ładunki.
         for v in &accepted {
@@ -575,13 +623,13 @@ impl Core {
             self.world.apply(&StoredEvent { v: v.clone(), via: SyncVia::Http, received_ms: now });
         }
         self.stats.events_total += accepted.len() as u64;
+        self.stats.json_equiv_bytes += accepted.iter().map(|v| sz_core::json_equiv_len(v) as u64).sum::<u64>();
+        for r in rejects {
+            self.note_reject(r, dto::Via::Http);
+        }
         if !accepted.is_empty() {
             orchestrator::on_events(self, &accepted);
             self.touch();
-        }
-        if resp.rejected > 0 {
-            // `handle_sync` zwraca tylko liczbę, bez przyczyn: nie da się ich przypisać do liczników.
-            tracing::warn!("synchronizacja: odrzucono {} zdarzeń (przyczyny nieznane, brak w sygnaturze handle_sync)", resp.rejected);
         }
         self.publish_hops(hops, &accepted);
 
@@ -681,6 +729,7 @@ async fn run(mut core: Core, mut rx: mpsc::Receiver<Cmd>) {
     let mut flush = tokio::time::interval(Duration::from_millis(BROADCAST_MIN_MS));
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     flush.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    guarded("start", || orchestrator::on_start(&mut core));
     loop {
         tokio::select! {
             cmd = rx.recv() => match cmd {

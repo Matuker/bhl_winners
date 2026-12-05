@@ -10,8 +10,6 @@
 //! - progi alertów (spec 04 §9 podaje je dla magazynu; placówce stosujemy te same):
 //!   `warn` < 12 h, `critical` < 3 h albo już wyczerpane.
 
-#![allow(unused_variables)] // stub `forecast`
-
 use sz_planner::Plan;
 
 use crate::dto::{Alert, Forecast, ForecastSubject, Id, Product};
@@ -73,9 +71,126 @@ pub struct WarehouseInput {
     pub alternatives: Vec<Alternative>,
 }
 
-/// Czysta funkcja stanu, planu i czasu.
+/// Klej prognozy: buduje wejścia z `World` i bieżącego planu. Czasy przejazdu między
+/// magazynami (do podpowiedzi „najbliższy zapas”) to oszacowanie z odległości w linii prostej
+/// (30 km/h, współczynnik krętości 1,4); serwer, który zna graf, woła `forecast_with_travel`
+/// z czasami z grafu.
 pub fn forecast(w: &World, plan: Option<&Plan>, now_ms: u64) -> Vec<Forecast> {
-    todo!("klej: R7 — zbudować FacilityInput/WarehouseInput z World i planu, wywołać forecast_inputs")
+    let straight = |a: u32, b: u32| -> u32 {
+        match (w.site(a), w.site(b)) {
+            (Some(x), Some(y)) => {
+                let dy = (x.lat - y.lat) * 111_320.0;
+                let dx = (x.lon - y.lon) * 111_320.0 * x.lat.to_radians().cos();
+                ((dx * dx + dy * dy).sqrt() * 1.4 / (30_000.0 / 3600.0)).round() as u32
+            }
+            _ => u32::MAX,
+        }
+    };
+    forecast_with_travel(w, plan, now_ms, &straight)
+}
+
+/// To samo co `forecast`, z podanym czasem przejazdu `(z_magazynu, do_magazynu)` w sekundach
+/// (`u32::MAX` = brak przejazdu).
+///
+/// Decyzje klejące:
+/// - rezerwacje są już odjęte od `available`, więc do krzywej trafiają tylko planowane odbiory
+///   pozycji jeszcze niezarezerwowanych (nie `frozen`), a rezerwacje z odbiorem w ciągu godziny
+///   zasilają tempo (doliczane do `pickups_last_60min`), żeby nie liczyć ich dwa razy;
+/// - planowane odbiory z ETA w przeszłości są pomijane (odbiór już wpisany albo spóźniony);
+/// - seria placówki bez znanego terminu wyczerpania jest pusta (nie same zera).
+pub fn forecast_with_travel(w: &World, plan: Option<&Plan>, now_ms: u64, travel: &dyn Fn(u32, u32) -> u32) -> Vec<Forecast> {
+    use crate::dto::OrderState;
+    let facilities: Vec<FacilityInput> = w
+        .facility_facts()
+        .into_iter()
+        .map(|f| {
+            let mut deliveries: Vec<Delivery> = f
+                .deliveries
+                .iter()
+                .map(|&(at, q)| Delivery { at_ms: at, qty: f64::from(q), lasts_min_override: None })
+                .collect();
+            if let Some((at, m)) = f.confirmed_lasts_min {
+                match deliveries.iter_mut().find(|d| d.at_ms == at) {
+                    Some(d) => d.lasts_min_override = Some(m),
+                    None => deliveries.push(Delivery { at_ms: at, qty: 0.0, lasts_min_override: Some(m) }),
+                }
+            }
+            FacilityInput {
+                site_id: f.site_id,
+                product: f.product,
+                reported_at_ms: f.reported_at_ms,
+                lasts_min: f.lasts_min,
+                rate_per_h: (f.rate_per_h > 0).then(|| f64::from(f.rate_per_h)),
+                deliveries,
+            }
+        })
+        .collect();
+
+    // planowane odbiory: (magazyn, produkt) -> [(eta_ms, ilość, zamrożone)]
+    let mut planned: std::collections::BTreeMap<(u32, Product), Vec<(u64, f64, bool)>> = Default::default();
+    if let Some(p) = plan {
+        for i in &p.items {
+            let Some(key) = crate::parse_key(&i.order_key) else { continue };
+            let (product, qty) = match key {
+                crate::ItemKey::Order(id) => match w.order(id) {
+                    Some(o)
+                        if matches!(
+                            o.state,
+                            OrderState::Unassigned | OrderState::Offered | OrderState::AwaitingDriver | OrderState::Confirmed
+                        ) =>
+                    {
+                        (o.product, o.qty)
+                    }
+                    _ => continue,
+                },
+                crate::ItemKey::Need(id) => match w.needs_iter().find(|n| n.id == id) {
+                    Some(n) => (n.product, n.qty),
+                    None => continue,
+                },
+            };
+            let eta_ms = u64::try_from(i.eta_pickup_s).unwrap_or(0) * 1000;
+            if eta_ms < now_ms {
+                continue;
+            }
+            planned.entry((i.source_site, product)).or_default().push((eta_ms, f64::from(qty), i.frozen));
+        }
+    }
+
+    let facts = w.warehouse_facts(now_ms);
+    let warehouses: Vec<WarehouseInput> = facts
+        .iter()
+        .map(|m| {
+            let mine = planned.get(&(m.site_id, m.product)).cloned().unwrap_or_default();
+            let reserved_next_hour: f64 =
+                mine.iter().filter(|(eta, _, frozen)| *frozen && *eta <= now_ms + HOUR_MS).map(|(_, q, _)| *q).sum();
+            WarehouseInput {
+                site_id: m.site_id,
+                name: w.site(m.site_id).map(|s| s.name.clone()).unwrap_or_default(),
+                product: m.product,
+                qty: f64::from(m.qty),
+                reserved: f64::from(m.reserved),
+                pickups_last_60min: f64::from(m.picked_last_60min) + reserved_next_hour,
+                planned_pickups: mine.iter().filter(|(_, _, frozen)| !*frozen).map(|(e, q, _)| (*e, *q)).collect(),
+                open_demand: f64::from(m.open_needs_qty),
+                alternatives: facts
+                    .iter()
+                    .filter(|a| a.product == m.product && a.site_id != m.site_id && a.available > 0)
+                    .map(|a| Alternative {
+                        site_id: a.site_id,
+                        name: w.site(a.site_id).map(|s| s.name.clone()).unwrap_or_default(),
+                        available: f64::from(a.available),
+                        travel_s: travel(a.site_id, m.site_id),
+                    })
+                    .collect(),
+            }
+        })
+        .collect();
+
+    let mut out = forecast_inputs(&facilities, &warehouses, now_ms);
+    for f in out.iter_mut().filter(|f| f.subject == ForecastSubject::Facility && f.depletes_at_ms.is_none()) {
+        f.series.clear();
+    }
+    out
 }
 
 /// Prognozy dla zestawu wejść: najpierw placówki, potem magazyny (kolejność wejścia).

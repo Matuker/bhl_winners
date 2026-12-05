@@ -15,7 +15,7 @@ pub struct ApiError {
 
 pub type ApiResult<T> = Result<T, ApiError>;
 
-#[allow(dead_code)] // konstruktory używane także przez paczkę R7
+
 impl ApiError {
     pub fn new(status: StatusCode, error: impl Into<String>, message: impl Into<String>) -> ApiError {
         ApiError { status, error: error.into(), message: message.into() }

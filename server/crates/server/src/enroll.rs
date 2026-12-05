@@ -2,7 +2,6 @@
 // ale poza nim — prośba nie jest zdarzeniem i nie podróżuje meshem.
 
 // Część publicznego API jest przeznaczona dla paczki R7 i nie jest jeszcze używana.
-#![allow(dead_code)]
 
 use std::path::Path;
 
@@ -70,6 +69,17 @@ impl EnrollStore {
                 pubkey BLOB NOT NULL,
                 label TEXT NOT NULL,
                 requested_at_ms INTEGER NOT NULL
+            );",
+        )?;
+        Ok(EnrollStore { conn })
+    }
+
+    /// Tymczasowy zbiór w pamięci (na czas podmiany pliku dziennika).
+    pub fn open_in_memory() -> anyhow::Result<EnrollStore> {
+        let conn = Connection::open_in_memory()?;
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS enrollments (
+                code TEXT PRIMARY KEY, pubkey BLOB NOT NULL, label TEXT NOT NULL, requested_at_ms INTEGER NOT NULL
             );",
         )?;
         Ok(EnrollStore { conn })
