@@ -24,6 +24,15 @@ Lokalny `master` zawiera gałęzie `praca/serwer`, `praca/panel`, `praca/mobile`
 
 **Niesprawdzone:** Nearby między telefonami w trybie samolotowym (emulator tego nie umie; w emulatorze widać tylko, że po nadaniu uprawnień wykrywanie Bluetooth usługi `pl.sztafeta.mesh` startuje), LAN w prawdziwej sieci Wi-Fi, panel oglądany w przeglądarce (rozszerzenie Chrome nie było podłączone), `test-rust` / `test-web` / `test-mobile` w kontenerach, wzorniki.
 
+### Test na telefonach (5.12.2026, ok. 23:10–23:25) — Nearby DZIAŁA
+
+Dwa telefony właściciela: Samsung SM-G990B (Android 16) i SM-S928B (Android 17).
+
+- **Aplikacja próbna, oba w trybie samolotowym, Bluetooth i lokalizacja włączone:** wykrycie w niecałą sekundę, połączenie po ok. 7 s (kanał szyfrowany Bluetooth), 1 KB potwierdzone po 230 ms, 16 KB po 626 ms, dane w obie strony, bez błędów.
+- **Pełna aplikacja:** SM-S928B jako brama (Wi-Fi, serwer `http://<IP laptopa>:8080`, serwer uruchomiony z `--listen 0.0.0.0:8080`), SM-G990B jako placówka (rola nadana z prośby `/v1/enroll`), potem w trybie samolotowym. Stan placówki zapisany na telefonie bez sieci („brakuje: leki”, notatka) dotarł na serwer przez telefon-bramę (`sites[1].status`, autor = klucz telefonu) i był widoczny w panelu.
+- Nie sprawdzono: zgłoszenie potrzeby i pełna ścieżka zlecenia na telefonach, łańcuch trzech telefonów, zasięg i zachowanie przy zrywaniu połączenia.
+- Uwaga dla pokazu: oba APK mają ten sam identyfikator pakietu; aplikacja próbna i pełna nie rozmawiają ze sobą. Ekran uprawnień nie pojawia się, jeśli uprawnienia nadano wcześniej (np. w aplikacji próbnej).
+
 ### Co zrobiono w tej sesji
 
 - **Serwer:** D1 — planista przypina wskazany magazyn (`OrderIn.source_lock`; brak towaru → zlecenie nieprzydzielone z powodem). Wyjaśnienie po wygaśnięciu oferty: „nie odpowiedział w czasie” (tylko tekst po stronie serwera; kod `AfterRefusal` w proto bez zmian, więc telefon kierowcy nadal pokaże „odmówił”). Pomocnik testów czeka na gotowość serwera i ponawia tylko błędy sprzed odpowiedzi.
@@ -45,7 +54,7 @@ Lokalny `master` zawiera gałęzie `praca/serwer`, `praca/panel`, `praca/mobile`
 
 ### Otwarte
 
-1. **Test Nearby na co najmniej dwóch telefonach w trybie samolotowym** — nadal największe ryzyko; oba APK są w `dist/`. Potem łańcuch trzech telefonów.
+1. Telefony: pełna ścieżka zlecenia (potrzeba → oferta → kierowca) i łańcuch trzech telefonów w trybie samolotowym — podstawowa łączność Nearby jest już potwierdzona (sekcja wyżej).
 2. **Decyzja:** czy aktywacja demo ma nadawać rolę telefonowi bez serwera i sąsiadów (czerwony test `m10_spec_identity_test.dart`, „aktywacja demo zastępuje rejestrację”).
 3. Panel: obejrzeć w prawdziwej przeglądarce 1920×1080 na prawdziwym serwerze; akceptacja wzorników panelu i aplikacji; wybór podkładu mapy w aplikacji.
 4. Telefon kierowcy po wygaśnięciu oferty pokaże „odmówił” — pełna naprawa wymaga nowego kodu w proto (np. `AFTER_EXPIRY`) i szablonów.
