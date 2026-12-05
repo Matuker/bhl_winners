@@ -13,25 +13,16 @@ const int maxBatchBytes = 16 * 1024;
 /// Zabezpieczenie przed bombą kompresyjną: tyle najwyżej wolno rozpakować.
 const int maxInflatedBytes = 4 * 1024 * 1024;
 
-/// UWAGA — BLOKADA ZGODNOŚCI ZE SŁOWNIKIEM (do decyzji człowieka, zob. raport M2).
-///
-/// `dart:io` ignoruje parametr `dictionary` w trybie `raw: true` (i w koderze, i w dekoderze:
-/// wynik kodera jest bajt w bajt taki sam z słownikiem i bez, a dekoder nie rozpakowuje
-/// strumieni Rust skompresowanych ze słownikiem: „Filter error, bad data”). Dopóki decyzja
-/// nie zapadnie, wariant DEFLATE_DICT jest WYŁĄCZONY jawnie: ten kod go nie nadaje
-/// (`Hello.dict` = [advertisedDictVersion] = 0, więc serwer i drugi telefon też go nie użyją),
-/// a przy odbiorze zgłasza [FormatException]. Zmiana na `true` wymaga rozwiązania blokady.
-const bool dictSupported = false;
+/// Wariant DEFLATE_DICT = format ZLIB (RFC 1950, 0x78 + bit FDICT) ze słownikiem wstępnym, poziom 9
+/// (decyzja człowieka; dart:io ignoruje słownik w trybie raw). DEFLATE bez słownika zostaje surowy.
+const bool dictSupported = true;
 
 /// Wersja słownika ogłaszana w `Hello.dict` (0 = nie znam słownika).
 const int advertisedDictVersion = dictSupported ? dictVersion : 0;
 
-/// Raw DEFLATE (bez nagłówka zlib), poziom 9. Słownik tylko gdy [dictSupported].
+/// DEFLATE poziom 9: bez słownika raw, ze słownikiem format zlib (wariant DEFLATE_DICT).
 Uint8List deflateRaw(List<int> data, {Uint8List? dict}) {
-  if (dict != null && !dictSupported) {
-    throw UnsupportedError('kompresja ze słownikiem niewspierana przez dart:io w trybie raw');
-  }
-  final enc = ZLibEncoder(raw: true, level: 9, dictionary: dict);
+  final enc = ZLibEncoder(raw: dict == null, level: 9, dictionary: dict);
   return Uint8List.fromList(enc.convert(data));
 }
 
@@ -41,7 +32,7 @@ Uint8List inflateRaw(List<int> data, {Uint8List? dict}) {
   final out = BytesBuilder(copy: false);
   final sink = _LimitSink(out);
   try {
-    final conv = ZLibDecoder(raw: true, dictionary: dict).startChunkedConversion(sink);
+    final conv = ZLibDecoder(raw: dict == null, dictionary: dict).startChunkedConversion(sink);
     conv.add(data);
     conv.close();
   } on FormatException {
@@ -138,7 +129,6 @@ Uint8List batchListBytes(Batch b) {
     case Codec.DEFLATE:
       return inflateRaw(b.data);
     case Codec.DEFLATE_DICT:
-      if (!dictSupported) throw const FormatException('DEFLATE_DICT niewspierany (blokada dart:io raw+słownik)');
       final d = dictFor(b.dict);
       if (d == null) throw FormatException('nieznana wersja słownika ${b.dict}');
       return inflateRaw(b.data, dict: d);

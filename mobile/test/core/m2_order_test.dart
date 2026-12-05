@@ -16,7 +16,7 @@ Uint8List hex(String s) => authorFromHex(s);
 
 String keyOf(pb.SignedEvent e) {
   final k = eventKeyOf(e)!;
-  return '${authorHex(k.author)}:${k.seq}';
+  return '${byteKeyHex(k.author)}:${k.seq}';
 }
 
 Have haveOf(List<dynamic> l) {
@@ -103,7 +103,7 @@ void main() {
       final all = n.store.missingFor(Have(), 1780000001000, 0);
       final two = n.store.missingFor(Have(), 1780000001000, wireCost(all[0]) + wireCost(all[1]));
       expect(two.length, 2);
-      expect(keyOf(two.first), '${authorHex(author8(2))}:1');
+      expect(keyOf(two.first), '${byteKeyHex(author8(2))}:1');
     });
 
     test('KeyRevoked czyści zdarzenia autora po last_valid_seq', () async {

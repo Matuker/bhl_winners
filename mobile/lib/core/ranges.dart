@@ -8,7 +8,7 @@ import 'package:fixnum/fixnum.dart';
 import '../gen/sztafeta.pb.dart' as pb;
 
 /// Zapis szesnastkowy bajtów (klucz autora w mapach; kolejność tekstowa = kolejność bajtów).
-String authorHex(List<int> b) {
+String byteKeyHex(List<int> b) {
   final sb = StringBuffer();
   for (final x in b) {
     sb.write(x.toRadixString(16).padLeft(2, '0'));
@@ -169,7 +169,7 @@ class Have {
   Iterable<MapEntry<Uint8List, RangeSet>> get entries =>
       _m.entries.map((e) => MapEntry(authorFromHex(e.key), e.value));
 
-  RangeSet? rangesOf(List<int> author) => _m[authorHex(author)];
+  RangeSet? rangesOf(List<int> author) => _m[byteKeyHex(author)];
 
   pb.Have toProto() => pb.Have(
         authors: [
@@ -195,7 +195,7 @@ class Have {
       }
       final r = RangeSet.fromPairs(pairs);
       if (!r.isEmpty) {
-        h._m.putIfAbsent(authorHex(a.author), RangeSet.new).union(r);
+        h._m.putIfAbsent(byteKeyHex(a.author), RangeSet.new).union(r);
       }
     }
     return h;
@@ -207,9 +207,9 @@ class Have {
     return Uint8List.fromList(d.sublist(0, 8));
   }
 
-  void insert(List<int> author, int seq) => _m.putIfAbsent(authorHex(author), RangeSet.new).insert(seq);
+  void insert(List<int> author, int seq) => _m.putIfAbsent(byteKeyHex(author), RangeSet.new).insert(seq);
 
-  bool contains(List<int> author, int seq) => _m[authorHex(author)]?.contains(seq) ?? false;
+  bool contains(List<int> author, int seq) => _m[byteKeyHex(author)]?.contains(seq) ?? false;
 
   void union(Have other) {
     for (final e in other._m.entries) {

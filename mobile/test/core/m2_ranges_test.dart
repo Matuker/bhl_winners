@@ -8,7 +8,7 @@ import 'package:sztafeta/core/ranges.dart';
 import 'package:sztafeta/gen/sztafeta.pb.dart' as pb;
 
 Uint8List hex(String s) => authorFromHex(s);
-String toHex(List<int> b) => authorHex(b);
+String toHex(List<int> b) => byteKeyHex(b);
 
 Have haveOf(List<dynamic> l) {
   final h = Have();
