@@ -205,7 +205,8 @@ class Session {
     final h = _peerHello;
     final peerHave = _peerHave;
     if (h == null || peerHave == null) return;
-    final events = node.store.missingFor(peerHave, nowMs, h.maxBytes);
+    final all = node.store.missingFor(peerHave, nowMs, 0);
+    final events = all.sublist(0, _takeByBytes(all, h.maxBytes));
     final have = peerHave.clone();
     for (final ev in events) {
       final k = eventKeyOf(ev);
@@ -284,4 +285,17 @@ class Session {
     node.store.pushHops([hop], null);
     out.hops.add(hop);
   }
+}
+
+/// Ile zdarzeń z posortowanej listy zmieści się w `maxBytes` (0 = bez limitu). Gdy lista nie
+/// jest pusta, zwraca co najmniej 1: pojedyncze zdarzenie ponad limit i tak idzie, żeby każda
+/// runda robiła postęp (jak `take_by_bytes` w `server/crates/sync/src/gateway.rs`).
+int _takeByBytes(List<pb.SignedEvent> events, int maxBytes) {
+  if (maxBytes == 0) return events.length;
+  var used = 0;
+  for (var i = 0; i < events.length; i++) {
+    used += wireCost(events[i]);
+    if (used > maxBytes) return i < 1 ? 1 : i;
+  }
+  return events.length;
 }
