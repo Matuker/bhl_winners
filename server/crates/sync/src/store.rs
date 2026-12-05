@@ -447,6 +447,8 @@ pub struct SqliteStore {
 impl SqliteStore {
     pub fn open(path: &Path) -> anyhow::Result<SqliteStore> {
         let conn = Connection::open(path)?;
+        // Zajęta baza (np. równoległy odczyt/checkpoint) ma czekać, a nie kończyć się błędem SQLITE_BUSY.
+        conn.busy_timeout(std::time::Duration::from_millis(5000))?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         Self::init(conn)
@@ -640,10 +642,22 @@ impl EventStore for SqliteStore {
     }
 
     fn purge_author_after(&mut self, author: AuthorId, last_valid_seq: u64) -> anyhow::Result<()> {
-        self.conn.execute(
-            "DELETE FROM events WHERE author = ?1 AND seq > ?2",
-            params![author.as_slice(), last_valid_seq as i64],
-        )?;
+        // `seq` jest zapisany jako i64 przez rzutowanie `as` (seq ≥ 2^63 → liczba ujemna), więc
+        // porównanie `seq > ?` w SQL nie oddaje porównania u64. Rozbijamy je na dwa przedziały.
+        let last = last_valid_seq as i64;
+        if last_valid_seq < (1u64 << 63) {
+            // Usuwamy: (last, i64::MAX] oraz wszystkie zapisane jako ujemne (seq ≥ 2^63).
+            self.conn.execute(
+                "DELETE FROM events WHERE author = ?1 AND (seq > ?2 OR seq < 0)",
+                params![author.as_slice(), last],
+            )?;
+        } else {
+            // `last` ≥ 2^63 jest zapisane jako ujemne: usuwamy tylko ujemne większe od niego.
+            self.conn.execute(
+                "DELETE FROM events WHERE author = ?1 AND seq < 0 AND seq > ?2",
+                params![author.as_slice(), last],
+            )?;
+        }
         self.reload_have()
     }
 

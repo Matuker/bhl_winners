@@ -46,6 +46,13 @@ impl Node {
         }
         self.trust.apply(&v);
         self.clock.observe(v.hlc, now_ms);
+        self.purge_if_revoked(&v);
+        Ok(Some(v))
+    }
+
+    /// Po unieważnieniu klucza usuwa z magazynu zdarzenia autora z `seq > last_valid_seq`.
+    /// Wspólne dla przyjęcia z zewnątrz (`ingest`) i własnego wystawienia (`emit`).
+    fn purge_if_revoked(&mut self, v: &Verified) {
         if let Payload::KeyRevoked(r) = &v.payload {
             if let Ok(author) = AuthorId::try_from(r.author.as_slice()) {
                 self.store
@@ -53,7 +60,6 @@ impl Node {
                     .expect("błąd czyszczenia magazynu po unieważnieniu klucza");
             }
         }
-        Ok(Some(v))
     }
 
     /// Tworzy, podpisuje i zapisuje własne zdarzenie (`Via::Local`) z domyślnym TTL (tryb normalny).
@@ -80,6 +86,7 @@ impl Node {
         };
         self.store.insert(&v, Via::Local, now_ms).expect("błąd zapisu zdarzenia do magazynu");
         self.trust.apply(&v);
+        self.purge_if_revoked(&v);
         v
     }
 }

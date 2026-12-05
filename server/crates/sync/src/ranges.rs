@@ -47,12 +47,19 @@ impl RangeSet {
     }
 
     /// Normalizuje dowolne pary (kolejność, nakładanie, styk). Pary z `od > do` są pomijane.
+    /// Złożoność O(n log n): jedno sortowanie i jedno scalenie (bez wstawiania z przesuwaniem).
     pub fn from_pairs(pairs: &[(u64, u64)]) -> RangeSet {
-        let mut r = RangeSet::default();
-        for &(lo, hi) in pairs {
-            r.insert_range(lo, hi);
+        let mut sorted: Vec<(u64, u64)> = pairs.iter().copied().filter(|&(lo, hi)| lo <= hi).collect();
+        sorted.sort_unstable();
+        let mut ranges: Vec<(u64, u64)> = Vec::new();
+        for (lo, hi) in sorted {
+            match ranges.last_mut() {
+                // Nakłada się lub sąsiaduje z poprzednim (`lo <= last.hi + 1`).
+                Some(last) if lo <= last.1.saturating_add(1) => last.1 = last.1.max(hi),
+                _ => ranges.push((lo, hi)),
+            }
         }
-        r
+        RangeSet { ranges }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -70,8 +77,15 @@ impl RangeSet {
     }
 
     pub fn union(&mut self, other: &RangeSet) {
-        for &(l, h) in &other.ranges {
-            self.insert_range(l, h);
+        if other.ranges.len() <= 4 {
+            for &(l, h) in &other.ranges {
+                self.insert_range(l, h);
+            }
+        } else {
+            // Duży zbiór: jedno scalenie zamiast wielu wstawień z przesuwaniem.
+            let mut all = std::mem::take(&mut self.ranges);
+            all.extend_from_slice(&other.ranges);
+            self.ranges = RangeSet::from_pairs(&all).ranges;
         }
     }
 
@@ -124,13 +138,18 @@ impl Have {
 
     /// Dane z sieci są niezaufane: autorzy o złej długości i nieparzyste końcówki są pomijane.
     pub fn from_proto(p: &pb::Have) -> Have {
-        let mut h = Have::default();
+        // Najpierw zbieramy pary per autor (ten sam autor może wystąpić wielokrotnie), potem
+        // jednorazowo normalizujemy: koszt O(n log n) zamiast kwadratowego.
+        let mut collected: BTreeMap<AuthorId, Vec<(u64, u64)>> = BTreeMap::new();
         for a in &p.authors {
             let Ok(id) = <AuthorId>::try_from(a.author.as_slice()) else { continue };
-            let pairs: Vec<(u64, u64)> = a.ranges.chunks_exact(2).map(|c| (c[0], c[1])).collect();
+            collected.entry(id).or_default().extend(a.ranges.chunks_exact(2).map(|c| (c[0], c[1])));
+        }
+        let mut h = Have::default();
+        for (id, pairs) in collected {
             let r = RangeSet::from_pairs(&pairs);
             if !r.is_empty() {
-                h.0.entry(id).or_default().union(&r);
+                h.0.insert(id, r);
             }
         }
         h

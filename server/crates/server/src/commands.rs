@@ -219,9 +219,10 @@ fn order_create(core: &mut Core, req: &PanelReq) -> ApiResult<Value> {
         deadline_s: now / 1000 + u64::from(deadline_min) * 60,
         critical,
     }));
+    let dest_name = core.world.site(to_site).map_or_else(|| format!("punkt {to_site}"), |s| s.name.clone());
     core.push_feed(
         dto::FeedLevel::Info,
-        format!("Zlecono przewóz {}: {} j.ł. do punktu {to_site}{}.", offers::order_label(order_id), qty, if dest_kind == dto::SiteKind::Warehouse { " (przesunięcie)" } else { "" }),
+        format!("Zlecono przewóz {}: {} j.ł. do placówki {dest_name}{}.", offers::order_label(order_id), qty, if dest_kind == dto::SiteKind::Warehouse { " (przesunięcie)" } else { "" }),
         Some(format!("order:{order_id}")),
     );
     Ok(json!({"order_id": order_id, "from_site": from_site}))
@@ -270,6 +271,7 @@ fn stock_sources(core: &Core, product: dto::Product, to_site: u32, qty: u32) -> 
 }
 
 fn stock_sources_cmd(core: &Core, req: &PanelReq) -> ApiResult<Value> {
+    hq(req)?; // stany magazynów są poufne: firmy ich nie widzą
     let q = &req.query;
     let product = parse_product(&Value::String(q.get("product").cloned().unwrap_or_default()))?;
     let to_site: u32 = q.get("to_site").and_then(|s| s.parse().ok()).ok_or_else(|| bad("Brak parametru to_site."))?;
@@ -435,6 +437,10 @@ fn obstruction(core: &mut Core, req: &PanelReq) -> ApiResult<Value> {
     hq(req)?;
     let lat = body_f64(&req.body, "lat")?;
     let lon = body_f64(&req.body, "lon")?;
+    // Współrzędne spoza globu (albo NaN/∞) nie mają odcinka do przyciągnięcia: 400 zamiast paniki w grafie.
+    if !(lat.is_finite() && lon.is_finite() && (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon)) {
+        return Err(bad("Współrzędne muszą być liczbami skończonymi: szerokość od -90 do 90, długość od -180 do 180."));
+    }
     let passable = body_bool(&req.body, "passable")?;
     let kind = match body_str(&req.body, "kind")?.as_str() {
         "blocked" => pb::ObstructionKind::Blocked,

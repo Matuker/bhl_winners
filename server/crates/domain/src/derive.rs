@@ -303,7 +303,9 @@ pub fn build(raw: &Raw, scn: &Scenario) -> Core {
 
     // --- tożsamości z nadań (rola tylko z KeyGrant); autor bez nadania to sztab (klucz-korzeń)
     let mut grants: Vec<&Rec<pb::KeyGrant>> = raw.grants.values().filter(|g| live(&g.author, g.seq)).collect();
-    grants.sort_by_key(|g| g.ord());
+    // przy ponownym nadaniu tego samego klucza obowiązuje nadanie o najniższym seq sztabu (jak sz_core::Trust::apply);
+    // sortujemy malejąco, by najniższe wstawiło się ostatnie
+    grants.sort_by_key(|g| std::cmp::Reverse((g.seq, g.ord())));
     for g in grants {
         let role = Role::try_from(g.p.role).unwrap_or(Role::Unspecified);
         core.idents.insert(
@@ -504,6 +506,9 @@ pub fn build(raw: &Raw, scn: &Scenario) -> Core {
         let mut banned_vehicles: Vec<u32> = Vec::new();
         let mut ever_acc: BTreeSet<u32> = BTreeSet::new();
         let mut cancel_sent: BTreeSet<u32> = BTreeSet::new();
+        // przyjęte odpowiedzi kierowcy (porządek, rodzaj): do ustalenia, czy w chwili zdarzenia
+        // postępu zlecenie było jeszcze w jego kolejce
+        let mut accepted_by_vehicle: BTreeMap<u32, Vec<((u64, AuthorId, u64), pb::ProposalKind)>> = BTreeMap::new();
         for &v in &vehs {
             let adds: Vec<&&Rec<pb::Proposal>> =
                 ord_props.iter().filter(|p| p.p.vehicle_id == v && p.p.kind == pb::ProposalKind::Add as i32).collect();
@@ -511,6 +516,7 @@ pub fn build(raw: &Raw, scn: &Scenario) -> Core {
                 ord_props.iter().filter(|p| p.p.vehicle_id == v && p.p.kind == pb::ProposalKind::Cancel as i32).collect();
             let ans: Vec<&Ans> = ord_ans.iter().filter(|a| a.vehicle == v).collect();
             let latest_acc = ans.iter().filter(|a| a.accept).max_by_key(|a| a.ord);
+            accepted_by_vehicle.insert(v, ans.iter().filter(|a| a.accept).map(|a| (a.ord, a.kind)).collect());
             let first_add = ans.iter().filter(|a| a.accept && a.kind == pb::ProposalKind::Add).min_by_key(|a| a.ord);
             if ans.iter().any(|a| !a.accept && a.kind == pb::ProposalKind::Add) {
                 banned_vehicles.push(v);
@@ -565,6 +571,16 @@ pub fn build(raw: &Raw, scn: &Scenario) -> Core {
                 continue;
             }
             let veh = subject_of(&p.author);
+            // po przyjętym CANCEL pozycji nie ma w kolejce kierowcy (03 §2): późny postęp ignorujemy,
+            // chyba że kierowca przyjął zlecenie ponownie (ostatnia przyjęta odpowiedź przed zdarzeniem to ADD)
+            let p_ord = (p.hlc, p.author, p.seq);
+            let left_queue = accepted_by_vehicle
+                .get(&veh)
+                .and_then(|v| v.iter().filter(|(o, _)| *o < p_ord).max_by_key(|(o, _)| *o))
+                .is_some_and(|(_, k)| *k == pb::ProposalKind::Cancel);
+            if left_queue {
+                continue;
+            }
             let stage_v = pb::Stage::try_from(p.p.stage).unwrap_or(pb::Stage::Unspecified);
             let rank = match stage_v {
                 pb::Stage::PickedUp => 1u8,
@@ -883,7 +899,8 @@ pub fn build(raw: &Raw, scn: &Scenario) -> Core {
     let mut reserved: BTreeMap<(u32, Product), u32> = BTreeMap::new();
     for o in orders.values().filter(|o| o.reserves()) {
         if let Some(site) = o.from_site {
-            *reserved.entry((site, o.product)).or_default() += o.qty;
+            let e = reserved.entry((site, o.product)).or_default();
+            *e = e.saturating_add(o.qty); // nasycenie: skrajne ilości nie mogą przepełnić sumy
         }
     }
     for ((site, product), (qty, meta)) in stock_final {
