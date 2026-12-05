@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -34,7 +37,11 @@ Future<void> launchApp(Future<AppBoot> Function() boot, {bool gallery = false}) 
   runApp(
     ProviderScope(
       overrides: started.overrides,
-      child: SztafetaApp(gallery: gallery),
+      child: SztafetaApp(
+        gallery: gallery,
+        // Ekran uprawnień tylko przy prawdziwym starcie na Androidzie (nie we wzorniku, nie na danych wzorcowych).
+        permissionGate: !gallery && !kMock && !kIsWeb && Platform.isAndroid,
+      ),
     ),
   );
 }
