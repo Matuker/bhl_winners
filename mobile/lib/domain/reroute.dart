@@ -69,10 +69,23 @@ class RerouteEngine implements RerouteSource {
 
   /// Trasa kierowcy do bieżącego celu (od chwili wyznaczenia albo ostatniego przyjętego objazdu);
   /// `null` bez pozycji, bez celu albo gdy trasy nie ma.
-  RouteVM? get route => _active?.toRouteVM();
+  RouteVM? get currentRoute => _active?.toRouteVM();
 
-  /// Zmiany trasy kierowcy (broadcast).
-  Stream<RouteVM?> get routeChanges => _routeOut.stream;
+  /// Trasa kierowcy jako strumień: przy subskrypcji stan aktualny, potem zmiany (nowy cel,
+  /// zjazd z trasy, przyjęty objazd).
+  @override
+  Stream<RouteVM?> get route {
+    late StreamController<RouteVM?> c;
+    StreamSubscription<RouteVM?>? s;
+    c = StreamController<RouteVM?>(
+      onListen: () {
+        c.add(currentRoute);
+        s = _routeOut.stream.listen(c.add);
+      },
+      onCancel: () => s?.cancel(),
+    );
+    return c.stream;
+  }
 
   @override
   Stream<RerouteVM?> get proposal {

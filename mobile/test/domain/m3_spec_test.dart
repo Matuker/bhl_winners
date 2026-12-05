@@ -1798,5 +1798,7 @@ class _FakeReroute implements RerouteSource {
   @override
   Stream<RerouteVM?> get proposal => ctrl.stream;
   @override
+  Stream<RouteVM?> get route => const Stream<RouteVM?>.empty();
+  @override
   Future<void> answer(bool accept) async => answers.add(accept);
 }

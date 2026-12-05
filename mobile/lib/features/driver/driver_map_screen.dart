@@ -74,8 +74,7 @@ class DriverMapScreen extends ConsumerWidget {
                         borderRadius: SzRadius.normalAll,
                         child: SztafetaMap(
                           graph: graph,
-                          // Przy propozycji objazdu stara trasa zostaje pod kreską objazdu.
-                          currentRoute: reroute?.oldRoute ?? route,
+                          currentRoute: route,
                           proposedRoute: reroute?.newRoute,
                           myPosition: position,
                           obstructions: obstructions,

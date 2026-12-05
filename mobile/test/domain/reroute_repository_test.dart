@@ -111,10 +111,10 @@ void main() {
     repo.obsCtl.add([_obs(g, 0)]);
     repo.queueCtl.add(const []);
     await settle();
-    expect(engine.route, isNull);
+    expect(engine.currentRoute, isNull);
     repo.queueCtl.add([_item(QueueStage.pickedUp, toId: 0)]);
     await settle();
-    expect(engine.route, isNull);
+    expect(engine.currentRoute, isNull);
     expect(got.last, isNull);
   });
 }

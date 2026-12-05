@@ -46,6 +46,10 @@ class NoPosition implements PositionSource {
 /// Propozycja objazdu liczona lokalnie (M11).
 abstract class RerouteSource {
   Stream<RerouteVM?> get proposal;
+
+  /// Bieżąca trasa kierowcy do celu (`null` = brak). Zmienia się dopiero po `answer(true)`; przed
+  /// decyzją i po `answer(false)` zostaje dotychczasowa. Subskrypcja od razu dostaje stan aktualny.
+  Stream<RouteVM?> get route;
   Future<void> answer(bool accept);
 }
 

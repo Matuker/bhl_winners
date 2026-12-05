@@ -346,7 +346,35 @@ class LiveRepository implements AppRepository {
       _memoized('proposalList', () => _viewer.role == Role.driver ? proposalsView(_w, _viewer) : const <ProposalVM>[]);
 
   @override
-  Stream<RouteVM?> get currentRoute => _stream('route', _route);
+  Stream<RouteVM?> get currentRoute {
+    if (_disposed) return const Stream<RouteVM?>.empty();
+    // Z podpiętym źródłem objazdów (M11) trasa pochodzi z niego i zmienia się dopiero po decyzji
+    // kierowcy; bez źródła liczymy ją sami, z samoczynnym omijaniem blokad. Źródło można podpiąć
+    // także po subskrypcji ekranu.
+    late StreamController<RouteVM?> c;
+    StreamSubscription<RouteVM?>? inner;
+    StreamSubscription<void>? sw;
+    void attach() {
+      inner?.cancel();
+      final src = _reroute;
+      final s = src == null ? _stream('route', _route) : src.route;
+      inner = s.listen(c.add, onError: c.addError);
+    }
+
+    c = StreamController<RouteVM?>(
+      onListen: () {
+        _open.add(c);
+        attach();
+        sw = _rerouteSwitch.stream.listen((_) => attach());
+      },
+      onCancel: () {
+        _open.remove(c);
+        inner?.cancel();
+        return sw?.cancel();
+      },
+    );
+    return c.stream;
+  }
 
   /// Trasa do bieżącego celu: z pozycji do magazynu (zlecenie potwierdzone) albo do placówki
   /// (odebrane), z omijaniem utrudnień blokujących routing. Wynik jest buforowany do zmiany

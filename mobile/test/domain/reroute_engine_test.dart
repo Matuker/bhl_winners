@@ -105,11 +105,11 @@ void main() {
     pos.set(_start);
     dest.add(_dest);
     await settle();
-    final before = engine.route!.seconds;
+    final before = engine.currentRoute!.seconds;
     obs.add([_obs(g, onRoute())]);
     await settle();
     expect(last(), isNotNull);
-    expect(engine.route!.seconds, before);
+    expect(engine.currentRoute!.seconds, before);
   });
 
   test('blokada poza trasą nie daje propozycji', () async {
@@ -155,7 +155,7 @@ void main() {
     await settle();
     expect(last(), isNull);
     // Trasa kierowcy bez zmian.
-    expect(engine.route!.seconds, base.seconds);
+    expect(engine.currentRoute!.seconds, base.seconds);
   });
 
   test('odrzucona blokada, która wygasła i wróciła, jest proponowana od nowa', () async {
@@ -194,9 +194,9 @@ void main() {
 
     await engine.answer(true);
     expect(last(), isNull);
-    expect(engine.route!.seconds, proposed.newRoute.seconds);
-    expect(engine.route!.meters, proposed.newRoute.meters);
-    expect(engine.route!.line.length, proposed.newRoute.line.length);
+    expect(engine.currentRoute!.seconds, proposed.newRoute.seconds);
+    expect(engine.currentRoute!.meters, proposed.newRoute.meters);
+    expect(engine.currentRoute!.line.length, proposed.newRoute.line.length);
     // Nowa trasa nie zahacza o zablokowany odcinek, więc blokada nie wraca jako propozycja.
     obs.add([_obs(g, blockedEdge, confirmations: 4)]);
     await settle();
@@ -247,7 +247,7 @@ void main() {
     obs.add([_obs(g, onRoute())]);
     await settle();
     expect(last(), isNull);
-    expect(engine.route, isNull);
+    expect(engine.currentRoute, isNull);
     pos.set(_start);
     await settle();
     expect(last(), isNull);
@@ -257,7 +257,7 @@ void main() {
     dest.add(null);
     await settle();
     expect(last(), isNull);
-    expect(engine.route, isNull);
+    expect(engine.currentRoute, isNull);
   });
 
   test('zmiana celu zaczyna od nowa: odrzucenia nie przechodzą na kolejne zadanie', () async {
@@ -292,7 +292,7 @@ void main() {
     await settle();
     await engine.answer(true);
     await engine.answer(false);
-    expect(engine.route!.seconds, base.seconds);
+    expect(engine.currentRoute!.seconds, base.seconds);
     expect(last(), isNull);
   });
 
@@ -305,6 +305,6 @@ void main() {
     pos.set(away);
     await settle();
     final expected = g.routeBetween(away, _dest)!;
-    expect(engine.route!.seconds, expected.seconds);
+    expect(engine.currentRoute!.seconds, expected.seconds);
   });
 }
