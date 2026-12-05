@@ -52,7 +52,7 @@ services:
     image: sztafeta-server
     entrypoint: ["sz-sim"]
     # Scenariusz demo odtwarzany w pętli (R8: tryb „odtwarzaj w pętli”).
-    command: ["scenario", "demo", "--server", "http://server:8080", "--loop"]
+    command: ["scenario", "demo", "--server", "http://server:8080", "--pace", "demo", "--loop", "--data", "/app/data"]
     depends_on:
       server:
         condition: service_healthy
