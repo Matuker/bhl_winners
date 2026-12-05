@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Enrollment, Id, Product, State } from '../../api/types';
 import { announce, grantEnrollment, rejectEnrollment, revokeKey, setSiteStatus } from '../../api/commands';
-import { Badge, Button, AVAIL_LABEL, fmtDuration, PRODUCT_LABEL, PRODUCTS } from '../../ui';
+import { AgeTag, Badge, Button, AVAIL_LABEL, fmtDuration, PRODUCT_LABEL, PRODUCTS } from '../../ui';
 import { useNow } from '../../store';
 import { Empty, Field, InlineError, Modal, Select, TextInput } from './controls';
 import { run } from './notice';
@@ -120,7 +120,7 @@ export function SiteStatusDialog({ state, canCmd, onClose }: { state: State; can
   );
 }
 
-export function AnnounceDialog({ canCmd, onClose }: { canCmd: boolean; onClose: () => void }) {
+export function AnnounceDialog({ state, canCmd, onClose }: { state: State; canCmd: boolean; onClose: () => void }) {
   const [text, setText] = useState('');
   const [alarm, setAlarm] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -144,6 +144,20 @@ export function AnnounceDialog({ canCmd, onClose }: { canCmd: boolean; onClose: 
             <Badge tone="ok">Wysłano</Badge>
             <span className="min-w-0 flex-1 truncate" title={sent.text}>{sent.alarm ? 'Alarm: ' : ''}{sent.text}</span>
           </div>
+        )}
+        {state.announcements.length > 0 && (
+          <section aria-label="Wysłane">
+            <h3 className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">Wysłane</h3>
+            <ul className="max-h-48 overflow-auto rounded-md border border-line">
+              {state.announcements.map((m, i) => (
+                <li key={`${m.info.at_ms}-${i}`} className="flex items-start gap-2 border-b border-line px-2 py-1.5 text-[13px] last:border-b-0">
+                  <span className="min-w-0 flex-1 break-words">{m.text}</span>
+                  {m.alarm && <Badge tone="critical">alarm</Badge>}
+                  <AgeTag info={m.info} />
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>{sent ? 'Zamknij' : 'Anuluj'}</Button>

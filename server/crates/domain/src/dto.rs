@@ -83,6 +83,15 @@ pub struct State {
     pub devices: Vec<DeviceInfo>,
     pub stats: Stats,
     pub enrollments: Vec<Enrollment>,
+    /// Komunikaty sztabu od najnowszego (najwyżej 20).
+    pub announcements: Vec<AnnouncementItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AnnouncementItem {
+    pub text: String,
+    pub alarm: bool,
+    pub info: Info,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -561,6 +570,7 @@ mod tests {
             devices: vec![DeviceInfo { device: "ab".into(), label: "Serwer".into(), kind: DeviceKind::Server, last_seen_ms: 1 }],
             stats: Stats::default(),
             enrollments: vec![],
+            announcements: vec![],
         }
     }
 
