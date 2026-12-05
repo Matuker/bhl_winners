@@ -9,7 +9,7 @@ Maszyna 3. Zakres: `web/`, `docker/`, `docker-compose.yml`, README, skrypty uruc
 | 1. W4 do końca | **zablokowane: brak Rusta na maszynie** (`cargo`, `rustc`, `rustup` nieobecne, sprawdzone `which`). Scalone: centrowanie mapy (`easeTo`), znacznik klikniętego miejsca (`SpotMarker`), ukrywanie kolizji etykiet, `maxBounds` = dane + 25%, etykieta lotu w topologii odsunięta od podpisu węzła, układ bez przewijania 1920×1080 i 1536×730 — wszystko tylko na `?mock=1`. Nie sprawdzone: 20 poleceń + `stock/sources`, ścieżka sztabu i spedytora, feeder, utrata połączenia |
 | 2. Kontenery | **zrobione poza obrazami Fluttera.** Zbudowane: `server` (26 min, głównie pobieranie obrazów bazowych), `proto`, `dev` (`test-rust`, `data` — zbudowane, nieuruchomione). `test-mobile`/`apk` (obraz cirruslabs/flutter) nie pobierane. `sim` = `scenario demo --server http://server:8080 --pace demo --loop --data /app/data`, pętla działa. `sim` i `e2e`: `healthcheck: disable` (healthcheck obrazu serwera wieszał je w „starting”). `test-web`: `npm ci` na wolumenie nazwanym bez EBUSY, build zielony, kończy się `npm test` → teraz „Missing script: test” (etap 3). Dart z kontenera `proto` identyczny bajt w bajt z `mobile/lib/gen/` (4 pliki) |
 | 3. Testy panelu (`npm test`, `test-web`) | **zrobione.** Vitest + jsdom + Testing Library; 152 testy w 7 plikach (API 33, magazyn stanu 17, sztab 41, spedytor 25, topologia 17, `App` 7, kontrast 12); mapa jako atrapa modułu. Celowe zepsucie ścieżki w `commands.ts` wywraca 4 testy |
-| 4. Recenzja panelu | w toku (agent recenzent, drzewo robocze) |
+| 4. Recenzja panelu | **zrobione (drobne poprawki).** Usunięta poświata utrudnień na mapie; kolory tras/utrudnień z tokenów; polskie nazwy zdarzeń w osi czasu topologii (test zaktualizowany); „Anuluj” w spedytorze → `Button`. Niepoprawione (wymagają nowych komponentów w `ui/`, czyli zmiany biblioteki — decyzja właściciela): WAŻNE — `Modal`, `Empty`, `Field`, `Select`, `TextInput` lokalnie w `hq/controls.tsx`; lokalny `Switch` w `dispatcher/Fleet.tsx`. DROBNE — wiek kontaktu pojazdu powielony (`Fleet.tsx`, `markers.tsx`; `AgeTag` przyjmuje tylko `Info`); własne zakładki/menu „Więcej” (`MapPanel`, `FeedDrawer`, `App`, `HqView`); `flash-change` w `styles.css` i kolory w `map/style.ts` na sztywno |
 | 5. X1: README, skrypty pokazu | czeka |
 
 ## Sprawdzone przez orkiestratora
@@ -23,6 +23,7 @@ Maszyna 3. Zakres: `web/`, `docker/`, `docker-compose.yml`, README, skrypty uruc
 | `docker compose up -d server`; `curl localhost:8080/v1/bootstrap`; `curl localhost:8080/` | 200; 200 |
 | scalenie etapu 3; `cd web && npm test`; `npm run build` | 152/152 zielone (14 s); zielone |
 | `docker compose --profile test run --rm test-web` | kod 0; 152/152 zielone (9 s) |
+| scalenie etapu 4; `npm test`; `npm run build` | 151/152 (test oczekiwał `NeedReported`) → po poprawce testu 152/152; zielone |
 
 ## Zgłoszenia kontraktu
 
