@@ -1,0 +1,79 @@
+//! Węzeł: zaufanie, magazyn, zegar, tożsamość urządzenia.
+
+use sz_core::pb::SignedEvent;
+use sz_core::{
+    class_of, default_ttl_s, scope_of, sign_event, AuthorId, HlcClock, Keypair, Origin, Payload, Reject,
+    Trust, Verified,
+};
+
+use crate::store::{EventStore, Via};
+
+/// Węzeł: zaufanie, magazyn, zegar, tożsamość urządzenia.
+pub struct Node {
+    pub trust: Trust,
+    pub store: Box<dyn EventStore>,
+    pub clock: HlcClock,
+    pub device: [u8; 8],
+    pub label: String,
+}
+
+impl Node {
+    pub fn new(trust: Trust, store: Box<dyn EventStore>, device: [u8; 8], label: &str) -> Node {
+        Node { trust, store, clock: HlcClock::default(), device, label: label.to_string() }
+    }
+
+    /// Weryfikuje i zapisuje zdarzenie. `Ok(None)` = duplikat.
+    /// Zapis nowego `KeyGrant`/`KeyRevoked` aktualizuje zaufanie; `KeyRevoked` usuwa z magazynu
+    /// zdarzenia autora o `seq > last_valid_seq` (spec 03 §3). Błąd zapisu do magazynu to
+    /// błąd krytyczny (panika), nie odrzucenie zdarzenia.
+    pub fn ingest(
+        &mut self,
+        ev: SignedEvent,
+        via: Via,
+        origin: Origin,
+        now_ms: u64,
+    ) -> Result<Option<Verified>, Reject> {
+        let v = self.trust.verify(&ev, now_ms, origin)?;
+        let is_new = self.store.insert(&v, via, now_ms).expect("błąd zapisu zdarzenia do magazynu");
+        if !is_new {
+            return Ok(None);
+        }
+        self.trust.apply(&v);
+        self.clock.observe(v.hlc, now_ms);
+        if let Payload::KeyRevoked(r) = &v.payload {
+            if let Ok(author) = AuthorId::try_from(r.author.as_slice()) {
+                self.store
+                    .purge_author_after(author, r.last_valid_seq)
+                    .expect("błąd czyszczenia magazynu po unieważnieniu klucza");
+            }
+        }
+        Ok(Some(v))
+    }
+
+    /// Tworzy, podpisuje i zapisuje własne zdarzenie (`Via::Local`) z domyślnym TTL (tryb normalny).
+    pub fn emit(&mut self, kp: &Keypair, payload: Payload, now_ms: u64) -> Verified {
+        let ttl = default_ttl_s(&payload, false);
+        self.emit_with_ttl(kp, payload, ttl, now_ms)
+    }
+
+    /// Jak `emit`, z jawnym TTL (np. tryb demo: `default_ttl_s(&payload, true)`).
+    pub fn emit_with_ttl(&mut self, kp: &Keypair, payload: Payload, ttl_s: u32, now_ms: u64) -> Verified {
+        let author = kp.author_id();
+        let seq = self.store.next_seq(author);
+        let hlc = self.clock.now(now_ms);
+        let raw = sign_event(kp, seq, hlc, ttl_s, payload.clone());
+        let v = Verified {
+            author,
+            seq,
+            hlc,
+            ttl_s,
+            class: class_of(&payload),
+            scope: scope_of(&payload),
+            payload,
+            raw,
+        };
+        self.store.insert(&v, Via::Local, now_ms).expect("błąd zapisu zdarzenia do magazynu");
+        self.trust.apply(&v);
+        v
+    }
+}

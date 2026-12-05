@@ -11,3 +11,7 @@ rusqlite.workspace = true
 flate2.workspace = true
 sha2.workspace = true
 anyhow.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+hex.workspace = true
