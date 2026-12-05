@@ -33,7 +33,8 @@ void main() {
       await tester.pump();
     }
     expect(find.text('Demo'), findsOneWidget);
-    expect(find.text('w przygotowaniu'), findsNWidgets(2));
+    expect(find.text('Adres serwera'), findsOneWidget);
+    expect(find.text('Ręczny adres sąsiada (LAN)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
