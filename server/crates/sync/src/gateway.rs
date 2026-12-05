@@ -20,6 +20,10 @@ fn hash8(b: &[u8]) -> Option<[u8; 8]> {
 }
 
 /// Najdłuższy prefiks listy mieszczący się w `max_bytes` (0 = cała lista).
+///
+/// Gdy lista nie jest pusta, zwraca co najmniej 1: pojedyncze zdarzenie większe niż `max_bytes`
+/// i tak jest wysyłane, żeby każda runda robiła postęp (inaczej `more = true` bez paczki
+/// zapętlałoby klienta w nieskończoność).
 fn take_by_bytes(events: &[SignedEvent], max_bytes: usize) -> usize {
     if max_bytes == 0 {
         return events.len();
@@ -28,7 +32,7 @@ fn take_by_bytes(events: &[SignedEvent], max_bytes: usize) -> usize {
     for (i, e) in events.iter().enumerate() {
         used += wire_cost(e);
         if used > max_bytes {
-            return i;
+            return i.max(1);
         }
     }
     events.len()
