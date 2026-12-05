@@ -1,0 +1,26 @@
+HURAGAN MARIA — PORTORYKO, 20 IX 2017 — ZASOBY BYŁY, INFORMACJI NIE
+
+Co się wydarzyło
+Huragan kategorii 4 zniszczył sieć energetyczną i telekomunikacyjną wyspy. Pomoc dotarła do portu — ale nie do ludzi.
+
+Żenujące fakty
+- 95,2% stacji bazowych telefonii komórkowej nie działało (FCC, 21 IX 2017). Po trzech tygodniach wciąż ok. 76%. Ok. 1600 masztów zniszczonych.
+- Co najmniej 10 000 kontenerów z żywnością, wodą i lekami stało w porcie San Juan. Przedstawiciel armatora Crowley: problemem nie był transport na wyspę, tylko „część łańcucha, która przenosi ładunek z terminalu na półki i stoły ludzi”.
+- Do pracy wróciło tylko ok. 20% kierowców ciężarówek — nie dało się do nich dodzwonić, bo padły maszty.
+- Raport FEMA: kontenery przychodziły opisane tylko jako „disaster supplies” — trzeba je było rozładowywać i otwierać, żeby sprawdzić, co jest w środku. Magazyn FEMA na wyspie był w chwili uderzenia prawie pusty (bez łóżek polowych i plandek, mało żywności i wody).
+
+Jedno zdanie na slajd
+„10 000 kontenerów pomocy stało w porcie, bo nikt nie mógł zadzwonić do kierowców — i nikt nie wiedział, co jest w środku.”
+
+Źródła
+- https://www.hsaj.org/articles/14598  (FCC: 95,2% stacji nie działa)
+- https://www.cna.org/reports/2018/01/IRM-2018-U-018098-Final.pdf  (1600 masztów)
+- https://www.cnn.com/2017/09/27/us/puerto-rico-aid-problem/index.html  (10 000 kontenerów)
+- https://www.washingtonpost.com/business/economy/getting-relief-supplies-to-puerto-rico-ports-is-only-half-the-problem/2017/09/28/9ff558a6-a460-11e7-8cfe-d5b912fabc99_story.html  (20% kierowców, maszty)
+- https://www.pbs.org/wgbh/frontline/article/fema-report-acknowledges-failures-in-puerto-rico-disaster-response  (raport FEMA)
+
+Zdjęcia w folderze (domena publiczna — rząd USA, CC BY 2.0 w jednym przypadku — patrz zrodla_zdjec.txt):
+- magazyn_fema_woda_zywnosc.jpg — wg opisu autora miejsce gromadzenia wody i żywności FEMA (wygląda jak hurtownia — opisz ostrożnie),
+- rozladunek_helikopter_racje.jpg, dostawa_samolotem_odcietym.jpg, barranquitas_dostawa_do_domu_2017-10-17.jpg — pomoc docierająca do odciętych miejsc,
+- lacznosc_satelitarna_wojsko.jpg, zespol_lacznosci_126th.jpg — wojsko stawiające zastępczą łączność satelitarną.
+Zdjęć kontenerów w porcie nie ma na wolnej licencji — są w artykułach CNN/Washington Post (do pokazania tylko z podaniem źródła / jako link).

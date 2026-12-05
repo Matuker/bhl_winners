@@ -1,0 +1,31 @@
+Zdjęcia z Wikimedia Commons. Przy licencji CC BY / CC BY-SA podaj na slajdzie autora i licencję.
+
+zapora_stronie_slaskie_1.jpg
+  Opis: Dam in Stronie Śląskie
+  Autor: Jacek Halicki
+  Licencja: CC BY-SA 4.0
+  Źródło: https://commons.wikimedia.org/wiki/File:2024_Zapora_zbiornika_retencyjnego_w_Stroniu_%C5%9Al%C4%85skim_(1).jpg
+
+zapora_stronie_slaskie_2.jpg
+  Opis: Dam in Stronie Śląskie
+  Autor: Jacek Halicki
+  Licencja: CC BY-SA 4.0
+  Źródło: https://commons.wikimedia.org/wiki/File:2024_Zapora_zbiornika_retencyjnego_w_Stroniu_%C5%9Al%C4%85skim_(3).jpg
+
+mapa_copernicus_zalania_2024-09-16.png
+  Opis: A low-pressure system named Boris brought heavy rain to central Europe between 11 and 15 September, causing widespread flooding from Poland to Romania and at least seven casualties. In Romania, more t
+  Autor: European Union, Copernicus Sentinel-1 imagery
+  Licencja: Attribution
+  Źródło: https://commons.wikimedia.org/wiki/File:Severe_Flooding_in_Central_and_Eastern_Europe_(Copernicus_2024-09-16).png
+
+mapa_stan_kleski_zywiolowej_2024.png
+  Opis: Obszary, na których wprowadzono stan klęski żywiołowej w 2024 roku. Kolor ciemnoniebieski - rozporządzenie z dnia 16 września 2024 r. ze zm., kolor jasnoniebieski - rozporządzenie z 28 września 2024 r
+  Autor: Aotearoa, Botev
+  Licencja: CC BY-SA 3.0
+  Źródło: https://commons.wikimedia.org/wiki/File:Stan_kl%C4%99ski_%C5%BCywio%C5%82owej_2024.png
+
+klodzko_powodz_1.jpg
+  Opis: Flood in Kłodzko
+  Autor: Jacek Halicki
+  Licencja: CC BY-SA 4.0
+  Źródło: https://commons.wikimedia.org/wiki/File:2024_Pow%C3%B3d%C5%BA_w_K%C5%82odzku_(01).jpg

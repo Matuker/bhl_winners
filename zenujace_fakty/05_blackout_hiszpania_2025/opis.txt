@@ -1,0 +1,45 @@
+BLACKOUT — HISZPANIA I PORTUGALIA, 28 IV 2025
+
+Co się wydarzyło
+Ok. 12:33 cały system energetyczny Półwyspu Iberyjskiego upadł (oscylacje, niekontrolowany wzrost napięcia, utrata generacji). Bez prądu zostały dziesiątki milionów ludzi; o 22:00 prąd miała z powrotem ok. 1/3 ludności Hiszpanii. Operator sieci i służby wykluczyły cyberatak.
+
+Żenujące fakty — łączność i dostęp do danych
+- Sieci komórkowe w większości przestały przenosić połączenia i SMS-y; część ludzi łączyła się tylko przez komunikatory przy przerywanym internecie. Działanie zależało od tego, jak długo dana stacja bazowa wytrzymała na bateriach.
+- Numer alarmowy 112 był przeciążony. Rząd prosił, by „używać telefonu odpowiedzialnie” i dzwonić na 112 tylko w razie rzeczywistej potrzeby; Generalitat — „tylko w nagłych wypadkach”. W samej Asturii 112 przyjęło ponad 1700 zgłoszeń w pierwszych godzinach.
+- Artykuł naukowy o ratownictwie medycznym (Castro-Delgado i in., Prehospital and Disaster Medicine, 2025):
+  • awaria łączności odcięła ludziom kontakt z ratownictwem, a ratownikom — kontakt ze szpitalami;
+  • ŻADNA służba ratownictwa medycznego w Hiszpanii nie miała planu na wypadek blackoutu;
+  • zespoły polegały na sieciach komórkowych, które szybko się zapchały; radia VHF były, ale prawie nikt ich na co dzień nie używał;
+  • współpracę między ratownictwem, szpitalami i innymi służbami utrudniały niekompatybilne procedury i sprzęt.
+- Jedynym pewnym źródłem informacji okazało się radio analogowe na baterie. Radia przenośne i baterie szybko zniknęły ze sklepów.
+- Apteki przez godziny nie miały dostępu do e-recept pacjentów (que.es). Samorząd farmaceutów twierdzi, że większość aptek działała i wydała ponad pół miliona leków — na slajdzie warto podać obie strony.
+
+Żenujące fakty — zasoby
+- Szpitale przeszły na generatory, zabiegi planowe wstrzymano: w samej Katalonii przełożono ok. 5000 badań i 500 operacji.
+- Na izby przyjęć szybko napłynęły osoby zależne od zasilanego sprzętu medycznego; odnotowano co najmniej jedną śmierć po awarii domowego respiratora.
+- Panika zakupowa: puste półki, sklepy zasłaniające półki plandekami (zdjęcia w folderze).
+
+Jedno zdanie na slajd
+„Żadna służba ratownictwa w Hiszpanii nie miała planu na blackout. Ratownicy nie mogli się dodzwonić do szpitali — a ludzie do ratowników.”
+
+Źródła
+- https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12818971/  (artykuł o ratownictwie, PMC)
+- https://www.cambridge.org/core/product/1182A90851E5F153DBBD4F366A41C776/core-reader
+- https://en.wikipedia.org/wiki/2025_Iberian_Peninsula_blackout
+- https://www.articulo14.es/actualidad/medio-kilometro-entre-vias-junto-a-ancianos-y-muletas-el-apagon-siembra-el-caos-en-madrid-20250428.html  (112 przeciążone)
+- https://www.elsaltodiario.com/energia/gobierno-pide-reducir-desplazamientos-seguir-canales-oficiales-moderar-uso-del-telefono  (apel rządu, 1/3 ludności z prądem o 22:00)
+- https://universoreports.com/sociedad/2025/05/01/espana-a-oscuras-el-gran-apagon-del-28-de-abril-de-2025/  (Asturia, 1700 zgłoszeń)
+- https://telos.fundaciontelefonica.com/?pdf=26321  (radio jako jedyne źródło)
+- https://rsf.org/es/cr%C3%B3nica-la-radio-nunca-se-apaga-el-d%C3%ADa-en-que-espa%C3%B1a-se-enganch%C3%B3-las-ondas  (radia i baterie wykupione)
+- https://www.que.es/2025/04/29/apagon-electrico-centros-de-salud/  (e-recepty)
+- https://www.farmaceuticos.com/noticias/vocation-of-service-and-commitment-to-public-health-of-the-pharmacy-network-during-the-power-outage/  (wersja farmaceutów)
+- https://en.ara.cat/society/nearly-5-000-medical-tests-and-500-operations-postponed-due-to-the-general-blackout_1_5363248.amp.html  (Katalonia)
+
+Zdjęcia w folderze (autorzy i licencje: zrodla_zdjec.txt):
+- downdetector_awarie_sieci_28-04-2025.png — zgłoszenia awarii u WSZYSTKICH operatorów (Movistar, Vodafone, Orange, O2, Digi…) — najlepsza ilustracja „padła łączność”,
+- nasa_andaluzja_noc_blackoutu_28-04.jpg vs nasa_andaluzja_noc_po_przywroceniu_29-04.jpg — zdjęcia satelitarne NASA (porównanie przed/po),
+- wykres_zapotrzebowanie_na_prad_28-04.jpg — spadek zapotrzebowania na prąd do zera ok. 12:33,
+- panika_zakupy_kordoba.jpg, panika_zakupy_kartagena.jpg, zasloniete_polki_mercadona.jpg — puste i zasłonięte półki,
+- madryt_plac_callao_blackout.jpg — zamknięte przez policję wejście do metra Callao,
+- policja_reczne_kierowanie_ruchem.jpg — policja kieruje ruchem bez sygnalizacji,
+- rada_bezpieczenstwa_narodowego.jpg — posiedzenie Rady Bezpieczeństwa Narodowego 29 IV.
