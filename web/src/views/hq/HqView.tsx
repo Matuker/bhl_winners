@@ -50,7 +50,7 @@ export function HqView() {
   const openTransport = (preset?: { product?: Product; to_site?: Id }) => setDialog({ t: 'transport', preset });
 
   return (
-    <div className="relative flex h-full min-h-[780px] flex-col gap-2 p-2">
+    <div className="relative flex h-full min-h-[600px] flex-col gap-2 p-2">
       <div className="flex h-9 shrink-0 items-center gap-2">
         <Button variant="primary" icon={Truck} disabled={!canCmd || !state} title={off} onClick={() => openTransport(selectedSite ? { to_site: selectedSite } : undefined)}>
           Zleć przewóz
@@ -80,8 +80,9 @@ export function HqView() {
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 overflow-hidden">
           {notices.map((n) => (
             <div key={n.id} role={n.tone === 'error' ? 'alert' : 'status'}
-              className={`flex h-9 items-center gap-2 rounded-md border px-3 text-[13px] ${n.tone === 'error' ? 'border-critical/60 text-critical' : 'border-line text-text'}`}>
-              <span className="min-w-0 flex-1 truncate">{n.text}</span>
+              className={`flex min-h-9 items-center gap-2 rounded-md border px-3 py-1 text-[13px] ${n.tone === 'error' ? 'border-critical/60 text-critical' : n.tone === 'warn' ? 'border-warn/60 text-warn' : 'border-line text-text'}`}>
+              <span className={`min-w-0 flex-1 ${n.tone === 'warn' ? 'line-clamp-2' : 'truncate'}`} title={n.text}>{n.text}</span>
+              {n.action && <Button size="sm" onClick={() => { n.action?.run(); dismiss(n.id); }}>{n.action.label}</Button>}
               <button type="button" aria-label="Zamknij komunikat" onClick={() => dismiss(n.id)} className="text-muted hover:text-text"><Icon icon={X} size={14} /></button>
             </div>
           )).slice(-1)}

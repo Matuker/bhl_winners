@@ -186,12 +186,27 @@ void main() {
       tester,
       const DriverMapScreen(),
       overrides: [
+        myPositionProvider.overrideWith((ref) => Stream<GeoPoint?>.value(const GeoPoint(52.2260, 21.0170))),
         currentRouteProvider.overrideWith((ref) => Stream<RouteVM?>.value(null)),
         rerouteProposalProvider.overrideWith((ref) => Stream<RerouteVM?>.value(null)),
       ],
     );
     expect(find.text('Brak przejazdu — skontaktuj się ze spedytorem'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mapa: bez pozycji GPS nie ma komunikatu „Brak przejazdu”, jest tylko komunikat o GPS', (tester) async {
+    await _pump(
+      tester,
+      const DriverMapScreen(),
+      overrides: [
+        myPositionProvider.overrideWith((ref) => Stream<GeoPoint?>.value(null)),
+        currentRouteProvider.overrideWith((ref) => Stream<RouteVM?>.value(null)),
+        rerouteProposalProvider.overrideWith((ref) => Stream<RerouteVM?>.value(null)),
+      ],
+    );
+    expect(find.textContaining('Brak przejazdu'), findsNothing);
+    expect(find.textContaining('Brak pozycji GPS'), findsOneWidget);
   });
 
   testWidgets('mapa: w promieniu 150 m od utrudnienia pytanie „Nadal nieprzejezdne?”', (tester) async {

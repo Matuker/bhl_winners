@@ -130,6 +130,6 @@ docker-compose.yml  .dockerignore  .gitattributes  README.md
 | Dane | Gdzie są | Kto widzi |
 |---|---|---|
 | Stany magazynów | telefon magazyniera i serwer (zakres „bezpośredni”: nigdy przez mesh) | magazynier (własny magazyn), sztab |
-| Oferty, dostępność floty | tylko dziennik serwera (zakres „serwer”) | sztab, spedytor |
+| Oferty, dostępność floty | tylko dziennik serwera (zakres „serwer”) | sztab, spedytor. Uwaga: `GET /api/state` jest widokiem sztabu i zwraca pełny stan niezależnie od `X-Actor`; ograniczenia firmy dotyczą poleceń i `GET /api/stock/sources` (rozdz. 05, sekcje 3 i 8) |
 | Zlecenia, propozycje, postęp | mesh (bez szyfrowania w MVP) | interfejs pokazuje je kierowcy i placówce; mieszkaniec ich nie widzi |
 | Punkty pomocy, statusy, utrudnienia, komunikaty | mesh | wszyscy |

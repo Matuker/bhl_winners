@@ -1,5 +1,6 @@
 // Riverpod: jedyne miejsce, gdzie ekrany dostają repozytorium i tożsamość.
-// Domyślnie mocki; main.dart (a później SyncEngine/LiveRepository) je podpina.
+// Domyślne wartości to dane wzorcowe (testy ekranów); `main.dart` przez `bootApp` (app/boot.dart)
+// podstawia stos produkcyjny: węzeł z SQLite, `LiveRepository`, `SyncEngine`, `DeviceIdentityService`.
 
 import 'dart:async';
 
@@ -9,6 +10,16 @@ import '../contracts/app_repository.dart';
 import '../contracts/identity_service.dart';
 import '../contracts/models.dart';
 import '../mock/mock_repository.dart';
+import '../routing/road_graph.dart' show RoadGraph;
+import '../transport/nearby/radio_channel.dart';
+import 'app_stack.dart';
+
+/// Stos produkcyjny (węzeł, silnik synchronizacji, źródło pozycji); `null` w trybie wzorcowym
+/// (`MOCK=true`) i w testach ekranów.
+final appStackProvider = Provider<AppStack?>((ref) => null);
+
+/// Graf drogowy offline (podkład mapy ekranów); `null` = brak grafu (mapa pokazuje komunikat).
+final roadGraphProvider = Provider<RoadGraph?>((ref) => null);
 
 final identityServiceProvider = Provider<IdentityService>((ref) => MockIdentityService());
 
@@ -66,9 +77,12 @@ final pickupsProvider = StreamProvider<List<PickupVM>>(
 /// Ustawienia radia, które aplikacja potrafi otworzyć jednym dotknięciem (07 §8).
 enum RadioSetting { bluetooth, location }
 
-/// Otwiera systemowe ustawienie radia. Domyślnie nic nie robi: intencje systemowe
-/// Androida (ACTION_BLUETOOTH_SETTINGS, ACTION_LOCATION_SOURCE_SETTINGS) wymagają
-/// kodu platformowego albo pakietu spoza zamrożonej listy. Podmienia je paczka łączności.
+/// Otwiera systemowe ustawienie radia: na Androidzie intencje `ACTION_BLUETOOTH_SETTINGS`
+/// i `ACTION_LOCATION_SOURCE_SETTINGS` (kanał `pl.sztafeta/radio` w `MainActivity.kt`); na innych
+/// platformach nic nie robi.
 final radioSettingsOpenerProvider = Provider<Future<void> Function(RadioSetting)>(
-  (ref) => (setting) async {},
+  (ref) => (setting) => RadioChannel.instance.openSettings(switch (setting) {
+        RadioSetting.bluetooth => 'bluetooth',
+        RadioSetting.location => 'location',
+      }),
 );

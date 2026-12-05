@@ -201,7 +201,7 @@ Aplikacja nie pyta o rolę. Po instalacji otwiera się jako mieszkaniec i od raz
 | **Aktywacja demo** (tylko build demo, w sekcji demo ekranu łączności) | lista tożsamości ze scenariusza; zastępuje rejestrację przy przygotowaniu telefonów do pokazu | wybór | 1 |
 
 - Nagłówek każdego ekranu roli pokazuje, kim jest urządzenie i skąd ma rolę: „Kierowca K3 · rola nadana przez sztab”.
-- W aplikacji nie ma przełącznika ról. Zmiana roli to nowe nadanie albo unieważnienie przez sztab; w buildzie demo dodatkowo „Reset urządzenia”.
+- W aplikacji nie ma przełącznika ról. Zmiana roli urządzenia to unieważnienie jego klucza przez sztab i nowe nadanie dla nowego klucza (przy kilku nadaniach tego samego klucza obowiązuje pierwsze, rozdz. 03); w buildzie demo dodatkowo „Reset urządzenia”.
 - Po `KeyRevoked` aplikacja wraca do roli mieszkańca i mówi dlaczego.
 
 ### Kierowca

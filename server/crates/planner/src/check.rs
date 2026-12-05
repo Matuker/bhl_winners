@@ -76,6 +76,9 @@ pub fn check_plan(p: &Problem, plan: &Plan) -> Result<(), String> {
                     return Err(format!("rozładunek {} poza celem zlecenia", s.order_key));
                 }
                 StopKind::Pickup { source_site } => {
+                    if o.source_lock.is_some_and(|l| l != source_site) {
+                        return Err(format!("odbiór {} poza przypiętym magazynem", s.order_key));
+                    }
                     match p.sources.iter().find(|x| x.site_id == source_site && x.product == o.product) {
                         Some(x) if x.loc == s.loc => {}
                         Some(_) => return Err(format!("odbiór {} w złej lokalizacji magazynu", s.order_key)),

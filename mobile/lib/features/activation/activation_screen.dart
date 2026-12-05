@@ -17,6 +17,7 @@ class ActivationScreen extends ConsumerStatefulWidget {
 class _ActivationScreenState extends ConsumerState<ActivationScreen> {
   bool _requested = false;
   bool _busy = false;
+  String? _error;
   Role? _initialRole;
   Identity? _granted;
 
@@ -32,10 +33,19 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
   }
 
   Future<void> _request() async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       await ref.read(identityServiceProvider).requestEnrollment('Telefon');
       if (mounted) setState(() => _requested = true);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e is StateError
+            ? e.message
+            : 'Nie udało się wysłać prośby. Sprawdź połączenie z serwerem i spróbuj ponownie.');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -95,6 +105,13 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
                     const Text('Podaj ten kod sztabowi. Rola pojawi się sama.', style: SzText.body),
                     const SizedBox(height: SzSpace.s24),
                     _StatusRow(hasRole: hasRole, requested: _requested, identity: identity),
+                    if (_error != null) ...[
+                      const SizedBox(height: SzSpace.s12),
+                      Surface(
+                        borderColor: SzColors.critical,
+                        child: Text(_error!, style: SzText.body),
+                      ),
+                    ],
                   ],
                 ),
               ),

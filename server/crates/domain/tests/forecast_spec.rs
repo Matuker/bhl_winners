@@ -29,6 +29,7 @@ fn magazyn(qty: f64, reserved: f64, last60: f64) -> WarehouseInput {
         reserved,
         pickups_last_60min: last60,
         planned_pickups: vec![],
+        reserved_pickups: vec![],
         open_demand: 0.0,
         alternatives: vec![
             Alternative { site_id: 7, name: "W7".into(), available: 50.0, travel_s: 1500 },
@@ -280,4 +281,63 @@ fn json_zgodny_z_typem_forecast_ze_spec_05() {
     let v = serde_json::to_value(&g).unwrap();
     assert!(v["depletes_at_ms"].is_null(), "depletes_at_ms ma być null, nie brakować");
     assert!(v.get("hint").is_none() || v["hint"].is_string());
+}
+
+// ---------- usterki R5/R7: seria placówki, odbiory z przeszłości, rezerwacje ----------
+
+#[test]
+fn placowka_bez_terminu_nie_ma_serii_zer() {
+    // dostawa bez tempa zamyka potrzebę: brak terminu, więc brak serii (a nie 12 zer = „wyczerpane”)
+    let p = placowka(60, None, vec![Delivery { at_ms: NOW + H / 2, qty: 10.0, lasts_min_override: None }]);
+    let f = forecast_facility(&p, NOW);
+    assert_eq!(f.depletes_at_ms, None);
+    assert!(f.series.is_empty(), "seria bez terminu ma być pusta, jest: {:?}", f.series);
+}
+
+#[test]
+fn magazyn_odbiory_z_przeszlosci_nie_obnizaja_krzywej_ani_tempa() {
+    // odbiór planowany 30 min temu jest już ujęty w stanie i w odbiorach z 60 min
+    let mut m = magazyn(100.0, 0.0, 0.0);
+    m.planned_pickups = vec![(NOW - 30 * MIN, 40.0)];
+    let f = forecast_warehouse(&m, NOW);
+    assert_eq!(f.rate_per_h, 0.0);
+    assert_eq!(f.depletes_at_ms, None);
+    assert!(f.series.iter().all(|s| (s.1 - 100.0).abs() < 1e-9), "krzywa: {:?}", f.series);
+    // odbiór przyszły obok przeszłego: liczy się tylko przyszły
+    m.planned_pickups = vec![(NOW - 30 * MIN, 40.0), (NOW + 90 * MIN, 10.0)];
+    let f = forecast_warehouse(&m, NOW);
+    assert!((f.series[0].1 - 100.0).abs() < 1e-9, "punkt 0: {}", f.series[0].1);
+    assert!((f.series[1].1 - 100.0).abs() < 1e-9, "punkt 1: {}", f.series[1].1);
+    assert!((f.series[2].1 - 90.0).abs() < 1e-9, "punkt 2 (po odbiorze 10 o +90 min): {}", f.series[2].1);
+}
+
+#[test]
+fn magazyn_rezerwacja_z_planu_nie_jest_odejmowana_drugi_raz() {
+    // stan 100, zarezerwowane 30 (dostępne 70); plan: ta rezerwacja (30 o +30 min) i 20 o +2 h
+    let mut m = magazyn(100.0, 30.0, 0.0);
+    m.reserved_pickups = vec![(NOW + 30 * MIN, 30.0)];
+    m.planned_pickups = vec![(NOW + 2 * H, 20.0)];
+    let f = forecast_warehouse(&m, NOW);
+    assert!((f.series[0].1 - 70.0).abs() < 1e-9, "punkt 0: {}", f.series[0].1);
+    // odbiór zarezerwowanych 30 nie zmienia „dostępne” (rezerwacja zwalnia się razem z odbiorem)
+    assert!((f.series[1].1 - 70.0).abs() < 1e-9, "punkt 1: {}", f.series[1].1);
+    // dopiero odbiór ponad rezerwację obniża dostępne
+    assert!((f.series[2].1 - 50.0).abs() < 1e-9, "punkt 2: {}", f.series[2].1);
+    // rezerwacja z odbiorem w ciągu 60 min wchodzi do tempa (spec 04 §9)
+    assert_eq!(f.rate_per_h, 30.0);
+}
+
+#[test]
+fn magazyn_rezerwacja_spoznionego_zlecenia_nie_chowa_przyszlej_potrzeby() {
+    // stan 100, zarezerwowane 50 przez spóźnione zlecenie (ETA w przeszłości, poza `reserved_pickups`
+    // po filtrze albo w ogóle poza planem); przyszła niezarezerwowana potrzeba 30 o +90 min
+    let mut m = magazyn(100.0, 50.0, 0.0);
+    m.planned_pickups = vec![(NOW + 90 * MIN, 30.0)];
+    for spoznione in [vec![], vec![(NOW - 20 * MIN, 50.0)]] {
+        m.reserved_pickups = spoznione;
+        let f = forecast_warehouse(&m, NOW);
+        assert!((f.series[0].1 - 50.0).abs() < 1e-9, "punkt 0: {}", f.series[0].1);
+        assert!((f.series[1].1 - 50.0).abs() < 1e-9, "punkt 1: {}", f.series[1].1);
+        assert!((f.series[2].1 - 20.0).abs() < 1e-9, "punkt 2 po odbiorze 30: {}", f.series[2].1);
+    }
 }

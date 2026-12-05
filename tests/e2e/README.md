@@ -57,13 +57,13 @@ podsumowanie z listą kroków częściowo sprawdzonych i niesprawdzonych (nic ni
 | 5 | odmowa, akceptacja, milczenie | obca firma dostaje 403; po odmowie w <= 3 s nowa oferta dla innej firmy; zlecenie `awaiting_driver`; milcząca oferta wygasa i idzie dalej; zaakceptowane bez zmian |
 | 6 | kierowca offline | `awaiting_driver`, kolejka pusta (serwer i telefon) |
 | 7 | kierowca łączy się i przyjmuje | `confirmed`, kolejka z 1 pozycją (serwer i telefon) |
-| 8 | dwóch kierowców zgłasza most z trasy W1 → Szpital Praski | wiarygodność 0,50 → 0,75, blokuje; nowy plan bez trasy przez most; objazd liczony `sz-routing` |
+| 8 | dwóch kierowców zgłasza most z faktycznej trasy planu pojazdu wiozącego zlecenie A (po kroku 5 to K4 z W3, nie z W1) | wiarygodność 0,50 → 0,75, blokuje; nowy plan ma dla tego pojazdu inną trasę bez zablokowanego odcinka; objazd liczony `sz-routing` |
 | 9 | fałszywki (zły podpis, nieznany autor, brak uprawnień) w sesji mesh | 3 odrzucenia; sąsiedzi i serwer ich nie dostali; `events_total` i liczniki odrzuceń serwera bez zmian; brak wpisu w stanie |
 | 10 | odebrano, dostarczono, placówka potwierdza | `closed`, potrzeba `delivered`, stan magazynu zmniejszony, rezerwacja 0; zlecenia pomocnicze anulowane |
 | 11 | restart serwera | patrz niżej |
 | 12 | ta sama paczka przez trzy bramy | `events_total` bez zmian |
 | 13 | przesunięcie z alertu prognozy magazynu | oferta, dostawa, stan magazynu docelowego większy o `qty`, zlecenie `closed` |
-| 14 | ponowny kontakt bez zmian | 0 zdarzeń, <= 100 B łącznie w obie strony |
+| 14 | ponowny kontakt bez zmian | 0 zdarzeń, <= 120 B łącznie w obie strony (nazwy opisowe urządzeń) |
 
 ### Krok 11 (restart)
 
@@ -73,7 +73,10 @@ Można też podać `--restart-cmd "<polecenie>"` (np. `docker compose restart se
 sam zapisze stan, wykona polecenie, poczeka na serwer i porówna.
 
 `check-state --compare` porównuje stan bez `rev` i `now_ms` (spec 05 §6) oraz — jawnie wypisane —
-bez `plan` (spec: nie jest zapisywany, liczy się na nowo) i `forecasts[].series` (liczone „od teraz”).
+bez `plan` (spec: nie jest zapisywany, liczy się na nowo), `forecasts[].series` i `forecasts[].depletes_at_ms`
+(liczone „od teraz”) oraz bez `feed`, `devices` i liczników `stats.bytes_*`, `stats.rejected` (spec 05 §6: żyją tylko
+w pamięci). Zapis i porównanie czekają na ustalony stan (brak zmian przez ok. 2 s), bo pola pochodne planu
+(`orders[].eta_ms`, `vehicles[].route`) zmieniają się do 1,5 s po ostatnim zdarzeniu.
 `--strict` przywraca dosłowną regułę (tylko `rev`, `now_ms`); `--ignore ścieżka` dodaje własne wyjątki.
 
 ## Pomiar transferu
@@ -90,5 +93,5 @@ Progi regresji są w `server/crates/sim/tests/bez_serwera.rs`.
 ## Testy bez serwera
 
 `cd server && cargo test -p sz-sim` — łańcuch placówka → mieszkaniec → kierowca, fałszywki,
-kontakt bez zmian <= 100 B, `StockSet` poza meshem, ponowna wysyłka przez trzy bramy, synchronizacja
+kontakt bez zmian <= 120 B, `StockSet` poza meshem, ponowna wysyłka przez trzy bramy, synchronizacja
 przez prawdziwe HTTP z serwerem w pamięci (`sz_sync::handle_sync`), pomiar i progi.

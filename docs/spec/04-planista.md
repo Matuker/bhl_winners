@@ -35,6 +35,7 @@ Lista potrzeb w panelu jest sortowana po klasie, potem po czasie pozostałym. T�
 - odbiór zlecenia poprzedza jego rozładunek, oba w tym samym pojeździe;
 - suma odbiorów produktu z magazynu ≤ dostępne;
 - zlecenie zamrożone zostaje w swoim pojeździe i magazynie, a zamrożone przystanki zachowują względną kolejność;
+- zlecenie ze wskazanym magazynem (`from_site`) ma przypięte źródło (`source_lock`): planista rozważa wyłącznie ten magazyn; gdy nie ma w nim towaru, zlecenie zostaje nieprzydzielone z powodem, bez cichej zamiany na inny magazyn;
 - zlecenie nie trafia do wykluczonego pojazdu ani przewoźnika.
 
 ## 3. Funkcja celu (minimalizowana)

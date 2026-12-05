@@ -109,7 +109,7 @@ class ServerClient {
 
   Future<Map<String, dynamic>> bootstrap() async {
     final r = await _send(() => _client.get(_url('/v1/bootstrap')));
-    return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+    return _jsonObject(r.bodyBytes, 'bootstrap');
   }
 
   /// Zwraca kod do pokazania sztabowi.
@@ -119,12 +119,23 @@ class ServerClient {
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode({'pubkey': pubkeyHex, 'label': label}),
         ));
-    final m = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
-    return m['code'] as String;
+    final m = _jsonObject(r.bodyBytes, 'enroll');
+    final code = m['code'];
+    if (code is! String) throw const FormatException('Odpowiedź serwera nie zawiera kodu');
+    return code;
   }
 
   void close() {
     _client.close();
     _states.close();
   }
+}
+
+/// Dekoduje ciało odpowiedzi jako obiekt JSON; inny kształt to FormatException.
+Map<String, dynamic> _jsonObject(List<int> bytes, String what) {
+  final v = jsonDecode(utf8.decode(bytes));
+  if (v is! Map<String, dynamic>) {
+    throw FormatException("Odpowiedź $what nie jest obiektem JSON");
+  }
+  return v;
 }

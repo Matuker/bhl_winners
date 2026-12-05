@@ -44,7 +44,7 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - Łańcuch trzech węzłów A–B–C (A i C się nie widzą): zdarzenie z A dociera do C przez B.
 - `handle_sync`: dwa żądania wystarczają do zbieżności w obie strony; powtórzenie żądania niczego nie zmienia.
 - Magazyn SQLite: po zamknięciu i otwarciu `have()` i `replay()` dają to samo.
-- **Kontakt bez zmian:** dwa węzły o równych stanach kończą sesję na `Hello` + `Done`; żadna ramka `Have` ani `Batch` nie pada; łącznie ≤ 100 B.
+- **Kontakt bez zmian:** dwa węzły o równych stanach kończą sesję na `Hello` + `Done`; żadna ramka `Have` ani `Batch` nie pada; łącznie ≤ 100 B przy nazwach urządzeń do 2 znaków i ≤ 120 B z nazwami opisowymi (np. „Kierowca K3”) — `Hello` niesie nazwę urządzenia do widoku topologii.
 - `known_peer_hash`: przy drugim kontakcie tej samej pary strona, której stan się nie zmienił, nie wysyła `Have`.
 - `have_hash` jest taki sam w Rust i Dart dla tego samego `Have` (wektor).
 - **Kompresja:** paczka skompresowana każdym wariantem w jednym języku rozpakowuje się w drugim do identycznych bajtów (wektor `sync_compress.json`); nadawca wybiera najmniejszy z trzech wariantów, także dla pojedynczego zdarzenia; ramka po kompresji ≤ 16 KB.
@@ -171,7 +171,7 @@ Dart musi: zweryfikować podpisy z wektorów, wytworzyć **identyczne bajty** dl
 | 12 | Ta sama paczka zdarzeń wysłana ponownie przez trzy bramy | `events_total` bez zmian |
 
 | 13 | Sztab zleca przesunięcie z alertu prognozy | oferta do firmy; po dostawie stan magazynu docelowego większy o `qty` |
-| 14 | Dwa węzły bez nowych zdarzeń spotykają się ponownie | raport przeskoku ≤ 100 B, 0 zdarzeń |
+| 14 | Dwa węzły bez nowych zdarzeń spotykają się ponownie | łącznie ≤ 120 B w obie strony (nazwy opisowe urządzeń), 0 zdarzeń |
 
 Ten sam scenariusz bez `--assert` i z opóźnieniami (`--pace demo`) służy do pokazu na symulatorze.
 

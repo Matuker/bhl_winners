@@ -57,6 +57,7 @@ export function MapPanel({ state, canCmd, selectedSite, onSelect, onEdit, onTran
               selectedSiteId={selectedSite}
               onSiteClick={(s) => onSelect(s.id)}
               onMapClick={(lat, lon) => setSpot({ lat, lon })}
+              spot={spot}
             />
             {spot && (
               <div className="absolute bottom-3 left-3 z-10 flex flex-col gap-2 rounded-md border border-line bg-surface p-3 text-[13px]">

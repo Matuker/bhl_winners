@@ -7,7 +7,7 @@ import 'compress.dart';
 import 'dict_v1.dart' show dictVersion;
 import 'node.dart';
 import 'ranges.dart';
-import 'session.dart' show TransferStats;
+import 'session.dart' show TransferStats, buildHello;
 import 'store.dart';
 import 'trust.dart' show Origin, RejectException;
 
@@ -24,6 +24,11 @@ List<_Key> _keysOf(Iterable<pb.SignedEvent> events) => [
 /// Pętla: [buildRequest] → wyślij → [applyResponse]; powtarzaj, dopóki [applyResponse]
 /// zwraca `true` (najwyżej dwie rundy w typowym przypadku).
 class SyncClient {
+  SyncClient({this.hopTelemetry = true});
+
+  /// Raporty przeskoków dołączane do żądań tylko w trybie demo (spec 07 §4).
+  bool hopTelemetry;
+
   /// Limit bajtów odpowiedzi serwera (`Hello.max_bytes`, 0 = bez limitu).
   int maxBytes = 0;
 
@@ -87,18 +92,10 @@ class SyncClient {
       knownPeerHash = est.hash();
     }
 
-    var hops = node.store.hopsForPeer(_serverPeer);
+    var hops = hopTelemetry ? node.store.hopsForPeer(_serverPeer) : <pb.HopReport>[];
     if (hops.length > hopRing) hops = hops.sublist(hops.length - hopRing);
     final req = pb.SyncRequest(
-      hello: pb.Hello(
-        proto: 1,
-        device: node.device,
-        label: node.label,
-        maxBytes: maxBytes,
-        haveHash: myHash,
-        knownPeerHash: knownPeerHash,
-        dict: advertisedDictVersion,
-      ),
+      hello: buildHello(node, maxBytes: maxBytes, haveHash: myHash, knownPeerHash: knownPeerHash),
       have: includeHave ? have.toProto() : null,
       batch: batch,
       hops: hops,

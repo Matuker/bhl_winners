@@ -158,14 +158,26 @@ export function startLive(): () => void {
         /* wiadomość uszkodzona: pomijamy */
       }
     };
-    sock.onclose = () => {
+    // Wznowienie planuje się raz na gniazdo, z `onclose` albo z `onerror`: nie każde środowisko (np. Node/undici)
+    // zgłasza `close` po nieudanym połączeniu, a bez tego panel zostałby „offline” na zawsze.
+    let retryScheduled = false;
+    const retry = () => {
       if (current === sock) current = null;
-      if (stopped) return;
+      if (stopped || retryScheduled) return;
+      retryScheduled = true;
       useStore.setState({ conn: 'offline' });
       timer = window.setTimeout(connect, delay);
       delay = Math.min(delay * 1.7, 8000);
     };
-    sock.onerror = () => sock.close();
+    sock.onclose = retry;
+    sock.onerror = () => {
+      retry();
+      try {
+        sock.close();
+      } catch {
+        /* gniazdo i tak jest uszkodzone */
+      }
+    };
   };
   connect();
   return () => {

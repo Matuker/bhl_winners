@@ -10,6 +10,7 @@ import 'package:vector_map_tiles_pmtiles/vector_map_tiles_pmtiles.dart';
 
 import '../contracts/models.dart';
 import '../routing/road_graph.dart';
+import '../ui/age_tag.dart';
 import '../ui/labels.dart';
 import '../ui/tokens.dart';
 import 'schematic_layer.dart';
@@ -70,6 +71,12 @@ class SztafetaMap extends StatefulWidget {
 class _SztafetaMapState extends State<SztafetaMap> {
   SchematicIndex? _index;
   Future<PmTilesVectorTileProvider>? _vector;
+  MapController? _ownController;
+
+  /// Użytkownik przesunął mapę po ostatnim automatycznym dopasowaniu kadru.
+  bool _userMoved = false;
+
+  MapController get _controller => widget.controller ?? (_ownController ??= MapController());
 
   @override
   void initState() {
@@ -78,9 +85,41 @@ class _SztafetaMapState extends State<SztafetaMap> {
   }
 
   @override
+  void dispose() {
+    _ownController?.dispose();
+    super.dispose();
+  }
+
+  static bool _sameLine(RouteVM? a, RouteVM? b) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null) return false;
+    if (a.line.length != b.line.length) return false;
+    for (var i = 0; i < a.line.length; i++) {
+      if (a.line[i].lat != b.line[i].lat || a.line[i].lon != b.line[i].lon) return false;
+    }
+    return true;
+  }
+
+  /// Zmiana geometrii trasy przesuwa kadr na nową trasę, o ile użytkownik nie ruszył mapy.
+  void _refitToRoutes() {
+    final pts = <LatLng>[
+      if (widget.currentRoute != null) ...widget.currentRoute!.line.map(_ll),
+      if (widget.proposedRoute != null) ...widget.proposedRoute!.line.map(_ll),
+    ];
+    if (pts.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _userMoved) return;
+      _controller.fitCamera(CameraFit.coordinates(coordinates: pts, padding: widget.fitPadding, maxZoom: 15));
+    });
+  }
+
+  @override
   void didUpdateWidget(SztafetaMap old) {
     super.didUpdateWidget(old);
     if (old.graph != widget.graph || old.base != widget.base) _prepare();
+    if (!_sameLine(old.currentRoute, widget.currentRoute) || !_sameLine(old.proposedRoute, widget.proposedRoute)) {
+      _refitToRoutes();
+    }
   }
 
   void _prepare() {
@@ -120,10 +159,14 @@ class _SztafetaMapState extends State<SztafetaMap> {
       cameraConstraint: CameraConstraint.containCenter(bounds: _maxBounds),
       backgroundColor: SzColors.background,
       interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+      onPositionChanged: (_, hasGesture) {
+        if (hasGesture) _userMoved = true;
+      },
       onTap: widget.onMapTap == null ? null : (_, p) => widget.onMapTap!(GeoPoint(p.latitude, p.longitude)),
     );
     return FlutterMap(
-      mapController: widget.controller,
+      key: ValueKey(_controller), // zmiana kontrolera tworzy mapę od nowa (flutter_map nie przepina go sam)
+      mapController: _controller,
       options: options,
       children: [
         _baseLayer(),
@@ -247,14 +290,6 @@ class _SztafetaMapState extends State<SztafetaMap> {
   }
 }
 
-IconData obstructionKindIcon(ObstructionKind k) => switch (k) {
-  ObstructionKind.blocked => Icons.block_outlined,
-  ObstructionKind.flooded => Icons.water_outlined,
-  ObstructionKind.bridgeOut => Icons.broken_image_outlined,
-  ObstructionKind.accident => Icons.car_crash_outlined,
-  ObstructionKind.debris => Icons.warning_amber_outlined,
-};
-
 /// Znacznik punktu pomocy: ikona rodzaju w kształcie zależnym od dostępności, kolorowa obwódka
 /// i znaczek dostępności w rogu (kolor nigdy nie jest jedynym nośnikiem znaczenia).
 class SiteMarker extends StatelessWidget {
@@ -308,6 +343,14 @@ class SiteMarker extends StatelessWidget {
                     child: Icon(availabilityIcon(site.avail), size: 13, color: c),
                   ),
                 ),
+                // Wiek informacji pod ikoną (nie zasłania jej); szerszy niż znacznik, bez przepełnienia.
+                if (site.info != null)
+                  Positioned(
+                    top: 46,
+                    left: -58,
+                    width: 160,
+                    child: Center(child: AgeTag.fromInfo(site.info!)),
+                  ),
               ],
             ),
           ),

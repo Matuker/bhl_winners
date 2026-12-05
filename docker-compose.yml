@@ -51,8 +51,10 @@ services:
     build: *server-build
     image: sztafeta-server
     entrypoint: ["sz-sim"]
+    healthcheck:
+      disable: true # HEALTHCHECK z obrazu pyta o port 8080 serwera; sz-sim go nie wystawia
     # Scenariusz demo odtwarzany w pętli (R8: tryb „odtwarzaj w pętli”).
-    command: ["scenario", "demo", "--server", "http://server:8080", "--loop"]
+    command: ["scenario", "demo", "--server", "http://server:8080", "--pace", "demo", "--loop", "--data", "/app/data"]
     depends_on:
       server:
         condition: service_healthy
@@ -63,6 +65,8 @@ services:
     build: *server-build
     image: sztafeta-server
     entrypoint: ["sz-sim"]
+    healthcheck:
+      disable: true # HEALTHCHECK z obrazu pyta o port 8080 serwera; sz-sim go nie wystawia
     command: ["scenario", "demo", "--server", "http://server:8080", "--assert"]
     depends_on:
       server:
@@ -86,7 +90,7 @@ services:
       - web-node-modules:/work/web/node_modules
       - npm-cache:/root/.npm
     # npm ci, sprawdzenie typów, budowanie, testy.
-    command: ["sh", "-c", "npm ci && npx tsc --noEmit && npm run build && npm test --if-present"]
+    command: ["sh", "-c", "npm ci && npx tsc --noEmit && npm run build && npm test"]
 
   proto:
     profiles: ["tools"]

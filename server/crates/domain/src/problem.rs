@@ -161,6 +161,8 @@ impl World {
                 banned_vehicles: if frozen { Vec::new() } else { banned_vehicles },
                 banned_carriers: if frozen { Vec::new() } else { o.banned_carriers.clone() },
                 onboard: o.state == OrderState::PickedUp,
+                // Źródło wskazane przez sztab obowiązuje do pierwszej oferty (spójnie z `offers.rs`); źródłem nie bywa cel.
+                source_lock: if frozen { None } else { o.from_site.filter(|&f| f != o.to_site && !core.offers.values().any(|x| x.order_id == o.id)) },
             });
             included.insert(o.id);
         }
@@ -190,6 +192,7 @@ impl World {
                 banned_vehicles: unavailable.clone(),
                 banned_carriers: Vec::new(),
                 onboard: false,
+                source_lock: None,
             });
         }
 
@@ -197,7 +200,8 @@ impl World {
         let mut outside: BTreeMap<(u32, dto::Product), u32> = BTreeMap::new();
         for o in core.orders.values().filter(|o| o.reserves() && !included.contains(&o.id)) {
             if let Some(s) = o.from_site {
-                *outside.entry((s, o.product)).or_default() += o.qty;
+                let e = outside.entry((s, o.product)).or_default();
+                *e = e.saturating_add(o.qty); // nasycenie: skrajne ilości nie mogą przepełnić sumy
             }
         }
         let mut sources = Vec::new();

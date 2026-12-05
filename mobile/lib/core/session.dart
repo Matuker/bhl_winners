@@ -73,10 +73,32 @@ Transport _transportOf(Via via) {
 
 Uint8List _arr8(List<int> b) => b.length == 8 ? Uint8List.fromList(b) : Uint8List(8);
 
+/// Buduje `Hello` w postaci kanonicznej proto3 (jak prost w Rust): pola o wartości domyślnej nie są
+/// ustawiane, więc nie trafiają na łącze (bez tego `Hello` rośnie o kilka bajtów).
+pb.Hello buildHello(
+  Node node, {
+  required int maxBytes,
+  required List<int> haveHash,
+  required List<int> knownPeerHash,
+}) =>
+    pb.Hello(
+      proto: 1,
+      device: node.device,
+      label: node.label.isEmpty ? null : node.label,
+      maxBytes: maxBytes == 0 ? null : maxBytes,
+      haveHash: haveHash.isEmpty ? null : haveHash,
+      knownPeerHash: knownPeerHash.isEmpty ? null : knownPeerHash,
+      dict: advertisedDictVersion == 0 ? null : advertisedDictVersion,
+    );
+
 /// Sesja uzgadniania. Jedna sesja = jeden kontakt; po zerwaniu zaczynamy nową
 /// (nowy obiekt + [start]). Stan między kontaktami (pamięć rozmówców, raporty przeskoków)
 /// leży w magazynie węzła. Ramki trzeba podawać do [onFrame] po kolei (czekając na wynik).
 class Session {
+  /// Telemetria przeskoków (HopReport) tylko w trybie demo (spec 07 §4); rdzeń domyślnie ją prowadzi.
+  Session({this.hopTelemetry = true});
+  final bool hopTelemetry;
+
   pb.Hello? _peerHello;
   Uint8List _peerDevice = Uint8List(8);
   Have? _peerHave;
@@ -95,14 +117,11 @@ class Session {
   Frame start(Node node, {Uint8List? peerDevice, int maxBytes = 0}) {
     final known = peerDevice != null ? node.store.recallPeer(peerDevice) : node.store.lastPeer()?.$2;
     final f = Frame(
-      hello: pb.Hello(
-        proto: 1,
-        device: node.device,
-        label: node.label,
+      hello: buildHello(
+        node,
         maxBytes: maxBytes,
         haveHash: node.store.meshHave().hash(),
         knownPeerHash: known?.hash() ?? const <int>[],
-        dict: advertisedDictVersion,
       ),
     );
     _countOut(f);
@@ -131,8 +150,10 @@ class Session {
         await _onBatch(node, frame.batch, via, out, nowMs);
       case pb.Frame_Kind.done:
         _gotDone = true;
-        node.store.pushHops(frame.done.hops, _peerDevice);
-        out.hops.addAll(frame.done.hops);
+        if (hopTelemetry) {
+          node.store.pushHops(frame.done.hops, _peerDevice);
+          out.hops.addAll(frame.done.hops);
+        }
       case pb.Frame_Kind.notSet:
         break;
     }
@@ -184,7 +205,8 @@ class Session {
     final h = _peerHello;
     final peerHave = _peerHave;
     if (h == null || peerHave == null) return;
-    final events = node.store.missingFor(peerHave, nowMs, h.maxBytes);
+    final all = node.store.missingFor(peerHave, nowMs, 0);
+    final events = all.sublist(0, _takeByBytes(all, h.maxBytes));
     final have = peerHave.clone();
     for (final ev in events) {
       final k = eventKeyOf(ev);
@@ -206,8 +228,8 @@ class Session {
   }
 
   void _finish(Node node, int sent, SessionOut out) {
-    final hops = node.store.hopsForPeer(_peerDevice);
-    out.frames.add(Frame(done: pb.Done(sent: sent, hops: hops)));
+    final hops = hopTelemetry ? node.store.hopsForPeer(_peerDevice) : const <pb.HopReport>[];
+    out.frames.add(Frame(done: pb.Done(sent: sent == 0 ? null : sent, hops: hops)));
     _sentDone = true;
   }
 
@@ -243,20 +265,37 @@ class Session {
       }
     }
     _remember(node);
+    if (!hopTelemetry) return;
+    // Postać kanoniczna proto3: wartości domyślne zostają nieustawione (null), jak w prost.
+    final fromLabel = _peerHello?.label ?? '';
+    final transport = _transportOf(via);
     final hop = pb.HopReport(
       fromDevice: _peerDevice,
       toDevice: node.device,
-      fromLabel: _peerHello?.label ?? '',
-      toLabel: node.label,
-      transport: _transportOf(via),
-      bytes: b.data.length,
-      events: accepted,
-      rejected: rejected,
-      atMs: Int64(nowMs),
+      fromLabel: fromLabel.isEmpty ? null : fromLabel,
+      toLabel: node.label.isEmpty ? null : node.label,
+      transport: transport == Transport.TRANSPORT_UNSPECIFIED ? null : transport,
+      bytes: b.data.isEmpty ? null : b.data.length,
+      events: accepted == 0 ? null : accepted,
+      rejected: rejected == 0 ? null : rejected,
+      atMs: nowMs == 0 ? null : Int64(nowMs),
       sample: sample,
-      rawBytes: dec.rawBytes,
+      rawBytes: dec.rawBytes == 0 ? null : dec.rawBytes,
     );
     node.store.pushHops([hop], null);
     out.hops.add(hop);
   }
+}
+
+/// Ile zdarzeń z posortowanej listy zmieści się w `maxBytes` (0 = bez limitu). Gdy lista nie
+/// jest pusta, zwraca co najmniej 1: pojedyncze zdarzenie ponad limit i tak idzie, żeby każda
+/// runda robiła postęp (jak `take_by_bytes` w `server/crates/sync/src/gateway.rs`).
+int _takeByBytes(List<pb.SignedEvent> events, int maxBytes) {
+  if (maxBytes == 0) return events.length;
+  var used = 0;
+  for (var i = 0; i < events.length; i++) {
+    used += wireCost(events[i]);
+    if (used > maxBytes) return i < 1 ? 1 : i;
+  }
+  return events.length;
 }

@@ -75,6 +75,13 @@ fn plan_item(core: &Core, key: &str) -> Option<ItemOut> {
     core.plan.as_ref().and_then(|p| p.items.iter().find(|i| i.order_key == key)).cloned()
 }
 
+/// Podpowiedź planu bywa starsza niż stan świata (plan przelicza się po 300 ms ciszy). Zatwierdzenie
+/// sprawdza więc bieżącą dostępność pojazdu i nie wystawia oferty pojazdowi wyłączonemu po policzeniu planu.
+fn vehicle_unavailable(core: &Core, item: &ItemOut) -> Option<String> {
+    let available = core.world.vehicle(item.vehicle_id).is_none_or(|v| v.available);
+    (!available).then(|| format!("Pojazd {} jest niedostępny; podpowiedź planu jest nieaktualna, przelicz plan.", vehicle_name(core, item.vehicle_id)))
+}
+
 /// Zatwierdza jedną pozycję planu: `OrderSet` (nowe zlecenie albo wersja + 1) i `OfferIssued`.
 /// Powtórzenie tej samej pozycji nie tworzy drugiego zlecenia.
 pub fn approve_key(core: &mut Core, key: &str) -> Approved {
@@ -93,6 +100,9 @@ pub fn approve_key(core: &mut Core, key: &str) -> Approved {
             };
             if item.frozen {
                 return Approved::Already("pozycja zamrożona".into());
+            }
+            if let Some(why) = vehicle_unavailable(core, &item) {
+                return Approved::Refused(why);
             }
             let avail = core.world.stock_available(item.source_site, n.product).2;
             if avail < n.qty {
@@ -131,10 +141,25 @@ pub fn approve_key(core: &mut Core, key: &str) -> Approved {
             if item.frozen {
                 return Approved::Already("pozycja zamrożona".into());
             }
+            if let Some(why) = vehicle_unavailable(core, &item) {
+                return Approved::Refused(why);
+            }
             // Magazyn wskazany przez sztab przy „Zleć przewóz” obowiązuje do pierwszej oferty.
+            // Planista przypina go (`OrderIn.source_lock`), więc pozycja planu ma ten sam magazyn;
+            // rozjazd oznacza nieaktualną podpowiedź i nie jest maskowany podmianą źródła.
             let ever_offered = core.world.offers_iter().any(|x| x.order_id == id);
             let src = match (o.from_site, ever_offered) {
-                (Some(s), false) => s,
+                (Some(s), false) => {
+                    if item.source_site != s {
+                        return Approved::Refused(format!(
+                            "Podpowiedź planu wskazuje magazyn {}, a zlecenie {} ma wskazany magazyn {}; przelicz plan.",
+                            item.source_site,
+                            order_label(id),
+                            s
+                        ));
+                    }
+                    s
+                }
                 _ => item.source_site,
             };
             let avail = core.world.stock_available(src, o.product).2;
@@ -230,12 +255,25 @@ pub fn auto_reoffer(core: &mut Core) {
 
 // ───────────────────────── odpowiedzi na oferty ─────────────────────────
 
+/// Numer dostawy zlecenia na trasie pojazdu w bieżącej podpowiedzi planu (liczony od 1 po dostawach).
+fn route_position(core: &Core, order_id: u32, vehicle_id: u32) -> Option<u32> {
+    let route = core.plan.as_ref()?.routes.iter().find(|r| r.vehicle_id == vehicle_id)?;
+    let need_key = core.world.order(order_id).and_then(|o| o.need_id.clone()).map(|n| format!("need:{n}"));
+    let order_key = format!("order:{order_id}");
+    let drops: Vec<&str> = route.stops.iter().filter(|s| s.kind == sz_planner::StopKind::Dropoff).map(|s| s.order_key.as_str()).collect();
+    let idx = drops.iter().position(|k| *k == order_key || Some(*k) == need_key.as_deref())?;
+    Some(idx as u32 + 1)
+}
+
 /// `Proposal{ADD}` dla pojazdu z ofertą; `why` jako kody z planu.
 fn add_proposal(core: &mut Core, order_id: u32, vehicle_id: u32, spec: Option<sz_planner::WhySpec>) {
     let spec = spec
         .or_else(|| core.orch.why_by_order.get(&order_id).copied())
         .or_else(|| plan_item(core, &format!("order:{order_id}")).map(|i| i.why_spec));
-    let position = core.world.vehicle(vehicle_id).map_or(1, |v| (v.queue.len() + v.pending.len()) as u32 + 1);
+    // Miejsce w trasie z planu (1 = pierwsza dostawa pojazdu), nie kolejność akceptacji. Gdy planu
+    // nie ma albo nie zawiera tej dostawy (np. drugi pojazd przy dublowaniu), pozycja trafia na koniec kolejki.
+    let position = route_position(core, order_id, vehicle_id)
+        .unwrap_or_else(|| core.world.vehicle(vehicle_id).map_or(1, |v| (v.queue.len() + v.pending.len()) as u32 + 1));
     let proposal_id = core.world.max_ids().proposal + 1;
     core.emit_hq(Payload::Proposal(pb::Proposal {
         proposal_id,
@@ -401,5 +439,42 @@ pub fn duplicate_order(core: &mut Core, order_id: u32) -> ApiResult<()> {
             let reason = plan.unassigned.iter().find(|u| u.order_key == key).map(|u| u.reason.clone()).unwrap_or_else(|| "brak innego pojazdu".into());
             Err(ApiError::conflict("brak_pojazdu", format!("Nie ma drugiego pojazdu tej firmy: {reason}.")))
         }
+    }
+}
+
+// ───────────────────────── wyjaśnienie po wygaśnięciu oferty ─────────────────────────
+
+/// Planista wyklucza przewoźnika po `Rejected` i po `Expired` tak samo (`banned_carriers`), więc jego
+/// wyjaśnienie `AfterRefusal` zawsze brzmi „odmówił”. Kod w proto nie rozróżnia wygaśnięcia, więc tekst
+/// dla sztabu poprawiamy tu: jeśli ostatnia oferta tego zlecenia dla wskazanej firmy wygasła, firma
+/// „nie odpowiedziała w czasie”.
+pub fn fix_expired_why(core: &Core, plan: &mut sz_planner::Plan) {
+    for it in plan.items.iter_mut().filter(|i| i.why_spec.code == sz_planner::WhyKind::AfterRefusal) {
+        let Some(id) = crate::orchestrator::order_id_of(&it.order_key) else { continue };
+        let c = it.why_spec.refused_carrier_id;
+        let last = core.world.offers_iter().filter(|x| x.order_id == id && x.carrier == c).max_by_key(|x| (x.ord, x.id));
+        if last.is_some_and(|x| x.state == dto::OfferState::Expired) {
+            it.why = expired_why(&it.why, &carrier_name(core, c));
+        }
+    }
+}
+
+fn expired_why(why: &str, carrier: &str) -> String {
+    why.replacen(&format!("{carrier} odmówił;"), &format!("{carrier} nie odpowiedział w czasie;"), 1)
+}
+
+#[cfg(test)]
+mod testy {
+    use super::expired_why;
+
+    #[test]
+    fn wygasniecie_to_nie_odmowa() {
+        let w = "K1 (TransMaz): Flota Miejska odmówił; zaakceptowane trasy bez zmian";
+        assert_eq!(
+            expired_why(w, "Flota Miejska"),
+            "K1 (TransMaz): Flota Miejska nie odpowiedział w czasie; zaakceptowane trasy bez zmian"
+        );
+        // inna firma w zdaniu: tekst bez zmian
+        assert_eq!(expired_why(w, "Inna"), w);
     }
 }

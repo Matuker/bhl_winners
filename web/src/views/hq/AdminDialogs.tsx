@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Enrollment, Id, Product, State } from '../../api/types';
 import { announce, grantEnrollment, rejectEnrollment, revokeKey, setSiteStatus } from '../../api/commands';
-import { Button, AVAIL_LABEL, fmtDuration, PRODUCT_LABEL, PRODUCTS } from '../../ui';
+import { Badge, Button, AVAIL_LABEL, fmtDuration, PRODUCT_LABEL, PRODUCTS } from '../../ui';
 import { useNow } from '../../store';
 import { Empty, Field, InlineError, Modal, Select, TextInput } from './controls';
 import { run } from './notice';
@@ -124,11 +124,14 @@ export function AnnounceDialog({ canCmd, onClose }: { canCmd: boolean; onClose: 
   const [text, setText] = useState('');
   const [alarm, setAlarm] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ text: string; alarm: boolean } | null>(null);
   return (
     <Modal title="Komunikat do mieszkańców" onClose={onClose} width={520}>
       <form className="flex flex-col gap-3" onSubmit={(e) => {
         e.preventDefault();
-        void run(announce(text.trim(), alarm), 'Wysłano komunikat do mieszkańców').then((r) => { if (r.ok) onClose(); else setErr(r.message); });
+        setErr(null);
+        const t = text.trim();
+        void run(announce(t, alarm)).then((r) => { if (r.ok) { setSent({ text: t, alarm }); setText(''); setAlarm(false); } else setErr(r.message); });
       }}>
         <Field label="Treść"><TextInput autoFocus value={text} onChange={(e) => setText(e.target.value)} maxLength={200} /></Field>
         <label className="flex items-center gap-2 text-sm">
@@ -136,8 +139,14 @@ export function AnnounceDialog({ canCmd, onClose }: { canCmd: boolean; onClose: 
           Alarm (wyróżniony na telefonach)
         </label>
         <InlineError text={err} />
+        {sent && (
+          <div role="status" className="flex items-center gap-2 text-[13px]">
+            <Badge tone="ok">Wysłano</Badge>
+            <span className="min-w-0 flex-1 truncate" title={sent.text}>{sent.alarm ? 'Alarm: ' : ''}{sent.text}</span>
+          </div>
+        )}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Anuluj</Button>
+          <Button onClick={onClose}>{sent ? 'Zamknij' : 'Anuluj'}</Button>
           <Button type="submit" variant="primary" disabled={!canCmd || text.trim() === ''}>Wyślij</Button>
         </div>
       </form>

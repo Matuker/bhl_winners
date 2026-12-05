@@ -27,3 +27,12 @@ export function useCanCommand(): boolean {
 export function useAppState() {
   return useStore((s) => s.state);
 }
+
+const STALE_CONTACT_MS = 5 * 60_000;
+
+/** Wiek ostatniego kontaktu z pojazdem (null = brak kontaktu) i znacznik nieaktualności (brak lub ponad 5 min). */
+export function useVehicleContact(lastContactMs: number | null | undefined): { since: number | null; stale: boolean } {
+  const t = useNow();
+  const since = lastContactMs != null ? t - lastContactMs : null;
+  return { since, stale: since == null || since > STALE_CONTACT_MS };
+}

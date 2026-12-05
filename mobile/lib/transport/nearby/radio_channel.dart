@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 
 /// Surowy odczyt stanu systemu z Androida.
@@ -35,7 +36,11 @@ class RadioChannel {
   final StreamController<void> _changes = StreamController<void>.broadcast();
   bool _handlerSet = false;
 
-  bool get supported => Platform.isAndroid;
+  /// Tylko dla testów: wymusza obsługę kanału poza Androidem.
+  @visibleForTesting
+  bool? supportedOverride;
+
+  bool get supported => supportedOverride ?? Platform.isAndroid;
 
   /// Sygnał z systemu: coś się zmieniło (samolot, Bluetooth, lokalizacja).
   Stream<void> get changes {

@@ -1,7 +1,7 @@
 [
  {
-  "from": "dev-fac-1",
-  "to": "dev-res-17",
+  "from": "aaab710f58ecfdb1",
+  "to": "03d44d025d7bb88f",
   "from_label": "Szpital Praski",
   "to_label": "Mieszkaniec 17",
   "transport": "nearby",
@@ -19,8 +19,8 @@
   ]
  },
  {
-  "from": "dev-res-17",
-  "to": "dev-gate-2",
+  "from": "03d44d025d7bb88f",
+  "to": "460d71817be7296f",
   "from_label": "Mieszkaniec 17",
   "to_label": "Brama K2",
   "transport": "nearby",
@@ -38,7 +38,7 @@
   ]
  },
  {
-  "from": "dev-gate-2",
+  "from": "460d71817be7296f",
   "to": "server",
   "from_label": "Brama K2",
   "to_label": "Serwer sztabu",
@@ -57,8 +57,8 @@
   ]
  },
  {
-  "from": "dev-fake-1",
-  "to": "dev-gate-2",
+  "from": "9ac4c4eed563e2f2",
+  "to": "460d71817be7296f",
   "from_label": "Nieznane urządzenie",
   "to_label": "Brama K2",
   "transport": "nearby",
@@ -77,7 +77,7 @@
  },
  {
   "from": "server",
-  "to": "dev-gate-2",
+  "to": "460d71817be7296f",
   "from_label": "Serwer sztabu",
   "to_label": "Brama K2",
   "transport": "http",
@@ -89,8 +89,8 @@
   "sample": []
  },
  {
-  "from": "dev-gate-2",
-  "to": "dev-drv-4",
+  "from": "460d71817be7296f",
+  "to": "e9aab104faddb9a3",
   "from_label": "Brama K2",
   "to_label": "K4 · Ewa Kamińska",
   "transport": "nearby",

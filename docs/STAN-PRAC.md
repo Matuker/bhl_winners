@@ -2,6 +2,73 @@
 
 Zapis stanu na **5.12.2026, ok. 18:35** (start budowy 17:10, czyli T+1:25 z planowanych 4 h). Dokument służy do kontynuacji w nowej sesji na innej maszynie. Specyfikacja: [`docs/spec/`](spec/README.md), plan fal: [`docs/spec/09-plan-implementacji.md`](spec/09-plan-implementacji.md), przegląd: [`docs/OVERVIEW.md`](OVERVIEW.md).
 
+## 0. Stan aktualny — 5.12.2026, ok. 23:00 (sesja scalająca na maszynie budowy)
+
+**Sekcje 1–9 niżej opisują stan z ok. 18:45 i są w dużej części nieaktualne.** Aktualny stan jest tutaj; szczegóły pracy trzech maszyn z popołudnia są w `docs/stan/praca-{mobile,panel,serwer}.md` (też częściowo nieaktualne — patrz niżej).
+
+Lokalny `master` zawiera gałęzie `praca/serwer`, `praca/panel`, `praca/mobile` oraz wszystkie paczki z tej sesji. **Nic nie zostało wypchnięte** (push robi właściciel).
+
+### Sprawdzone przez orkiestratora na scalonym `master`
+
+| Obszar | Wynik |
+|---|---|
+| `cd server && cargo test --workspace --no-fail-fast` | 455 zielonych, 0 czerwonych, 12 pominiętych |
+| `tests/e2e/run.sh` (natywnie) | kod 0: 13 z 14 kroków w pełni sprawdzonych, krok 11 (restart) sprawdza skrypt — stan po restarcie identyczny |
+| `docker compose build server` + `docker compose --profile test run --rm e2e` | obraz zbudowany z tego `master`; scenariusz w kontenerach: 13/14, kod 0 (restartu usługa `e2e` nie sprawdza) |
+| `cd web && npm test`, `npm run build` | 165 zielonych + 16 integracyjnych pomijanych bez serwera; budowanie zielone |
+| Panel na prawdziwym serwerze: `SZ_SERVER=… npx vitest run src/api/live.integration.test.ts` | 13 zielonych, 3 pominięte (wymagają `SZ_FEEDER`; z feederem wcześniej 16/16) |
+| `cd mobile && flutter analyze`, `flutter test` | analiza czysta; 624 zielone, 8 pominiętych (zgodność bez serwera), **1 czerwony świadomie** (aktywacja demo bez serwera — decyzja właściciela) |
+| Zgodność Dart ↔ prawdziwy serwer: `SZ_SERVER=… flutter test test/conformance` | 8 z 8 |
+| APK | `dist/sztafeta-debug.apk` (pełna aplikacja) i `dist/sztafeta-nearby-probe-debug.apk` budują się natywnie |
+| Emulator (Pixel 3a, Android 14) + natywny serwer | ekran uprawnień → dialogi systemowe; adres serwera `http://10.0.2.2:<port>`; synchronizacja (3,0 KB na łączu / 9,5 KB JSON); mapa z punktami; prośba o rolę → nadanie przez API → rola na telefonie; zlecenie → oferta → akceptacja firmy → propozycja na telefonie → „Przyjmij” → `confirmed` na serwerze; trasa kierowcy po ustawieniu pozycji; zero wyjątków w logcat |
+
+**Niesprawdzone:** Nearby między telefonami w trybie samolotowym (emulator tego nie umie; w emulatorze widać tylko, że po nadaniu uprawnień wykrywanie Bluetooth usługi `pl.sztafeta.mesh` startuje), LAN w prawdziwej sieci Wi-Fi, panel oglądany w przeglądarce (rozszerzenie Chrome nie było podłączone), `test-rust` / `test-web` / `test-mobile` w kontenerach, wzorniki.
+
+### Test na telefonach (5.12.2026, ok. 23:10–23:25) — Nearby DZIAŁA
+
+Dwa telefony właściciela: Samsung SM-G990B (Android 16) i SM-S928B (Android 17).
+
+- **Aplikacja próbna, oba w trybie samolotowym, Bluetooth i lokalizacja włączone:** wykrycie w niecałą sekundę, połączenie po ok. 7 s (kanał szyfrowany Bluetooth), 1 KB potwierdzone po 230 ms, 16 KB po 626 ms, dane w obie strony, bez błędów.
+- **Pełna aplikacja:** SM-S928B jako brama (Wi-Fi, serwer `http://<IP laptopa>:8080`, serwer uruchomiony z `--listen 0.0.0.0:8080`), SM-G990B jako placówka (rola nadana z prośby `/v1/enroll`), potem w trybie samolotowym. Stan placówki zapisany na telefonie bez sieci („brakuje: leki”, notatka) dotarł na serwer przez telefon-bramę (`sites[1].status`, autor = klucz telefonu) i był widoczny w panelu.
+- Nie sprawdzono: zgłoszenie potrzeby i pełna ścieżka zlecenia na telefonach, łańcuch trzech telefonów, zasięg i zachowanie przy zrywaniu połączenia.
+- Uwaga dla pokazu: oba APK mają ten sam identyfikator pakietu; aplikacja próbna i pełna nie rozmawiają ze sobą. Ekran uprawnień nie pojawia się, jeśli uprawnienia nadano wcześniej (np. w aplikacji próbnej).
+
+### Co zrobiono w tej sesji
+
+- **Serwer:** D1 — planista przypina wskazany magazyn (`OrderIn.source_lock`; brak towaru → zlecenie nieprzydzielone z powodem). Wyjaśnienie po wygaśnięciu oferty: „nie odpowiedział w czasie” (tylko tekst po stronie serwera; kod `AfterRefusal` w proto bez zmian, więc telefon kierowcy nadal pokaże „odmówił”). Pomocnik testów czeka na gotowość serwera i ponawia tylko błędy sprzed odpowiedzi.
+- **Symulator / E2E:** krok 4 czeka na pozycje planu, krok 10 czyta magazyn tuż przed odbiorem, krok 8 blokuje odcinek z faktycznej trasy planu, `check-state` czeka na stan ustalony i pomija pola tylko-w-pamięci. Wszystkie wcześniejsze błędy kroków 4, 10 i porównania po restarcie były błędami scenariusza, nie serwera; krok 13 był usterką serwera (D1).
+- **Aplikacja:** M11 (objazdy; trasa kierowcy ze źródła objazdów — nowy strumień `RerouteSource.route`, zmiana dopiero po decyzji; brak objazdu → „Brak przejazdu”); poprawki po recenzji M10 (telemetria przeskoków tylko w demo, min. 1 zdarzenie ponad `max_bytes`, obsługa błędów synchronizacji i aktywacji, natychmiastowy kolejny kontakt po limicie rund, kod urządzenia na bieżąco, kopia ustawień, filtr GPS wg trybu, ekran błędu startu); poprawki po recenzji M11/M5/M6; kadr mapy po zmianie trasy. **Znalezione dopiero na urządzeniu:** (1) `LiveRepository` rzucał „Cannot fire new event” po kontakcie z serwerem (ponowne wejście w emisję widoków) — naprawione, test `test/domain/repository_reentrancy_test.dart`; (2) pełna aplikacja nigdy nie pokazywała ekranu uprawnień (był tylko w aplikacji próbnej) — dodana bramka `PermissionGate` w `lib/app/app.dart`, bez testu automatycznego, sprawdzona w emulatorze.
+- **Panel:** W4 — klient API i magazyn stanu zweryfikowane na prawdziwym serwerze; częściowe zatwierdzenie planu jako ostrzeżenie z akcją „Przelicz plan”; wznowienie po utracie serwera; dane wzorcowe z identyfikatorami w formacie serwera (16 znaków hex); potwierdzenie komunikatu sztabu.
+- **Dokumentacja:** README z pomiarem (`sz-sim measure`: paczka startowa 2959 B na łączu / 4396 B przed kompresją / 9442 B JSON; pojedyncze zgłoszenie 103 B / 306 B JSON; kontakt bez zmian 118 B z nazwami „Kierowca K3”) i licencjami sprawdzonymi narzędziowo; doprecyzowania spec D1, D3, D4, D5, reguła nadania roli.
+
+### Decyzje właściciela z tej sesji
+
+| Temat | Decyzja |
+|---|---|
+| D1 `source_lock` | wdrożone (krok 13 pokazu od tego zależał) |
+| D2 `feed` po restarcie | wyjątek w spec 05 §6: `feed`, `devices`, liczniki `stats` zaczynają od pustych |
+| Limit kontaktu bez zmian | spec 10: ≤ 100 B przy nazwach do 2 znaków, ≤ 120 B z nazwami opisowymi; protokół bez zmian |
+| Trasa kierowcy (M11) | ze źródła objazdów (`RerouteSource.route`) |
+| APK | `permission_handler` 12.0.3 (linia 13.x wymaga platformy Androida 37, której AGP 8.9.1 nie rozpoznaje jako `android-37.0`); wcześniejsze próby — dowiązanie w SDK i wymuszenie platformy 36 — nie zadziałały |
+| D3–D5, zmiana roli | kod zostaje, spec doprecyzowana |
+
+### Otwarte
+
+1. Telefony: pełna ścieżka zlecenia (potrzeba → oferta → kierowca) i łańcuch trzech telefonów w trybie samolotowym — podstawowa łączność Nearby jest już potwierdzona (sekcja wyżej).
+2. **Decyzja:** czy aktywacja demo ma nadawać rolę telefonowi bez serwera i sąsiadów (czerwony test `m10_spec_identity_test.dart`, „aktywacja demo zastępuje rejestrację”).
+3. Panel: obejrzeć w prawdziwej przeglądarce 1920×1080 na prawdziwym serwerze; akceptacja wzorników panelu i aplikacji; wybór podkładu mapy w aplikacji.
+4. Telefon kierowcy po wygaśnięciu oferty pokaże „odmówił” — pełna naprawa wymaga nowego kodu w proto (np. `AFTER_EXPIRY`) i szablonów.
+5. Kontenery: `test-rust`, `test-web`, `test-mobile`, `apk` nieuruchomione po zmianach; usługa `e2e` nie sprawdza restartu.
+6. Drobne, nienaprawione: nazwy mostów w propozycji objazdu („zablokowany most” zamiast nazwy — brak nazw w grafie); `ObstructionMarker` bez segmentów wiarygodności; nowe komponenty biblioteki `web/src/ui/` (Modal, Field, Select…) i typy `ApproveResult` do przeniesienia do `types.ts`; `settingsProblem` bez miejsca w interfejsie; automatyczny tryb oszczędny przy baterii < 20 %; `POST /api/announcements` nie zostawia śladu w stanie; zrzut ekranu i skład zespołu w README.
+7. X1: `scripts/demo.*` nieuruchomione po zmianach; próby pokazu i bramka G3.
+
+### Uwagi środowiskowe
+
+- W SDK Androida została doinstalowana platforma `platforms;android-37.0` (nieużywana po przejściu na `permission_handler` 12.0.3).
+- Drzewa robocze agentów w `.claude/worktrees/` i gałęzie `worktree-agent-*` są w całości scalone — można je usunąć (`git worktree remove`, `git branch -d`).
+- Nieaktualne w `docs/stan/`: przycisk „włącz Bluetooth” JEST zaimplementowany (`radioSettingsOpenerProvider` → kanał `pl.sztafeta/radio`); Rust `derive` przy kilku nadaniach klucza bierze już najniższy `seq`; pytania o SDK 37, D1–D5 i Rust na maszynie 3 są rozstrzygnięte.
+- Emulator: adres serwera w aplikacji to `http://10.0.2.2:<port>` (serwer nasłuchuje na `127.0.0.1`); pozycję ustawia `adb emu geo fix <lon> <lat>`.
+
 ## 1. Jak wznowić
 
 1. `git pull` na nowej maszynie. Cała praca jest na gałęzi `master`; gałęzie agentów (`worktree-agent-*`) były lokalne i są w całości scalone — nie trzeba ich przenosić.

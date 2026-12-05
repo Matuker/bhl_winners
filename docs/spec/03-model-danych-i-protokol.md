@@ -153,7 +153,7 @@ Podpis (64 B) dominuje i nie da się go skrócić. Serwer liczy „odpowiednik J
 
 - **Korzeń zaufania:** klucz publiczny sztabu wgrany w aplikację (`data/scenario/warszawa.json`, pole `hq_pubkey`). Zdarzenia sztabu weryfikuje się bezpośrednio tym kluczem.
 - **Pozostali autorzy:** odbiorca zna klucz publiczny autora z `KeyGrant`. Zdarzenie autora bez znanego nadania jest odrzucane; wróci przy następnej sesji, bo nie trafiło do „co mam”.
-- **Rola jest nadawana, nie wybierana.** Jedynym źródłem roli jest `KeyGrant` podpisany przez sztab: jeden klucz, jedna rola, jeden podmiot. Urządzenie bez nadania działa jako mieszkaniec (tylko odczyt). Aplikacja nie ma przełącznika ról. Przebieg nadania: rozdz. 05, sekcja 9 i rozdz. 07, sekcja 6.
+- **Rola jest nadawana, nie wybierana.** Jedynym źródłem roli jest `KeyGrant` podpisany przez sztab: jeden klucz, jedna rola, jeden podmiot. Gdy ten sam klucz dostał kilka nadań, obowiązuje pierwsze (o najniższym `seq` sztabu), tak samo w Rust i w Dart. Zmiana roli urządzenia wymaga więc unieważnienia klucza (`KeyRevoked`) i nowego nadania dla nowego klucza. Urządzenie bez nadania działa jako mieszkaniec (tylko odczyt). Aplikacja nie ma przełącznika ról. Przebieg nadania: rozdz. 05, sekcja 9 i rozdz. 07, sekcja 6.
 - **Unieważnienie:** `KeyRevoked{author, last_valid_seq}`. Zdarzenia tego autora o `seq > last_valid_seq` są odrzucane i usuwane z magazynu. Reguła nie zależy od zegarów.
 - **Klucze demo:** ziarno klucza = `SHA-256("sztafeta-demo/" + demo_seed + "/" + rola + "/" + subject_id)`, gdzie rola to `hq`, `dispatcher`, `driver`, `facility`, `warehouse`, a dla sztabu `subject_id = 0`. Serwer i aplikacja wyprowadzają te same klucze ze scenariusza. To wyłącznie tryb demo.
 
@@ -213,9 +213,9 @@ message Done  { uint32 sent = 1; repeated HopReport hops = 2; }
 ### Przebieg sesji (symetryczny)
 
 1. Obie strony wysyłają `Hello` (ok. 35 B).
-2. **Jeśli `have_hash` obu stron są równe, stany są identyczne:** obie wysyłają `Done` i sesja się kończy. Kontakt bez zmian kosztuje ok. 80 B łącznie zamiast ok. 700 B.
+2. **Jeśli `have_hash` obu stron są równe, stany są identyczne:** obie wysyłają `Done` i sesja się kończy. Kontakt bez zmian kosztuje ok. 65–120 B łącznie (zależnie od długości nazw urządzeń w `Hello`; pomiar: 64 B z nazwami 2-znakowymi, 118 B z nazwami „Kierowca K3”) zamiast ok. 700 B.
 3. W przeciwnym razie każda strona wysyła ramkę `Have` — chyba że `known_peer_hash` rozmówcy równa się jej własnemu `have_hash` (rozmówca pamięta ten stan z poprzedniego kontaktu).
-4. Każda strona wyznacza zdarzenia, których druga nie ma: zakres mesh, niewygasłe, posortowane według sekcji 6, do limitu `max_bytes` drugiej strony (0 = bez limitu).
+4. Każda strona wyznacza zdarzenia, których druga nie ma: zakres mesh, niewygasłe, posortowane według sekcji 6, do limitu `max_bytes` drugiej strony (0 = bez limitu). Limit liczy się przed kompresją. Każda runda wysyła co najmniej jedno zdarzenie, nawet gdy jest ono większe niż `max_bytes` drugiej strony; odbiorca musi przyjąć taką paczkę.
 5. Wysyła je w ramkach `Batch`, a na końcu `Done`.
 6. Odbiorca weryfikuje i zapisuje każde zdarzenie osobno. Zerwanie połączenia w dowolnej chwili niczego nie psuje: to, co doszło, jest ważne, a reszta pójdzie następnym razem.
 7. Po dwóch `Done` sesja się kończy. Jeśli w trakcie pojawiły się nowe zdarzenia, zaczyna się kolejna runda od `Hello`.
@@ -319,7 +319,7 @@ Najtańszy bajt to ten, którego nie wysłano. Warstwy od największego zysku:
 | # | Warstwa | Mechanizm | Zysk | Priorytet |
 |---|---|---|---|---|
 | 1 | Nie wysyłać | Tylko brakujące zdarzenia; wygasłe wcale; trasy liczy odbiorca z własnego grafu; priorytet i identyfikator wynikają z treści; wyjaśnienia jako kody `Why` zamiast zdań | największy | musi |
-| 2 | Kontakt bez zmian | Skrót stanu 8 B zamiast pełnego `Have` | ok. 80 B zamiast ok. 700 B na kontakt | musi |
+| 2 | Kontakt bez zmian | Skrót stanu 8 B zamiast pełnego `Have` | ok. 65–120 B zamiast ok. 700 B na kontakt | musi |
 | 3 | Zwarty zapis | Protobuf, małe identyfikatory nadawane przez sztab, współrzędne stałoprzecinkowe, wartości domyślne nieprzesyłane | ok. 4× mniej niż JSON | musi |
 | 4 | Kompresja paczki | DEFLATE na poziomie 9, bez nagłówka zlib, na całej paczce naraz (powtarzające się identyfikatory autorów, znaczniki pól i górne bajty czasu kompresują się dobrze) | rośnie z rozmiarem paczki | musi |
 | 5 | Wspólny słownik | `proto/dict-v1.bin` (do 8 KB): typowe sekwencje pól, nazwy produktów i punktów, częste frazy. Wersja uzgadniana przez `Hello.dict`; obie strony muszą ją znać | pomaga małym paczkom, na których zwykła kompresja nie ma się czego nauczyć | musi |
