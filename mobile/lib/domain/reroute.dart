@@ -66,10 +66,11 @@ class RerouteEngine implements RerouteSource {
   String? _proposalKey;
   String? _lastKey;
   bool _disposed = false;
+  bool _noPassage = false; // reszta trasy przechodzi przez blokadę i nie ma objazdu
 
   /// Trasa kierowcy do bieżącego celu (od chwili wyznaczenia albo ostatniego przyjętego objazdu);
   /// `null` bez pozycji, bez celu albo gdy trasy nie ma.
-  RouteVM? get currentRoute => _active?.toRouteVM();
+  RouteVM? get currentRoute => _noPassage ? null : _active?.toRouteVM();
 
   /// Trasa kierowcy jako strumień: przy subskrypcji stan aktualny, potem zmiany (nowy cel,
   /// zjazd z trasy, przyjęty objazd).
@@ -127,7 +128,16 @@ class RerouteEngine implements RerouteSource {
     await _routeOut.close();
   }
 
+  /// Brak przejazdu: trasa kierowcy to `null`, ale trasa bazowa zostaje do powrotu po wygaśnięciu
+  /// blokady albo pojawieniu się objazdu.
+  void _setNoPassage(bool v) {
+    if (_noPassage == v) return;
+    _noPassage = v;
+    if (!_routeOut.isClosed) _routeOut.add(currentRoute);
+  }
+
   void _setActive(RouteResult? r, int from) {
+    _noPassage = false;
     _active = r;
     final nodes = <int>[from];
     if (r != null) {
@@ -149,7 +159,8 @@ class RerouteEngine implements RerouteSource {
   }
 
   void _clear() {
-    final had = _active != null;
+    final had = _active != null && !_noPassage;
+    _noPassage = false;
     _active = null;
     _nodes = const [];
     _targetNode = null;
@@ -225,17 +236,20 @@ class RerouteEngine implements RerouteSource {
         if (open.contains(e)) e,
     ];
     if (hits.isEmpty) {
+      _setNoPassage(false);
       _pending = null;
       _setProposal(null, null);
       return;
     }
     final detour = _g.route(from, to, blocked: open);
     if (detour == null) {
+      _setNoPassage(true);
       _pending = null;
       _setProposal(null, null);
       return;
     }
 
+    _setNoPassage(false);
     var oldSeconds = 0, oldMeters = 0;
     for (final e in active.edgeIds.sublist(k)) {
       oldSeconds += _g.edgeSeconds(e);
