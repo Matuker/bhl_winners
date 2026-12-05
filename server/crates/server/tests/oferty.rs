@@ -223,6 +223,12 @@ fn odmowa_daje_nowa_oferte_innej_firmie_w_3_s_a_zaakceptowane_bez_zmian() {
     assert_eq!(arr(&st, "offers").iter().find(|o| o["id"] == rej["id"]).unwrap()["state"], "rejected");
     let (nr, nn) = (carrier_name(&st, cr), carrier_name(&st, cn));
     assert!(feed_texts(&st).iter().any(|t| t.contains(&nr) && t.contains(&nn)), "wpis w feed z nazwami firm {nr} → {nn}: {:?}", feed_texts(&st));
+    // Wyjaśnienie nowej oferty po rzeczywistej odmowie mówi „odmówił”.
+    assert!(
+        feed_texts(&st).iter().any(|t| t.contains(&nr) && t.contains(&nn) && t.contains(&format!("{nr} odmówił; zaakceptowane trasy bez zmian"))),
+        "wyjaśnienie po odmowie: {:?}",
+        feed_texts(&st)
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -364,6 +370,10 @@ fn oferta_bez_odpowiedzi_wygasa_po_timeout_i_idzie_do_innej_firmy() {
     assert_eq!(o2["order_id"], o1["order_id"]);
     let (n1, n2) = (carrier_name(&st, c1), carrier_name(&st, o2["carrier_id"].as_u64().unwrap()));
     assert!(feed_texts(&st).iter().any(|t| t.contains(&n1) && t.contains(&n2)), "wpis w feed {n1} → {n2}: {:?}", feed_texts(&st));
+    // Wygaśnięcie to nie odmowa: wyjaśnienie nowej oferty nie może twierdzić, że firma odmówiła.
+    let wpis = feed_texts(&st).into_iter().find(|t| t.contains(&n1) && t.contains(&n2)).unwrap();
+    assert!(wpis.contains(&format!("{n1} nie odpowiedział w czasie; zaakceptowane trasy bez zmian")), "wyjaśnienie po wygaśnięciu: {wpis}");
+    assert!(!wpis.contains("odmówił"), "wygaśnięcie opisane jako odmowa: {wpis}");
     // Spóźniona akceptacja wygasłej oferty: odrzucona, zlecenie czeka na drugą firmę.
     let (code, _) = answer(&a, o1["id"].as_u64().unwrap(), c1, true);
     assert!((400..500).contains(&code), "akceptacja wygasłej oferty: {code}");
