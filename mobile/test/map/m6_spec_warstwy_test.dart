@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sztafeta/contracts/models.dart';
 import 'package:sztafeta/map/map.dart';
-import 'package:sztafeta/map/sztafeta_map.dart' as mp show obstructionKindIcon;
+
 import 'package:sztafeta/routing/routing.dart';
 import 'package:sztafeta/ui/labels.dart';
 import 'package:sztafeta/ui/tokens.dart';
@@ -91,7 +91,7 @@ void main() {
     });
 
     testWidgets('każdy rodzaj utrudnienia ma inną ikonę (kształt, nie tylko kolor)', (tester) async {
-      final icons = {for (final k in ObstructionKind.values) mp.obstructionKindIcon(k).codePoint};
+      final icons = {for (final k in ObstructionKind.values) obstructionKindIcon(k).codePoint};
       expect(icons.length, ObstructionKind.values.length);
     });
   });
