@@ -131,7 +131,7 @@ export function TransportDialog({ state, preset, onClose }: {
                         {s.suggested && <span className="text-xs font-medium text-accent">podpowiedź</span>}
                         {s.available < q && <span className="text-xs text-warn">tylko {s.available}</span>}
                         <span className="w-24 text-right text-[13px]">dostępne {s.available}</span>
-                        <span className="w-20 text-right text-[13px] text-muted">dojazd {fmtDuration(s.travel_s * 1000)}</span>
+                        <span className="w-28 text-right text-[13px] whitespace-nowrap text-muted">dojazd {fmtDuration(s.travel_s * 1000)}</span>
                       </label>
                     </li>
                   ))}

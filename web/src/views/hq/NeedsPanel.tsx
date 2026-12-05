@@ -14,7 +14,7 @@ export function NeedsPanel({ state, selectedSite, onSelect }: { state: State | n
       title="Potrzeby"
       actions={state && <span className="text-xs text-muted">{open} otwartych · {needs.length} razem</span>}
       className="h-full"
-      bodyClassName="overflow-auto"
+      bodyClassName="overflow-x-hidden overflow-y-auto"
     >
       {!state ? <Empty>Czekam na pierwszy stan z serwera.</Empty>
         : needs.length === 0 ? <Empty>Brak zgłoszonych potrzeb.</Empty>
