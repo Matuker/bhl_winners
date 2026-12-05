@@ -1,4 +1,6 @@
-import type { Id, Product, StockSource } from './types';
+import type { ApprovedItem, ApproveResult, Id, Product, RefusedItem, StockSource } from './types';
+
+export type { ApprovedItem, ApproveResult, RefusedItem };
 import { useStore } from '../store/store';
 
 export type CommandResult = { ok: true } | { ok: false; error: string; message: string };
@@ -39,15 +41,6 @@ async function command(path: string, body?: unknown): Promise<CommandResult> {
 }
 
 export const recomputePlan = () => command('/api/plan/recompute');
-/** Pozycja zatwierdzona przez serwer (klucz pozycji planu; serwer dodaje też identyfikatory zlecenia i oferty). */
-export type ApprovedItem = { key: string };
-/** Pozycja odrzucona przy zatwierdzaniu, z powodem po polsku. */
-export type RefusedItem = { key: string; reason: string };
-/** Wynik zatwierdzenia: sukces niesie listy zatwierdzonych i odrzuconych (część pozycji może być odrzucona). */
-export type ApproveResult =
-  | { ok: true; approved: ApprovedItem[]; refused: RefusedItem[] }
-  | { ok: false; error: string; message: string };
-
 /**
  * Zatwierdzenie podpowiedzi planu. Serwer przy częściowym powodzeniu odpowiada 200 z listą `refused`
  * (np. pojazd wyłączony po policzeniu planu) — to sukces z odrzuconymi pozycjami, nie błąd.

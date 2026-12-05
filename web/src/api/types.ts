@@ -84,3 +84,12 @@ export type LatLon = [number, number];
 
 /** Odpowiedź `GET /api/stock/sources`: magazyny z dostępnym towarem, posortowane czasem dojazdu do celu. */
 export type StockSource = { site_id: Id; name: string; available: number; travel_s: number; suggested: boolean };
+
+/** Pozycja zatwierdzona przez serwer (klucz pozycji planu; serwer dodaje też identyfikatory zlecenia i oferty). */
+export type ApprovedItem = { key: string };
+/** Pozycja odrzucona przy zatwierdzaniu, z powodem po polsku. */
+export type RefusedItem = { key: string; reason: string };
+/** Wynik zatwierdzenia: sukces niesie listy zatwierdzonych i odrzuconych (część pozycji może być odrzucona). */
+export type ApproveResult =
+  | { ok: true; approved: ApprovedItem[]; refused: RefusedItem[] }
+  | { ok: false; error: string; message: string };
