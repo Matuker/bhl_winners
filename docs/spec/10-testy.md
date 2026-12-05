@@ -47,7 +47,7 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - **Kontakt bez zmian:** dwa węzły o równych stanach kończą sesję na `Hello` + `Done`; żadna ramka `Have` ani `Batch` nie pada; łącznie ≤ 100 B.
 - `known_peer_hash`: przy drugim kontakcie tej samej pary strona, której stan się nie zmienił, nie wysyła `Have`.
 - `have_hash` jest taki sam w Rust i Dart dla tego samego `Have` (wektor).
-- **Kompresja:** paczka skompresowana każdym wariantem w jednym języku rozpakowuje się w drugim do identycznych bajtów (wektor `sync_compress.json`); nadawca wybiera najmniejszy wariant; paczka jednego krótkiego zdarzenia idzie jako `RAW`; ramka po kompresji ≤ 16 KB.
+- **Kompresja:** paczka skompresowana każdym wariantem w jednym języku rozpakowuje się w drugim do identycznych bajtów (wektor `sync_compress.json`); nadawca wybiera najmniejszy z trzech wariantów, także dla pojedynczego zdarzenia; ramka po kompresji ≤ 16 KB.
 - Nieznana wersja słownika u rozmówcy (`Hello.dict` niższe) → nadawca nie używa `DEFLATE_DICT`.
 
 ### R3 / M3 — projekcja i reguły łączenia

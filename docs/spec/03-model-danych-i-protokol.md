@@ -271,7 +271,7 @@ Klasa wynika z tabeli w sekcji 2. Kolejność wysyłki:
 
 Nadania kluczy idą w klasie 0, bo bez nich odbiorca nie zweryfikuje niczego innego od danego autora.
 
-**Wygasanie.** Zdarzenie z `ttl_s > 0` wygasa po `część czasowa hlc + ttl_s`. Wygasłe zdarzenie nie jest wysyłane, nie jest przyjmowane i nie wpływa na projekcję. W MVP urządzenia nie usuwają treści starych zdarzeń (skala demo); numer wygasłego zdarzenia zostaje w zakresach „co mam”.
+**Wygasanie.** Zdarzenie z `ttl_s > 0` jest wygasłe, gdy `teraz_ms ≥ część czasowa hlc + ttl_s · 1000` (granica wygasa). Wygasłe zdarzenie nie jest wysyłane, nie jest przyjmowane i nie wpływa na projekcję. W MVP urządzenia nie usuwają treści starych zdarzeń (skala demo); numer wygasłego zdarzenia zostaje w zakresach „co mam”.
 
 ## 7. Reguły łączenia
 
