@@ -1,1 +1,706 @@
 // Własność: powłoka serwera (paczka R6). Aktor stanu: jedyny właściciel `Node` i `World`.
+//
+// Jedno zadanie tokio trzyma `Core` i obsługuje polecenia z kanału `Cmd`. Nic poza aktorem nie
+// dotyka `Node`, `World` ani dziennika. Reszta serwera rozmawia z nim przez `AppHandle`.
+
+// Część publicznego API jest przeznaczona dla paczki R7 i nie jest jeszcze używana.
+#![allow(dead_code)]
+
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use prost::Message;
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use sz_core::pb::{HopReport, SyncRequest, Transport};
+use sz_core::{demo_seed, Keypair, Payload, Reject, Role, Trust, Verified};
+use sz_domain::{dto, seed_events, Scenario, SnapshotExtras, World};
+use sz_planner::Plan;
+use sz_routing::Graph;
+use sz_sync::{Node, SqliteStore, StoredEvent, Via as SyncVia};
+use tokio::sync::{broadcast, mpsc, oneshot};
+
+use crate::config::Config;
+use crate::enroll::{AddOutcome, EnrollStore, EnrollmentRow};
+use crate::error::{ApiError, ApiResult};
+use crate::travel::GraphTravel;
+use crate::{commands, orchestrator};
+
+/// Wersja protokołu zgłaszana w `GET /v1/bootstrap`.
+pub const PROTO_VERSION: u32 = 1;
+/// Wersja wspólnego słownika kompresji (`proto/dict-v1.bin`).
+pub const DICT_VERSION: u32 = 1;
+/// Najmniejszy odstęp między kolejnymi wiadomościami `state` dla WebSocketu.
+pub const BROADCAST_MIN_MS: u64 = 200;
+/// Ile pozycji `feed` trzymamy.
+pub const FEED_MAX: usize = 200;
+
+pub fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+// ───────────────────────── Polecenia ─────────────────────────
+
+/// Kto wydaje polecenie panelu (nagłówek `X-Actor`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Actor {
+    Hq,
+    Carrier(u32),
+}
+
+/// Trasy poleceń panelu ze spec 05 §3 (R6 tylko je rejestruje, logikę robi R7 w `commands.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PanelRoute {
+    PlanRecompute,
+    PlanApprove,
+    OrderCreate,
+    StockSources,
+    EnrollGrant,
+    EnrollReject,
+    OrderCancel,
+    OrderDuplicate,
+    OfferAnswer,
+    VehicleAvailability,
+    SiteStatus,
+    StockSet,
+    Obstruction,
+    KeyRevoke,
+    Announcement,
+    DemoReset,
+    DemoInjectFake,
+}
+
+impl PanelRoute {
+    pub fn name(self) -> &'static str {
+        match self {
+            PanelRoute::PlanRecompute => "plan/recompute",
+            PanelRoute::PlanApprove => "plan/approve",
+            PanelRoute::OrderCreate => "orders",
+            PanelRoute::StockSources => "stock/sources",
+            PanelRoute::EnrollGrant => "enrollments/grant",
+            PanelRoute::EnrollReject => "enrollments/reject",
+            PanelRoute::OrderCancel => "orders/cancel",
+            PanelRoute::OrderDuplicate => "orders/duplicate",
+            PanelRoute::OfferAnswer => "offers/answer",
+            PanelRoute::VehicleAvailability => "vehicles/availability",
+            PanelRoute::SiteStatus => "sites/status",
+            PanelRoute::StockSet => "stock",
+            PanelRoute::Obstruction => "obstructions",
+            PanelRoute::KeyRevoke => "keys/revoke",
+            PanelRoute::Announcement => "announcements",
+            PanelRoute::DemoReset => "demo/reset",
+            PanelRoute::DemoInjectFake => "demo/inject-fake",
+        }
+    }
+}
+
+/// Polecenie panelu w formie surowej: R7 parsuje `body` i `query` według trasy.
+#[derive(Debug, Clone)]
+pub struct PanelReq {
+    pub actor: Actor,
+    pub route: PanelRoute,
+    /// Parametr ścieżki (`:id` albo `:code`), jeśli trasa go ma.
+    pub id: Option<String>,
+    pub query: HashMap<String, String>,
+    /// Ciało JSON; `Value::Null`, gdy puste.
+    pub body: Value,
+}
+
+pub enum Cmd {
+    /// Pełny stan dla `GET /api/state` i WebSocketu.
+    State { reply: oneshot::Sender<dto::State> },
+    /// `POST /v1/sync`; odpowiedź to gotowy `SyncResponse` w protobuf.
+    Sync { req: SyncRequest, bytes_in: usize, reply: oneshot::Sender<ApiResult<Vec<u8>>> },
+    /// `POST /v1/enroll`; odpowiedź to kod.
+    Enroll { pubkey: [u8; 32], label: String, reply: oneshot::Sender<ApiResult<String>> },
+    /// Polecenie panelu delegowane do `commands::handle_panel` (R7).
+    Panel { req: PanelReq, reply: oneshot::Sender<ApiResult<Value>> },
+    /// Wiadomość wewnętrzna zadań R7 (np. wynik planisty), obsługa w `orchestrator::on_internal`.
+    Internal(orchestrator::Internal),
+}
+
+/// Dane stałe po starcie, potrzebne do `GET /v1/bootstrap` bez pytania aktora.
+#[derive(Debug, Clone)]
+pub struct BootInfo {
+    pub hq_pubkey: String,
+    pub graph_sha256: Option<String>,
+    pub tiles_bytes: Option<u64>,
+    pub proto: u32,
+    pub dict: u32,
+}
+
+/// Uchwyt do aktora, klonowany do handlerów HTTP.
+#[derive(Clone)]
+pub struct AppHandle {
+    pub tx: mpsc::Sender<Cmd>,
+    /// Gotowe wiadomości `WsMsg` jako tekst JSON (serializowane raz).
+    pub ws: broadcast::Sender<Arc<str>>,
+    pub boot: Arc<BootInfo>,
+    pub cfg: Arc<Config>,
+}
+
+impl AppHandle {
+    /// Wysyła polecenie i czeka na odpowiedź. Gdy aktor nie żyje albo polecenie się przewróciło: 503.
+    pub async fn ask<T>(&self, make: impl FnOnce(oneshot::Sender<T>) -> Cmd) -> ApiResult<T> {
+        let (tx, rx) = oneshot::channel();
+        self.tx.send(make(tx)).await.map_err(|_| ApiError::unavailable())?;
+        rx.await.map_err(|_| ApiError::unavailable())
+    }
+
+    pub fn subscribe(&self) -> broadcast::Receiver<Arc<str>> {
+        self.ws.subscribe()
+    }
+}
+
+// ───────────────────────── Rdzeń aktora ─────────────────────────
+
+/// Całość stanu aktora. Pola są publiczne, żeby R7 mogła je czytać i zmieniać w hakach;
+/// poza aktorem `Core` nie istnieje.
+pub struct Core {
+    pub cfg: Arc<Config>,
+    pub scenario: Arc<Scenario>,
+    pub node: Node,
+    pub world: World,
+    /// Klucz sztabu (tryb demo: z frazy scenariusza).
+    pub hq: Keypair,
+    pub graph: Option<Arc<Graph>>,
+    /// Bieżąca podpowiedź planu (nie jest zapisywana; po restarcie liczy się na nowo).
+    pub plan: Option<Plan>,
+    pub plan_id: u32,
+    pub plan_trigger: String,
+    pub plan_computed_at_ms: u64,
+    /// Klucze pozycji planu zatwierdzone przez sztab.
+    pub plan_approved: Vec<String>,
+    pub feed: VecDeque<dto::FeedItem>,
+    feed_seq: u64,
+    pub devices: BTreeMap<String, dto::DeviceInfo>,
+    pub stats: dto::Stats,
+    pub enrollments: EnrollStore,
+    pub rev: u64,
+    dirty: bool,
+    /// Własny nadawca do aktora (dla zadań R7, np. wynik z `spawn_blocking`).
+    pub tx: mpsc::Sender<Cmd>,
+    ws: broadcast::Sender<Arc<str>>,
+}
+
+pub fn via_to_dto(v: SyncVia) -> dto::Via {
+    match v {
+        SyncVia::Local => dto::Via::Local,
+        SyncVia::Server => dto::Via::Server,
+        SyncVia::Nearby => dto::Via::Nearby,
+        SyncVia::Lan => dto::Via::Lan,
+        SyncVia::Sim => dto::Via::Sim,
+        SyncVia::Http => dto::Via::Http,
+    }
+}
+
+/// Nazwa przyczyny odrzucenia, taka jak pole w `Stats.rejected`.
+pub fn reject_name(r: Reject) -> &'static str {
+    match r {
+        Reject::Malformed => "malformed",
+        Reject::UnknownAuthor => "unknown_author",
+        Reject::BadSignature => "bad_signature",
+        Reject::Revoked => "revoked",
+        Reject::Unauthorized => "unauthorized",
+        Reject::WrongScope => "wrong_scope",
+        Reject::Expired => "expired",
+    }
+}
+
+/// Krótka nazwa rodzaju zdarzenia do próbek w raportach przeskoków.
+pub fn payload_kind(p: &Payload) -> &'static str {
+    match p {
+        Payload::KeyGrant(_) => "key_grant",
+        Payload::KeyRevoked(_) => "key_revoked",
+        Payload::SiteUpsert(_) => "site_upsert",
+        Payload::SiteStatus(_) => "site_status",
+        Payload::Need(_) => "need",
+        Payload::Order(_) => "order",
+        Payload::Proposal(_) => "proposal",
+        Payload::ProposalAnswer(_) => "proposal_answer",
+        Payload::OrderProgress(_) => "order_progress",
+        Payload::DeliveryConfirmed(_) => "delivery_confirmed",
+        Payload::Obstruction(_) => "obstruction",
+        Payload::Chat(_) => "chat",
+        Payload::Announcement(_) => "announcement",
+        Payload::Beacon(_) => "beacon",
+        Payload::StockSet(_) => "stock_set",
+        Payload::OfferIssued(_) => "offer_issued",
+        Payload::OfferAnswered(_) => "offer_answered",
+        Payload::VehicleAvail(_) => "vehicle_avail",
+    }
+}
+
+fn graph_path(cfg: &Config) -> PathBuf {
+    cfg.data.join("graph").join("warszawa.szg")
+}
+
+fn tiles_path(cfg: &Config) -> PathBuf {
+    cfg.data.join("tiles").join("warszawa.pmtiles")
+}
+
+impl Core {
+    /// Otwiera dziennik, ładuje scenariusz i graf, odtwarza `World`.
+    /// Zero połączeń wychodzących: wszystko z lokalnych plików.
+    pub fn open(
+        cfg: Arc<Config>,
+        tx: mpsc::Sender<Cmd>,
+        ws: broadcast::Sender<Arc<str>>,
+    ) -> anyhow::Result<(Core, BootInfo)> {
+        let sc_path = cfg.data.join("scenario").join("warszawa.json");
+        let scenario = Scenario::load(&sc_path)
+            .map_err(|e| anyhow::anyhow!("nie można wczytać scenariusza {}: {e}", sc_path.display()))?;
+        tracing::info!("scenariusz „{}”: {} punktów, {} pojazdów", scenario.name, scenario.sites.len(), scenario.vehicles.len());
+
+        let hq = Keypair::from_seed(demo_seed(&scenario.demo_seed, Role::Hq, 0));
+
+        if let Some(dir) = cfg.db.parent() {
+            if !dir.as_os_str().is_empty() {
+                std::fs::create_dir_all(dir)
+                    .map_err(|e| anyhow::anyhow!("nie można utworzyć katalogu dziennika {}: {e}", dir.display()))?;
+            }
+        }
+        let store = SqliteStore::open(&cfg.db)
+            .map_err(|e| anyhow::anyhow!("nie można otworzyć dziennika {}: {e}", cfg.db.display()))?;
+        let enrollments = EnrollStore::open(&cfg.db)?;
+
+        let device = {
+            let h = Sha256::digest([hq.public().as_slice(), b"sztafeta-server"].concat());
+            let mut d = [0u8; 8];
+            d.copy_from_slice(&h[..8]);
+            d
+        };
+        let node = Node {
+            trust: Trust::new(hq.public()),
+            store: Box::new(store),
+            clock: Default::default(),
+            device,
+            label: "Serwer sztabu".to_string(),
+        };
+
+        let (graph, graph_sha256) = match std::fs::read(graph_path(&cfg)) {
+            Ok(bytes) => {
+                let sha = hex::encode(Sha256::digest(&bytes));
+                let g = Graph::load(&bytes).map_err(|e| anyhow::anyhow!("graf drogowy jest uszkodzony: {e}"))?;
+                tracing::info!("graf drogowy wczytany ({} B)", bytes.len());
+                (Some(Arc::new(g)), Some(sha))
+            }
+            Err(e) => {
+                tracing::warn!("brak grafu drogowego {} ({e}); planowanie tras będzie niedostępne", graph_path(&cfg).display());
+                (None, None)
+            }
+        };
+        let tiles_bytes = std::fs::metadata(tiles_path(&cfg)).ok().map(|m| m.len());
+        if tiles_bytes.is_none() {
+            tracing::warn!("brak kafli {}; mapa w panelu nie zadziała", tiles_path(&cfg).display());
+        }
+
+        let world = World::new(&scenario);
+        let boot = BootInfo {
+            hq_pubkey: hex::encode(hq.public()),
+            graph_sha256,
+            tiles_bytes,
+            proto: PROTO_VERSION,
+            dict: DICT_VERSION,
+        };
+
+        let mut core = Core {
+            cfg,
+            scenario: Arc::new(scenario),
+            node,
+            world,
+            hq,
+            graph,
+            plan: None,
+            plan_id: 0,
+            plan_trigger: String::new(),
+            plan_computed_at_ms: 0,
+            plan_approved: Vec::new(),
+            feed: VecDeque::new(),
+            feed_seq: 0,
+            devices: BTreeMap::new(),
+            stats: dto::Stats::default(),
+            enrollments,
+            rev: 0,
+            dirty: true,
+            tx,
+            ws,
+        };
+        core.see_device(core.node.device, "Serwer sztabu", dto::DeviceKind::Server, now_ms());
+        core.load_journal()?;
+        Ok((core, boot))
+    }
+
+    /// Gdy dziennik pusty: zdarzenia startowe ze scenariusza (podpisane kluczami demo).
+    /// Potem odtwarza zaufanie i `World` z dziennika.
+    fn load_journal(&mut self) -> anyhow::Result<()> {
+        if self.node.store.have().0.is_empty() {
+            let seeds = seed_events(&self.scenario);
+            let now = now_ms();
+            let n = seeds.len();
+            for (role, subject, payload) in seeds {
+                let kp = self.keypair_for(role, subject);
+                self.node.emit(&kp, payload, now);
+            }
+            tracing::info!("dziennik pusty: załadowano {n} zdarzeń startowych ze scenariusza");
+        }
+        let started = Instant::now();
+        let mut events: Vec<StoredEvent> = Vec::new();
+        self.node.store.replay(&mut |e| events.push(e.clone()));
+        self.node.trust = Trust::new(self.hq.public());
+        self.world = World::new(&self.scenario);
+        for e in &events {
+            self.node.trust.apply(&e.v);
+            self.world.apply(e);
+        }
+        self.touch();
+        tracing::info!("odtworzono stan z {} zdarzeń dziennika w {} ms", events.len(), started.elapsed().as_millis());
+        Ok(())
+    }
+
+    /// Klucz demo dla roli i podmiotu ze scenariusza (spec 03 §3).
+    pub fn keypair_for(&self, role: Role, subject_id: u32) -> Keypair {
+        Keypair::from_seed(demo_seed(&self.scenario.demo_seed, role, subject_id))
+    }
+
+    /// Dla `POST /api/demo/reset`: czyści dziennik i prośby o rolę, ładuje scenariusz od nowa.
+    /// Podpowiedź planu, feed i liczniki są zerowane; lista urządzeń zostaje.
+    pub fn reset_journal(&mut self) -> anyhow::Result<()> {
+        // Zwolnienie uchwytu do pliku (Windows nie pozwala usunąć otwartego pliku).
+        self.node.store = Box::new(sz_sync::MemStore::new());
+        for suffix in ["", "-wal", "-shm"] {
+            let mut p = self.cfg.db.clone().into_os_string();
+            p.push(suffix);
+            let p = PathBuf::from(p);
+            if p.exists() {
+                std::fs::remove_file(&p).map_err(|e| anyhow::anyhow!("nie można usunąć {}: {e}", p.display()))?;
+            }
+        }
+        self.node.store = Box::new(SqliteStore::open(&self.cfg.db)?);
+        self.node.clock = Default::default();
+        self.enrollments.clear()?;
+        self.plan = None;
+        self.plan_approved.clear();
+        self.feed.clear();
+        self.stats = dto::Stats::default();
+        self.load_journal()
+    }
+
+    // ── pomocnicze dla R7 ──
+
+    pub fn now(&self) -> u64 {
+        now_ms()
+    }
+
+    /// Oznacza stan jako zmieniony: podbija `rev` i zaplanuje rozgłoszenie (najwyżej co 200 ms).
+    pub fn touch(&mut self) {
+        self.rev += 1;
+        self.dirty = true;
+    }
+
+    /// Dopisuje wpis do `feed` (najnowszy na końcu, najwyżej `FEED_MAX`).
+    pub fn push_feed(&mut self, level: dto::FeedLevel, text: impl Into<String>, ref_: Option<String>) {
+        self.feed_seq += 1;
+        self.feed.push_back(dto::FeedItem { id: self.feed_seq, at_ms: now_ms(), level, text: text.into(), ref_ });
+        while self.feed.len() > FEED_MAX {
+            self.feed.pop_front();
+        }
+        self.touch();
+    }
+
+    /// Podpisuje zdarzenie podanym kluczem, zapisuje w dzienniku, nanosi na zaufanie i `World`.
+    /// Nie woła haków R7.
+    pub fn emit(&mut self, kp: &Keypair, payload: Payload) -> Verified {
+        let now = now_ms();
+        let v = self.node.emit(kp, payload, now);
+        self.node.trust.apply(&v);
+        self.world.apply(&StoredEvent { v: v.clone(), via: SyncVia::Local, received_ms: now });
+        self.touch();
+        v
+    }
+
+    /// To samo co `emit`, kluczem sztabu.
+    pub fn emit_hq(&mut self, payload: Payload) -> Verified {
+        let hq = self.hq.clone();
+        self.emit(&hq, payload)
+    }
+
+    /// Zlicza odrzucenie i rozgłasza `WsMsg::rejected` (spec 05 §3, §4).
+    pub fn note_reject(&mut self, reason: Reject, via: dto::Via) {
+        let r = &mut self.stats.rejected;
+        match reason {
+            Reject::Malformed => r.malformed += 1,
+            Reject::UnknownAuthor => r.unknown_author += 1,
+            Reject::BadSignature => r.bad_signature += 1,
+            Reject::Revoked => r.revoked += 1,
+            Reject::Unauthorized => r.unauthorized += 1,
+            Reject::WrongScope => r.wrong_scope += 1,
+            Reject::Expired => r.expired += 1,
+        }
+        self.publish(&dto::WsMsg::Rejected { reason: reject_name(reason).to_string(), via, at_ms: now_ms() });
+        self.touch();
+    }
+
+    /// Zapamiętuje urządzenie (widok topologii).
+    pub fn see_device(&mut self, device: [u8; 8], label: &str, kind: dto::DeviceKind, at_ms: u64) {
+        let key = hex::encode(device);
+        let e = self.devices.entry(key.clone()).or_insert_with(|| dto::DeviceInfo {
+            device: key,
+            label: label.to_string(),
+            kind,
+            last_seen_ms: 0,
+        });
+        if !label.is_empty() {
+            e.label = label.to_string();
+        }
+        e.kind = kind;
+        e.last_seen_ms = e.last_seen_ms.max(at_ms);
+        self.dirty = true;
+    }
+
+    /// Zbiór zablokowanych odcinków do routingu: utrudnienia ze `blocks_routing`.
+    /// Wyznaczany z migawki (patrz raport: brak `World::blocked_edges`).
+    pub fn blocked_edges(&self) -> HashSet<u32> {
+        let now = now_ms();
+        let st = self.snapshot_at(now);
+        st.obstructions.iter().filter(|o| o.blocks_routing).map(|o| o.edge_id).collect()
+    }
+
+    /// Czasy przejazdu dla `World::planning_problem`; `None`, gdy nie ma grafu.
+    pub fn travel_times(&self) -> Option<GraphTravel> {
+        self.graph.as_ref().map(|g| GraphTravel::new(g.clone(), self.blocked_edges()))
+    }
+
+    pub fn snapshot(&self) -> dto::State {
+        self.snapshot_at(now_ms())
+    }
+
+    fn snapshot_at(&self, now: u64) -> dto::State {
+        let mut devices: Vec<dto::DeviceInfo> = self.devices.values().cloned().collect();
+        // Serwer jest zawsze „widziany teraz”.
+        for d in devices.iter_mut().filter(|d| d.kind == dto::DeviceKind::Server) {
+            d.last_seen_ms = now;
+        }
+        let enrollments = match self.enrollments.list() {
+            Ok(rows) => rows.iter().map(EnrollmentRow::to_dto).collect(),
+            Err(e) => {
+                tracing::error!("nie można odczytać próśb o rolę: {e}");
+                Vec::new()
+            }
+        };
+        let extras = SnapshotExtras {
+            rev: self.rev,
+            devices,
+            stats: self.stats.clone(),
+            enrollments,
+            feed: self.feed.iter().cloned().collect(),
+            plan_id: self.plan_id,
+            plan_trigger: self.plan_trigger.clone(),
+            plan_computed_at_ms: self.plan_computed_at_ms,
+            plan_approved: self.plan_approved.clone(),
+        };
+        self.world.snapshot(now, self.plan.as_ref(), &extras)
+    }
+
+    /// Rozgłasza wiadomość wszystkim klientom WebSocket (nie blokuje; brak odbiorców to nie błąd).
+    pub fn publish(&self, msg: &dto::WsMsg) {
+        match serde_json::to_string(msg) {
+            Ok(s) => {
+                let _ = self.ws.send(Arc::from(s));
+            }
+            Err(e) => tracing::error!("nie można zserializować wiadomości WebSocket: {e}"),
+        }
+    }
+
+    // ── obsługa poleceń ──
+
+    fn handle(&mut self, cmd: Cmd) {
+        match cmd {
+            Cmd::State { reply } => {
+                let _ = reply.send(self.snapshot());
+            }
+            Cmd::Sync { req, bytes_in, reply } => {
+                let _ = reply.send(self.handle_sync(req, bytes_in));
+            }
+            Cmd::Enroll { pubkey, label, reply } => {
+                let _ = reply.send(self.handle_enroll(pubkey, label));
+            }
+            Cmd::Panel { req, reply } => {
+                let res = commands::handle_panel(self, req);
+                if res.is_ok() {
+                    self.touch();
+                }
+                let _ = reply.send(res);
+            }
+            Cmd::Internal(msg) => {
+                orchestrator::on_internal(self, msg);
+                self.touch();
+            }
+        }
+    }
+
+    fn handle_enroll(&mut self, pubkey: [u8; 32], label: String) -> ApiResult<String> {
+        match self.enrollments.add(pubkey, &label, now_ms()) {
+            Ok(AddOutcome::Ok(row)) => {
+                self.push_feed(dto::FeedLevel::Info, format!("Urządzenie czeka na rolę: {} ({})", row.code, row.label), None);
+                Ok(row.code)
+            }
+            Ok(AddOutcome::CodeTaken) => Err(ApiError::conflict(
+                "kod_zajety",
+                "Kod prośby koliduje z inną prośbą. Wygeneruj nowy klucz urządzenia i spróbuj ponownie.",
+            )),
+            Err(e) => {
+                tracing::error!("zapis prośby o rolę nie powiódł się: {e}");
+                Err(ApiError::internal("Nie udało się zapisać prośby o rolę."))
+            }
+        }
+    }
+
+    fn handle_sync(&mut self, req: SyncRequest, bytes_in: usize) -> ApiResult<Vec<u8>> {
+        let now = now_ms();
+        self.stats.bytes_in += bytes_in as u64;
+        if let Some(h) = &req.hello {
+            if let Ok(dev) = <[u8; 8]>::try_from(h.device.as_slice()) {
+                self.see_device(dev, &h.label, dto::DeviceKind::Phone, now);
+            }
+        }
+        let (resp, accepted, hops) = sz_sync::handle_sync(&mut self.node, req, now);
+
+        // Zaufanie (nadania i unieważnienia) przed projekcją; `apply` ignoruje inne ładunki.
+        for v in &accepted {
+            self.node.trust.apply(v);
+            self.world.apply(&StoredEvent { v: v.clone(), via: SyncVia::Http, received_ms: now });
+        }
+        self.stats.events_total += accepted.len() as u64;
+        if !accepted.is_empty() {
+            orchestrator::on_events(self, &accepted);
+            self.touch();
+        }
+        if resp.rejected > 0 {
+            // `handle_sync` zwraca tylko liczbę, bez przyczyn: nie da się ich przypisać do liczników.
+            tracing::warn!("synchronizacja: odrzucono {} zdarzeń (przyczyny nieznane, brak w sygnaturze handle_sync)", resp.rejected);
+        }
+        self.publish_hops(hops, &accepted);
+
+        let out = resp.encode_to_vec();
+        self.stats.bytes_out += out.len() as u64;
+        self.dirty = true;
+        Ok(out)
+    }
+
+    /// Raporty przeskoków idą na WebSocket w kolejności `at_ms`, także gdy przyszły hurtem.
+    fn publish_hops(&mut self, mut hops: Vec<HopReport>, accepted: &[Verified]) {
+        hops.sort_by_key(|h| h.at_ms);
+        for h in hops {
+            let transport = match Transport::try_from(h.transport) {
+                Ok(Transport::Http) => dto::Via::Http,
+                Ok(Transport::Nearby) => dto::Via::Nearby,
+                Ok(Transport::Lan) => dto::Via::Lan,
+                Ok(Transport::Sim) => dto::Via::Sim,
+                _ => {
+                    tracing::warn!("raport przeskoku bez znanego transportu ({}) pominięty", h.transport);
+                    continue;
+                }
+            };
+            let kind = if transport == dto::Via::Sim { dto::DeviceKind::Sim } else { dto::DeviceKind::Phone };
+            for (dev, label) in [(&h.from_device, &h.from_label), (&h.to_device, &h.to_label)] {
+                if let Ok(d) = <[u8; 8]>::try_from(dev.as_slice()) {
+                    if d != self.node.device {
+                        self.see_device(d, label, kind, h.at_ms);
+                    }
+                }
+            }
+            self.stats.raw_bytes += h.raw_bytes as u64;
+            let sample = h
+                .sample
+                .iter()
+                .map(|k| {
+                    let found = accepted
+                        .iter()
+                        .find(|v| v.author.as_slice() == k.author.as_slice() && v.seq == k.seq);
+                    dto::HopSample {
+                        ref_: format!("{}-{}", hex::encode(&k.author), k.seq),
+                        kind: found.map(|v| payload_kind(&v.payload)).unwrap_or("nieznany").to_string(),
+                        bytes: found.map(|v| v.raw.encoded_len() as u32).unwrap_or(0),
+                    }
+                })
+                .collect();
+            let hop = dto::Hop {
+                from: hex::encode(&h.from_device),
+                to: hex::encode(&h.to_device),
+                from_label: h.from_label,
+                to_label: h.to_label,
+                transport,
+                bytes: h.bytes,
+                raw_bytes: h.raw_bytes,
+                events: h.events,
+                rejected: h.rejected,
+                at_ms: h.at_ms,
+                sample,
+            };
+            self.publish(&dto::WsMsg::Hop { hop });
+        }
+    }
+
+    fn tick(&mut self) {
+        let now = now_ms();
+        orchestrator::on_tick(self, now);
+    }
+
+    /// Rozgłasza pełny stan, gdy coś się zmieniło od ostatniego razu.
+    fn flush(&mut self) {
+        if self.dirty {
+            self.dirty = false;
+            let st = self.snapshot();
+            self.publish(&dto::WsMsg::State { state: Box::new(st) });
+        }
+    }
+}
+
+// ───────────────────────── Start i pętla aktora ─────────────────────────
+
+/// Otwiera rdzeń i uruchamia aktora. Zwraca uchwyt i zadanie aktora.
+pub fn start(cfg: Config) -> anyhow::Result<(AppHandle, tokio::task::JoinHandle<()>)> {
+    let cfg = Arc::new(cfg);
+    let (tx, rx) = mpsc::channel::<Cmd>(256);
+    let (ws, _) = broadcast::channel::<Arc<str>>(64);
+    let (core, boot) = Core::open(cfg.clone(), tx.clone(), ws.clone())?;
+    let handle = AppHandle { tx, ws, boot: Arc::new(boot), cfg };
+    let task = tokio::spawn(run(core, rx));
+    Ok((handle, task))
+}
+
+/// Pętla aktora: polecenia, takt 1 s, rozgłaszanie co ≥200 ms.
+/// Panika w obsłudze jednego polecenia jest logowana i nie zabija aktora;
+/// wołający dostaje 503 (nadawca odpowiedzi zostaje porzucony).
+async fn run(mut core: Core, mut rx: mpsc::Receiver<Cmd>) {
+    let mut tick = tokio::time::interval(Duration::from_secs(1));
+    let mut flush = tokio::time::interval(Duration::from_millis(BROADCAST_MIN_MS));
+    tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    flush.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    loop {
+        tokio::select! {
+            cmd = rx.recv() => match cmd {
+                Some(cmd) => guarded("polecenie", || core.handle(cmd)),
+                None => break,
+            },
+            _ = tick.tick() => guarded("takt", || core.tick()),
+            _ = flush.tick() => guarded("rozgłoszenie", || core.flush()),
+        }
+    }
+    tracing::info!("aktor stanu kończy pracę");
+}
+
+fn guarded(what: &str, f: impl FnOnce()) {
+    if let Err(p) = catch_unwind(AssertUnwindSafe(f)) {
+        let msg = p
+            .downcast_ref::<&str>()
+            .map(|s| s.to_string())
+            .or_else(|| p.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "nieznana panika".into());
+        tracing::error!("aktor stanu: panika przy obsłudze ({what}): {msg}");
+    }
+}
