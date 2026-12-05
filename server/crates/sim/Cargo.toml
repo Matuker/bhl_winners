@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[lib]
+name = "sz_sim"
+path = "src/lib.rs"
+
 [[bin]]
 name = "sz-sim"
 path = "src/main.rs"
@@ -11,6 +15,12 @@ path = "src/main.rs"
 [dependencies]
 sz-core.workspace = true
 sz-sync.workspace = true
+sz-domain.workspace = true
+sz-routing.workspace = true
+prost.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 tracing.workspace = true
