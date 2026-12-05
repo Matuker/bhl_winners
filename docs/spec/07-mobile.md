@@ -1,13 +1,13 @@
 # 07 — Aplikacja mobilna (Flutter)
 
-Jedna aplikacja, trzy role: **kierowca**, **placówka**, **mieszkaniec**. Android jest celem demo. Aplikacja musi też uruchamiać się na Windows (weryfikacja przez agentów, zapasowe urządzenie w demo) — bez Nearby, z transportem LAN.
+Jedna aplikacja, trzy role: **kierowca**, **placówka**, **mieszkaniec**. **Rola nie jest wybierana w aplikacji: nadaje ją sztab** (rozdz. 05, sekcja 9), a urządzenie bez nadania jest mieszkańcem. Android jest celem demo. Aplikacja musi też uruchamiać się na Windows (weryfikacja przez agentów, zapasowe urządzenie w demo) — bez Nearby, z transportem LAN.
 
 ## 1. Warstwy
 
 ```
 ui/         motyw, wspólne widżety
 features/   driver/  facility/  resident/  connectivity/
-app/        start, wybór roli i tożsamości, SyncEngine
+app/        start, aktywacja urządzenia (IdentityService), SyncEngine
 contracts/  AppRepository, modele widoków, PeerLink        ← kontrakt, zmienia orkiestrator
 domain/     LiveRepository: projekcja zdarzeń na modele widoków
 routing/    graf, A*
@@ -94,6 +94,16 @@ class SyncStatus {
 }
 ```
 
+```dart
+// contracts/identity_service.dart — skąd aplikacja wie, kim jest
+abstract class IdentityService {
+  Stream<Identity> get identity;                       // zmienia się, gdy dotrze KeyGrant albo KeyRevoked
+  Future<String> requestEnrollment(String label);      // POST /v1/enroll → kod do pokazania sztabowi
+  Future<void> activateDemo(DemoIdentity who);         // tylko build demo: klucz z frazy scenariusza
+  Future<void> resetDevice();                          // tylko build demo
+}
+```
+
 Pełne definicje modeli widoków (`SiteVM`, `NeedVM`, `QueueItemVM`, `ProposalVM`, `ObstructionVM`, `RerouteVM`, `Identity`) powstają w fali 0 w `contracts/models.dart` i odpowiadają polom z rozdz. 05, sekcja 4.
 
 ## 4. Synchronizacja i energia
@@ -119,13 +129,41 @@ Pełne definicje modeli widoków (`SiteVM`, `NeedVM`, `QueueItemVM`, `ProposalVM
 
 ## 5. Zasady wizualne (wspólne z panelem)
 
+### Kierunek wizualny: minimalistyczny i profesjonalny, a przy tym efektowny
+
+To hackathon, więc interfejs ma przyciągać wzrok — ale precyzją i ruchem, który coś znaczy, nie ozdobnikami. Wzorzec: narzędzie operacyjne (dyspozytornia, kokpit), nie strona marketingowa.
+
+**Skąd bierze się efekt (zaplanowane momenty):**
+
+| Moment | Gdzie | Co przyciąga wzrok |
+|---|---|---|
+| Dane w ruchu | widok topologii | komunikaty lecące między węzłami z licznikiem bajtów; fałszywka odbijająca się na czerwono |
+| Plan, który się nie rozsypuje | panel sztabu | po odmowie przesuwa się jedna pozycja, reszta stoi; zmiana podświetlona przez 2 s |
+| Objazd | mapa kierowcy i panelu | stara trasa gaśnie, nowa rysuje się wzdłuż ulic |
+| Czas | listy potrzeb i ofert | odliczania co sekundę cyframi o stałej szerokości; lista przestawia się płynnie, gdy rośnie pilność |
+| Pewność | telefon | pełnoekranowe, spokojne potwierdzenia: „Zapisane”, „Rola nadana przez sztab” |
+
+**Reguły:**
+
+- Jedna czcionka: Inter, wbudowana lokalnie (bez pobierania z sieci), cyfry tabelaryczne. Hierarchia rozmiarem i grubością, nie kolorem.
+- Paleta neutralna + **jeden akcent** (`#4DA3FF`: trasa, dane w ruchu, element aktywny). Kolory znaczeniowe (czerwony, bursztynowy, zielony) wyłącznie dla stanu.
+- Główny przycisk: jasny (`#F2F4F7`) z ciemnym tekstem. Wyróżnia go kontrast, nie kolor.
+- Powierzchnie płaskie: obramowanie 1 px, promień 6–8 px, bez cieni. Odstępy w siatce 4/8 px.
+- Jeden zestaw ikon konturowych w każdej aplikacji (Material Symbols Outlined w mobilnej, Lucide w panelu), jedna grubość linii.
+- Ruch tylko wtedy, gdy niesie informację (zmiana stanu, przepływ danych); 150–250 ms, bez odbić i pulsowania w tle.
+- Teksty krótkie i rzeczowe, po polsku, bez wykrzykników.
+
+**Czego nie robimy:** gradientów, efektu szkła i rozmycia, poświat, emoji w roli ikon, ilustracji ozdobnych, wielkich zaokrąglonych kart z cieniem, wyśrodkowanych haseł powitalnych, drugiego koloru akcentu, animacji „bo ładnie”.
+
+**Wzornik:** paczki S2 i S3 oddają ekran ze wszystkimi komponentami naraz. Oglądasz go na bramce G0 (2 minuty), zanim sześć paczek ekranów powieli ten styl.
+
 | Zasada | Wartość |
 |---|---|
 | Tło / powierzchnia / tekst | `#0B0D10` / `#161A1F` / `#F5F7FA`; tekst drugorzędny `#A8B0BA` |
 | Kontrast tekstu | co najmniej 7:1 dla treści, 4,5:1 dla etykiet pomocniczych |
-| Pilność | krytyczna `#FF5A4F`, wysoka `#FFB020`, normalna `#4DA3FF`, niska `#8A94A0` — zawsze z ikoną i słowem |
-| Stan pozytywny / akcent | `#3DDC84` / `#FFD60A` (główny przycisk: ciemny tekst na żółtym tle) |
-| Typografia | czcionka systemowa; treść min. 16 sp; liczby kluczowe 28–40 sp, cyfry o stałej szerokości |
+| Pilność | krytyczna `#FF5A4F`, wysoka `#FFB020`, normalna i niska bez koloru (tekst zwykły i przygaszony) — zawsze z ikoną i słowem |
+| Stan pozytywny / akcent / główny przycisk | `#3DDC84` / `#4DA3FF` / jasny `#F2F4F7` z ciemnym tekstem |
+| Typografia | Inter (wbudowana); treść min. 16 sp; liczby kluczowe 28–40 sp, cyfry o stałej szerokości |
 | Cel dotyku | min. 56 dp; główna akcja na dole ekranu, pełna szerokość, 64 dp |
 | Hierarchia | jedna główna akcja na ekran; najważniejsza informacja na górze, największa |
 | Kolor | nigdy jedynym nośnikiem znaczenia: kształt ikony + słowo |
@@ -146,13 +184,20 @@ Pełne definicje modeli widoków (`SiteVM`, `NeedVM`, `QueueItemVM`, `ProposalVM
 
 ## 6. Ekrany i liczba dotknięć
 
-### Start (wspólny)
+### Start i aktywacja (wspólny)
 
-| Ekran | Akcja | Dotknięcia |
-|---|---|---|
-| Wybór roli | trzy duże kafle; mieszkaniec wchodzi od razu | 1 |
-| Wybór tożsamości demo (kierowca, placówka) | lista ze scenariusza | 1 |
-| Uprawnienia | „Włącz łączność awaryjną” | 1 |
+Aplikacja nie pyta o rolę. Po instalacji otwiera się jako mieszkaniec i od razu pokazuje mapę pomocy.
+
+| Ekran | Zawartość | Akcja | Dotknięcia |
+|---|---|---|---|
+| Uprawnienia | co i po co włączamy; lista braków po odmowie | „Włącz łączność awaryjną” | 1 |
+| **Aktywacja urządzenia** (z menu; dla placówek i kierowców) | kod urządzenia dużą czcionką, np. `7F3A-91C2`, i instrukcja: „Podaj ten kod sztabowi. Rola pojawi się sama.” Stan: czeka / nadano | „Poproś o rolę” | 1 |
+| Po nadaniu | pełnoekranowe potwierdzenie „Rola nadana przez sztab: Kierowca K3 · SpedPol”, potem ekran startowy roli | — | 0 |
+| **Aktywacja demo** (tylko build demo, w sekcji demo ekranu łączności) | lista tożsamości ze scenariusza; zastępuje rejestrację przy przygotowaniu telefonów do pokazu | wybór | 1 |
+
+- Nagłówek każdego ekranu roli pokazuje, kim jest urządzenie i skąd ma rolę: „Kierowca K3 · rola nadana przez sztab”.
+- W aplikacji nie ma przełącznika ról. Zmiana roli to nowe nadanie albo unieważnienie przez sztab; w buildzie demo dodatkowo „Reset urządzenia”.
+- Po `KeyRevoked` aplikacja wraca do roli mieszkańca i mówi dlaczego.
 
 ### Kierowca
 
@@ -195,7 +240,8 @@ W roli mieszkańca nie ma ani jednej akcji zapisu.
 - Ostatni kontakt z serwerem, urządzenia w pobliżu, liczba zdarzeń do wysłania, bajty wysłane i odebrane.
 - Odrzucone komunikaty według przyczyny.
 - Tryb energii (demo, normalny, oszczędny).
-- Sekcja demo: **Odetnij serwer**, **Wyślij fałszywkę do sąsiadów** (wariant: zły podpis, nieznany autor, brak uprawnień), adres serwera, ręczny adres sąsiada LAN, symulacja jazdy po trasie (×20).
+- Bajty na łączu, przed kompresją i odpowiednik JSON dla ostatniej sesji i łącznie.
+- Sekcja demo: **Aktywacja demo**, **Reset urządzenia**, **Odetnij serwer**, **Wyślij fałszywkę do sąsiadów** (wariant: zły podpis, nieznany autor, brak uprawnień), adres serwera, ręczny adres sąsiada LAN, symulacja jazdy po trasie (×20).
 
 Po odrzuceniu fałszywki telefon pokazuje krótki komunikat: „Odrzucono 1 komunikat: nieważny podpis”.
 
@@ -204,3 +250,19 @@ Po odrzuceniu fałszywki telefon pokazuje krótki komunikat: „Odrzucono 1 komu
 - Każda akcja zapisuje zdarzenie lokalnie i od razu zmienia widok. Sieć nie blokuje interfejsu.
 - Aplikacja po restarcie odtwarza stan z lokalnego dziennika.
 - Brak serwera i sąsiadów nie jest błędem: pasek łączności pokazuje stan, ekrany działają na tym, co jest.
+
+## 8. Tryb samolotowy (obowiązkowy element pokazu)
+
+Pokaz zawiera telefony w trybie samolotowym. Aplikacja musi w nim działać w pełni i jasno to komunikować.
+
+| Wymaganie | Szczegół |
+|---|---|
+| Transport | Nearby Connections po Bluetooth: telefon w trybie samolotowym z ponownie włączonym Bluetooth. Włączone radio Wi-Fi (bez łączenia z siecią) przyspiesza transfer, ale nie jest wymagane. |
+| Wykrycie stanu | Pasek łączności pokazuje „Tryb samolotowy · Bluetooth włączony · W pobliżu: 2”. Gdy Bluetooth jest wyłączony: baner „Włącz Bluetooth, żeby przekazywać dane” z przyciskiem otwierającym ustawienie (1 dotknięcie). |
+| Lokalizacja | Usługi lokalizacji muszą być włączone, bo Android wymaga ich do wykrywania urządzeń w pobliżu; tryb samolotowy ich nie wyłącza. Brak → ten sam baner z przyciskiem. |
+| Zachowanie | Żaden ekran nie czeka na sieć. Akcje zapisują się lokalnie i wychodzą przy pierwszym kontakcie. |
+| Brama | Telefon-brama też jest w trybie samolotowym, z włączonym Wi-Fi do sieci sztabu. Wszystkie telefony w pokazie mają ikonę samolotu. |
+| Mała przepustowość | Bluetooth przenosi niewiele; dlatego obowiązują priorytety i kompresja z rozdz. 03. Pełna synchronizacja scenariusza po Bluetooth ma się zmieścić w 10 s. |
+| Obraz na projektorze | Ekran telefonu przez USB (np. `scrcpy`): działa w trybie samolotowym i nie używa sieci. |
+
+To wymaganie podnosi Nearby Connections do zakresu „musi być”. Transport LAN nie jest jego automatycznym zamiennikiem: jeśli Nearby nie działa na telefonach demo, orkiestrator przedstawia stan i opcje, a decyzję podejmuje człowiek (rozdz. 09, sekcja 9).

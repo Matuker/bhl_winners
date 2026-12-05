@@ -64,7 +64,7 @@ Obraz serwera jest wieloetapowy: etap Node buduje panel, etap Rust buduje `sz-se
 
 ## 6. Serwer na scenie: kontener czy plik
 
-Oba warianty są wspierane i dają to samo. Decyzja po bramce G2, na podstawie próby z telefonami:
+Oba warianty są wspierane i dają to samo. Planem A jest kontener. Po bramce G2 orkiestrator przedstawia wynik próby z telefonami i pyta; nie przełącza wariantu sam (rozdz. 09, sekcja 9):
 
 | Wariant | Kiedy |
 |---|---|

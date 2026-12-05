@@ -33,7 +33,7 @@ Prompt każe przyjmować założenia. Te mają największy wpływ na plan — po
 | Z2 | Do demo są **co najmniej 3 telefony z Androidem** (placówka, mieszkaniec, kierowca-brama) i laptop (serwer + panel + projektor) — **potwierdzone 5.12** | — |
 | Z3 | Maszyna deweloperska: Windows 11, 16 wątków, Flutter 3.35.6, Rust 1.99, Node 22, Docker, Android SDK 35 + emulator; brak `protoc` w PATH; maszyna wirtualna Dockera: 16 CPU, ok. 8 GB RAM | Kod protobuf generuje kontener `proto`, wynik commitujemy. Równoległe kompilacje agentów biegną natywnie, kontenery na bramkach (rozdz. 12) |
 | Z4 | Miasto demo: centrum Warszawy z mostami na Wiśle (bbox 52.185–52.275 N, 20.94–21.09 E) | Zmiana miasta = ponowne wygenerowanie grafu i kafli (ok. 10 min) |
-| Z5 | Telefony w demo mogą być w jednej sieci Wi-Fi/hotspocie bez internetu (potrzebne dla planu B meshu) | Zostaje tylko Nearby |
+| Z5 | Telefony demo pozwalają na tryb samolotowy z włączonym Bluetooth i lokalizacją (standard Androida) | Pytanie o wariant meshu (rozdz. 09, sekcja 9) |
 | Z6 | Po 4 h budowy zostaje reszta nocy i poranek na telefony, dopracowanie, prezentację i nagranie | — |
 
 ## Świadome odstępstwa od promptu
@@ -47,6 +47,24 @@ Prompt każe przyjmować założenia. Te mają największy wpływ na plan — po
 ## Decyzje do potwierdzenia przed startem
 
 1. Rust na backendzie (uzasadnienie w 01, sekcja 1).
-2. Kolejność transportów mesh: najpierw LAN (testowalny przez agentów), równolegle Nearby (wymaga Twoich telefonów ok. T+1:30).
+2. Nearby po Bluetooth jako transport pokazu; próba na Twoich telefonach w trybie samolotowym ok. T+0:50 (15 min). LAN powstaje równolegle do testów bez telefonów.
 3. Automatyczne ponowne wysłanie oferty do kolejnego przewoźnika po odmowie, bez dodatkowego kliknięcia sztabu (01, pytanie 3).
 4. Recenzja paczek krytycznych (rdzeń zdarzeń, synchronizacja, planista, orkiestracja) mocniejszym modelem niż Sonnet.
+
+## Uwagi z przeglądu (5.12) i gdzie zostały naniesione
+
+| Uwaga | Zmiana | Gdzie |
+|---|---|---|
+| Konteneryzować wszystko, co się da | Kontener jako podstawowy sposób uruchamiania, testów na bramkach i budowania; pętla agentów natywna (Docker ma ok. 8 GB RAM) | 12; 01 §1; 09 |
+| Nie przechodzić na plan B automatycznie | Każde odejście od planu A to pytanie do człowieka z wariantami i kosztami; zakaz cichych zamienników u implementatorów | 09 §1, §4, §6, §9; 01 §4 |
+| Rola jest nadawana, nie wybierana | Rola wyłącznie z `KeyGrant`; brak przełącznika ról; aktywacja demo do przygotowania telefonów; rejestracja urządzeń w panelu („powinno być”); docelowo dwie dystrybucje | 03 §3; 05 §9; 07 §6; 08 §3–4 |
+| System, który zna stan magazynów | Ewidencja magazynów na serwerze: gdzie jest towar, „Zleć przewóz” do firm, przesunięcia między magazynami | 05 §8; 04 §8; 08 §3 |
+| Wysoka kompresja | Skrót stanu 8 B, DEFLATE ze wspólnym słownikiem, wyjaśnienia jako kody, pomiar trzech liczb na żywo | 03 §5, §9; 10 |
+| Pokaz z trybem samolotowym | Obowiązkowy element; Nearby po Bluetooth w zakresie „musi być”; próba na telefonach już w T+0:50 | 07 §8; 11 §2–3; 09 §6 |
+| Atrakcyjnie, ale minimalistycznie i profesjonalnie | Kierunek wizualny, zaplanowane efektowne momenty, lista zakazów, wzornik do akceptacji przed ekranami | 07 §5; 08 §2; 09 §6 |
+
+Moje interpretacje do potwierdzenia:
+
+- „Rola rozdzielona” rozumiem jako: jeden klucz = jedna rola, a docelowo osobne dystrybucje aplikacji (publiczna i floty). W MVP zostaje jedna aplikacja.
+- Stan magazynów w MVP prowadzi sztab w panelu (plus automatyczne wydania i przyjęcia); osobna rola magazyniera jest docelowa.
+- Mocniejsza wersja kompresji — jeden podpis na ciąg zdarzeń autora — jest opisana jako kolejny krok, poza zakresem 4 h (03 §9).

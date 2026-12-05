@@ -11,7 +11,7 @@ React + TypeScript + Vite, Tailwind v4, MapLibre GL JS. Trzy widoki pod jednym a
 
 ## 2. Zasady wizualne
 
-Te same tokeny co w aplikacji mobilnej (rozdz. 07, sekcja 5): ciemne tło, kontrast 7:1, pilność kolorem z ikoną i słowem, `AgeTag` przy każdej informacji, `CredibilityBar` przy utrudnieniach. Dodatkowo:
+Ten sam kierunek wizualny i te same tokeny co w aplikacji mobilnej (rozdz. 07, sekcja 5 — w tym lista zaplanowanych efektownych momentów i lista rzeczy, których nie robimy): ciemne tło, kontrast 7:1, pilność kolorem z ikoną i słowem, `AgeTag` przy każdej informacji, `CredibilityBar` przy utrudnieniach. Dodatkowo:
 
 - gęsty układ operacyjny na ekran 1920 × 1080; widok topologii czytelny z 10 metrów (projektor);
 - liczby o stałej szerokości; odliczania aktualizowane co sekundę;
@@ -31,13 +31,23 @@ Układ trzykolumnowy, bez przełączania zakładek dla głównej ścieżki.
 | **Dolny pasek: Magazyny i prognoza** | Dla każdego magazynu i produktu: stan, zarezerwowane, dostępne, mini-wykres prognozy, alert z podpowiedzią („W2: woda za ok. 9 h. Najbliższy zapas: W5”). Prognozy placówek z najbliższym terminem. | korekta stanu | 2 |
 | **Kanał zdarzeń** (wysuwany) | „TransMaz odmówił Z-12 → oferta dla SpedPol (K3): …”, odrzucone fałszywki, alerty prognozy | — | — |
 
-Działania rzadsze (zlecenie ręczne, status punktu bez konta, komunikat do mieszkańców, unieważnienie klucza) są w menu „Więcej”, każde jako krótki formularz.
+**Magazyny — pełny widok** (zakładka obok mapy): tabela produkt × magazyn odpowiadająca na pytanie „gdzie jest towar”. Komórka: dostępne (duża liczba), zarezerwowane, stan, `AgeTag`, mini-wykres prognozy. Sortowanie po produkcie albo po czasie do wyczerpania.
+
+| Akcja | Przebieg | Kliknięcia |
+|---|---|---|
+| **Zleć przewóz** | produkt, ilość, cel → lista magazynów z towarem posortowana czasem dojazdu (podpowiedź zaznaczona) → **Zleć** → oferta do firmy | 3 |
+| **Zleć przesunięcie** | z alertu prognozy: „W2: woda za ok. 9 h. Najbliższy zapas: W5” → **Zleć przesunięcie** | 1 |
+| Korekta stanu / przyjęcie towaru | kliknięcie w komórkę → nowa wartość → Zapisz | 2 |
+
+**Urządzenia czekające na rolę** (lista w menu, z licznikiem): kod urządzenia, etykieta, czas prośby → wybór roli i podmiotu → **Nadaj**. Zakres „powinno być”; w demo telefony są aktywowane wcześniej.
+
+Działania rzadsze (status punktu bez konta, komunikat do mieszkańców, unieważnienie klucza) są w menu „Więcej”, każde jako krótki formularz.
 
 **Nieprzydzielone:** pozycje, których planista nie umieścił, są widoczne na górze podpowiedzi z powodem („Brak towaru w magazynach”).
 
 ## 4. Widok spedytora
 
-Wybór firmy w nagłówku (lista ze scenariusza).
+Stanowisko (firma) ustawiane raz przy otwarciu widoku — uproszczenie demo. Docelowo wynika z logowania i roli nadanej przez sztab; operator nie wybiera sobie firmy.
 
 | Obszar | Zawartość | Akcja | Kliknięcia |
 |---|---|---|---|
@@ -55,7 +65,7 @@ Cel: w kilka sekund pokazać jury, że dane naprawdę skaczą między urządzeni
 - **Krawędzie:** pojawiają się po pierwszym przeskoku; styl zależy od transportu (mesh przerywana, HTTP ciągła).
 - **Animacja:** każdy `Hop` to punkt lecący po krawędzi z etykietą „`NeedReported` · 105 B”. Przeskoki odtwarzane w kolejności `at_ms`, z odstępem co najmniej 600 ms, żeby łańcuch placówka → mieszkaniec → brama → serwer był czytelny.
 - **Fałszywka:** odrzucony komunikat leci na czerwono i odbija się od węzła z napisem „Odrzucono: nieważny podpis”.
-- **Liczniki:** bajty przesłane w tej sesji, liczba zdarzeń, „odpowiednik w JSON” i procent oszczędności, liczba odrzuconych.
+- **Liczniki:** trzy liczby obok siebie — **na łączu** (po kompresji), przed kompresją, odpowiednik w JSON — z procentem oszczędności; liczba zdarzeń; liczba odrzuconych; liczba kontaktów zakończonych samym skrótem stanu („bez zmian: 80 B”).
 - **Oś czasu na dole:** ostatnie 10 przeskoków jako tekst.
 
 Widok nie ma żadnych akcji poza „Wyczyść”.

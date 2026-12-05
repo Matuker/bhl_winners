@@ -21,20 +21,24 @@ Układ jest dobrany pod blokadę mostu: szpital po prawej stronie Wisły, najlep
 
 | Urządzenie | Rola | Łączność |
 |---|---|---|
-| Laptop | serwer + panel (dwa okna: sztab, spedytor) + projektor z topologią | sieć lokalna |
-| Telefon A | placówka (Szpital Praski) | tryb samolotowy + Bluetooth |
-| Telefon B | mieszkaniec | tryb samolotowy + Bluetooth |
-| Telefon C | kierowca K3, jednocześnie brama | Bluetooth + Wi-Fi laptopa |
-| Symulator | pozostali kierowcy i placówki | w procesie na laptopie |
+| Laptop | serwer (kontener) + panel (dwa okna: sztab, spedytor) + projektor z topologią | sieć lokalna |
+| Telefon A | placówka (Szpital Praski) | **tryb samolotowy** + Bluetooth |
+| Telefon B | mieszkaniec (bez nadanej roli) | **tryb samolotowy** + Bluetooth |
+| Telefon C | kierowca K3, jednocześnie brama | **tryb samolotowy** + Bluetooth + Wi-Fi sieci sztabu |
+| Symulator | pozostali kierowcy i placówki | kontener na laptopie |
+
+**Tryb samolotowy jest obowiązkowym elementem pokazu.** Wszystkie trzy telefony mają ikonę samolotu przez cały pokaz; włączenie go na telefonach A i B odbywa się na oczach jury. Ekran jednego telefonu idzie na projektor przez USB.
+
+**Przygotowanie przed pokazem:** telefony A i C mają role nadane wcześniej (aktywacja demo), co widać w nagłówku: „Placówka: Szpital Praski · rola nadana przez sztab”. Telefon B nie ma roli, więc jest mieszkańcem. Nikt na scenie nie wybiera roli.
 
 ## 3. Demo na żywo (ok. 3 minuty)
 
 | # | Co robimy | Co widzi jury | Kryterium |
 |---|---|---|---|
 | 1 | Stan wyjściowy: wszystko online | Panel sztabu: mapa, potrzeby, flota. Na projektorze topologia. | P |
-| 2 | Telefony A i B w tryb samolotowy | Pasek łączności: „Serwer: brak · W pobliżu: 2” | O |
-| 3 | Placówka: woda, „wystarczy na 2 h”, Wyślij (3 dotknięcia) | Topologia: komunikat skacze placówka → mieszkaniec → brama → serwer, przy każdym skoku „105 B”. Potrzeba wskakuje na górę listy z odliczaniem. | O, D |
-| 4 | Sztab: „Zatwierdź wszystkie” (1 kliknięcie) | Podpowiedź z wyjaśnieniem: „K3 (SpedPol): 12 min szybciej niż K5, zlecenie krytyczne”. Rezerwacja w magazynie. | I, D |
+| 2 | **Tryb samolotowy** na telefonach A i B, na oczach jury; Bluetooth z powrotem włączony | Ikona samolotu. Pasek łączności: „Tryb samolotowy · Bluetooth włączony · W pobliżu: 2” | O |
+| 3 | Placówka: woda, „wystarczy na 2 h”, Wyślij (3 dotknięcia) | Topologia: komunikat skacze placówka → mieszkaniec → brama → serwer, przy każdym skoku „105 B”; licznik: na łączu / przed kompresją / jako JSON. Potrzeba wskakuje na górę listy z odliczaniem. | O, D |
+| 4 | Sztab: „Zatwierdź wszystkie” (1 kliknięcie) | System wie, gdzie jest towar: widok Magazyny pokazuje wodę w W2 i W1. Podpowiedź z wyjaśnieniem: „K3 (SpedPol): 12 min szybciej niż K5, zlecenie krytyczne, towar z W2”. Rezerwacja w magazynie. | I, P, D |
 | 5 | Spedytor jednej firmy: „Odrzuć” | Po 2–3 s nowa oferta dla innej firmy z wyjaśnieniem; zaakceptowane trasy się nie ruszają. | I |
 | 6 | Kierowca C: propozycja → „Przyjmij” | Panel: „oczekuje na potwierdzenie” zmienia się w „potwierdzone”. Wcześniej kolejka kierowcy była pusta. | P, O |
 | 7 | Symulowany kierowca i sztab zgłaszają blokadę mostu | Wiarygodność rośnie 1/3 → 3/3. Telefon C: „Objazd: +6 min, omija most Poniatowskiego” → „Jadę objazdem”. | I |
@@ -42,7 +46,7 @@ Układ jest dobrany pod blokadę mostu: szpital po prawej stronie Wisły, najlep
 | 9 | Kierowca: Odebrano → Dostarczono. Placówka: „Potwierdź odbiór” | Zlecenie zamknięte; status punktu na telefonie mieszkańca zmienia się z wiekiem „przed chwilą · mesh”; prognoza magazynu: „W2: woda za ok. 9 h”. | P, K |
 | 10 | (jeśli zostanie 15 s) zabicie serwera i start | Panel wraca z tym samym stanem. | K |
 
-Zapas: nagranie tego przebiegu oraz `scripts/demo` odtwarzający go na symulatorze.
+Przygotowane na wypadek awarii: nagranie tego przebiegu oraz `docker compose --profile demo up` odtwarzający go na symulatorze. O tym, czy i który fragment pokazujemy z nagrania albo symulatora zamiast na żywo, decydujesz Ty — orkiestrator przedstawia stan po próbach (rozdz. 09, sekcja 9).
 
 ## 4. Konspekt prezentacji (5 minut)
 
@@ -60,6 +64,9 @@ Przygotowane odpowiedzi na pytania jury:
 | Pytanie | Odpowiedź |
 |---|---|
 | Co, jeśli ktoś ukradnie telefon kierowcy? | Unieważnienie klucza ma najwyższy priorytet w meshu; zdarzenia po wskazanym numerze są odrzucane. |
+| Skąd aplikacja wie, kim jestem? | Roli się nie wybiera. Nadaje ją sztab podpisanym nadaniem dla klucza urządzenia; bez nadania telefon jest mieszkańcem. |
+| Ile danych to zużywa? | Liczby z pomiaru na ekranie topologii: na łączu, przed kompresją, jako JSON. Kontakt bez zmian to ok. 80 B. |
+| Skąd wiadomo, gdzie jest towar? | Serwer prowadzi ewidencję magazynów: stan, rezerwacje, dostępne, prognoza. Firmy widzą tylko punkt odbioru swoich zleceń. |
 | Czy mieszkaniec może zaśmiecić mapę? | Nie ma klucza, więc nie może nic napisać. Jego telefon tylko przenosi komunikaty podpisane przez innych. |
 | Co z zegarami bez sieci? | Zegar hybrydowy, a tam gdzie się da, rozstrzyga numer kolejny autora, nie czas. |
 | Skalowanie do miasta? | Piszą tylko zweryfikowane konta, więc skrót stanu rośnie z liczbą placówek i kierowców, nie mieszkańców. Podział na regiony. |
@@ -88,7 +95,7 @@ Dodatkowo `docs/OVERVIEW.md` (przegląd) i `docs/spec/` (ta specyfikacja) jako d
 | Kryterium | Waga | Co pokazujemy |
 |---|---|---|
 | Innowacyjność | 30% | Przeliczanie przyrostowe ALNS z zamrożeniem i karą za zmianę planu; jedno zdanie wyjaśnienia przy każdym przydziale; wiarygodność utrudnień z niezależnych, podpisanych potwierdzeń (odsiewanie fałszywych alarmów); objazd liczony na telefonie offline (dynamiczne ścieżki); prognoza wyczerpania zapasów (symulacja czasu przetrwania); flota jako nośnik danych |
-| Odporność | 20% | Brak chmury: serwer to jeden plik w sieci lokalnej; aplikacje działają w pełni offline; mesh telefon–telefon; skrót stanu kilkaset bajtów i wymiana tylko braków; format binarny z licznikiem bajtów na żywo; priorytety transmisji; okna synchronizacji i tryb oszczędny; odtwarzanie po restarcie |
-| Praktyczność | 20% | Pełna ścieżka od zgłoszenia do potwierdzonej dostawy na pięciu rolach; pilność z „na ile wystarczy”; rezerwacje magazynowe; publiczna mapa pomocy tylko do odczytu |
-| Design | 20% | Ciemny motyw, kontrast 7:1; główna akcja w 1 dotknięciu (zgłoszenie potrzeby w 3); wiek i źródło przy każdej informacji; wiarygodność jako segmenty ze słowem; kolor nigdy jedynym nośnikiem |
+| Odporność | 20% | Brak chmury: serwer to jeden plik w sieci lokalnej; aplikacje działają w pełni offline; mesh telefon–telefon; pokaz w trybie samolotowym; skrót stanu 8 B przy kontakcie bez zmian i wymiana tylko braków; format binarny i kompresja paczek ze wspólnym słownikiem, z licznikiem bajtów na żywo; priorytety transmisji; okna synchronizacji i tryb oszczędny; odtwarzanie po restarcie |
+| Praktyczność | 20% | Pełna ścieżka od zgłoszenia do potwierdzonej dostawy na pięciu rolach; pilność z „na ile wystarczy”; ewidencja magazynów („gdzie jest towar”) z rezerwacjami i zlecaniem przewozu firmom; role nadawane przez sztab; publiczna mapa pomocy tylko do odczytu |
+| Design | 20% | Minimalistyczny, profesjonalny interfejs operacyjny: jedna czcionka, jeden akcent, ruch tylko tam, gdzie niesie informację; ciemny motyw, kontrast 7:1; główna akcja w 1 dotknięciu (zgłoszenie potrzeby w 3); wiek i źródło przy każdej informacji; wiarygodność jako segmenty ze słowem; kolor nigdy jedynym nośnikiem |
 | Kompletność | 10% | Idempotentne łączenie zdarzeń i reguły konfliktów pokryte testami niezależności od kolejności; wektory zgodności Rust ↔ Dart; scenariusz E2E; uruchomienie jedną komendą; uczciwa lista atrap |

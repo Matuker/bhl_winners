@@ -42,6 +42,11 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - Łańcuch trzech węzłów A–B–C (A i C się nie widzą): zdarzenie z A dociera do C przez B.
 - `handle_sync`: dwa żądania wystarczają do zbieżności w obie strony; powtórzenie żądania niczego nie zmienia.
 - Magazyn SQLite: po zamknięciu i otwarciu `have()` i `replay()` dają to samo.
+- **Kontakt bez zmian:** dwa węzły o równych stanach kończą sesję na `Hello` + `Done`; żadna ramka `Have` ani `Batch` nie pada; łącznie ≤ 100 B.
+- `known_peer_hash`: przy drugim kontakcie tej samej pary strona, której stan się nie zmienił, nie wysyła `Have`.
+- `have_hash` jest taki sam w Rust i Dart dla tego samego `Have` (wektor).
+- **Kompresja:** paczka skompresowana każdym wariantem w jednym języku rozpakowuje się w drugim do identycznych bajtów (wektor `sync_compress.json`); nadawca wybiera najmniejszy wariant; paczka jednego krótkiego zdarzenia idzie jako `RAW`; ramka po kompresji ≤ 16 KB.
+- Nieznana wersja słownika u rozmówcy (`Hello.dict` niższe) → nadawca nie używa `DEFLATE_DICT`.
 
 ### R3 / M3 — projekcja i reguły łączenia
 
@@ -56,6 +61,8 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - `ProposalAnswer` od kierowcy innego pojazdu niż w propozycji nie zmienia stanu.
 - Wiarygodność utrudnienia: wartości z tabeli w rozdz. 06; ten sam autor dwa razy liczy się raz; wygaśnięcie obserwacji obniża wynik.
 - Zgodność kształtu: `snapshot` serializuje się do JSON zgodnego z `types.ts` (porównanie kluczy z danymi wzorcowymi).
+- Wyjaśnienie z kodów: dla każdego `WhyCode` telefon składa to samo zdanie, które planista dał panelowi (wektor `domain_why.json`).
+- Rola tylko z nadania: węzeł bez `KeyGrant` nie ma żadnej metody zapisu dostępnej w repozytorium; po `KeyGrant` rola się pojawia; po `KeyRevoked` znika.
 
 ### R3 — rezerwacje
 
@@ -64,6 +71,9 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - Zmiana magazynu (wersja + 1) przenosi rezerwację.
 - Odbiór zmniejsza stan i usuwa rezerwację; suma się zgadza w każdym kroku.
 - Nie da się zarezerwować więcej niż dostępne (planista dostaje poprawne `available`).
+- Przesunięcie: rezerwuje w magazynie źródłowym; po „Dostarczono” stan magazynu docelowego rośnie o `qty`, a zlecenie zamyka się bez potwierdzenia placówki.
+- `StockSet` po serii odbiorów ustawia stan bezwzględny; wcześniejsze odbiory nie są odejmowane drugi raz.
+- Żadne zdarzenie ewidencji magazynów nie pojawia się w odpowiedzi `/v1/sync`.
 
 ### R4 — planista
 
@@ -101,6 +111,9 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - Zgłoszenie blokady przez `/api/obstructions` zmienia trasy w następnym planie.
 - Zdarzenie zakresu „serwer” nie pojawia się w żadnej odpowiedzi `/v1/sync`.
 - WebSocket: po poleceniu klient dostaje nowy `state` w ≤ 1 s.
+- `stock/sources`: zwraca tylko magazyny z dostępną ilością ≥ `qty`, posortowane czasem dojazdu; blokada mostu zmienia kolejność.
+- „Zleć przewóz” bez `from_site`: planista wybiera magazyn; z `from_site`: magazyn jest zamrożony.
+- Rejestracja: `POST /v1/enroll` tworzy prośbę widoczną w stanie; zdarzenia tego klucza są odrzucane do chwili `grant`; po `grant` przechodzą; `reject` usuwa prośbę.
 
 ### M4 / M5 / M10 — transporty i silnik
 
@@ -129,6 +142,8 @@ Katalog `testdata/vectors/`, generowane przez testy Rust (`cargo test -p sz-core
 | `core_rejects.json` | zdarzenia zepsute na różne sposoby → oczekiwana przyczyna odrzucenia |
 | `sync_ranges.json` | sekwencje wstawień → pary zakresów; pary `Have` → różnica |
 | `sync_order.json` | zbiór zdarzeń → oczekiwana kolejność wysyłki |
+| `sync_compress.json` | paczki skompresowane przez Rust każdym wariantem + oczekiwane bajty po rozpakowaniu; `Have` → `have_hash` |
+| `domain_why.json` | `Why` + nazwy → oczekiwane zdanie |
 | `domain_merge.json` | zbiory zdarzeń → oczekiwany wycinek stanu (status punktu, kolejka kierowcy, wiarygodność, stan zlecenia) |
 | `routing_pairs.json` | pary punktów i blokady → czas przejazdu |
 
@@ -153,7 +168,22 @@ Dart musi: zweryfikować podpisy z wektorów, wytworzyć **identyczne bajty** dl
 | 11 | Restart serwera | stan identyczny jak przed restartem |
 | 12 | Ta sama paczka zdarzeń wysłana ponownie przez trzy bramy | `events_total` bez zmian |
 
-Ten sam scenariusz bez `--assert` i z opóźnieniami (`--pace demo`) jest zapasowym demo.
+| 13 | Sztab zleca przesunięcie z alertu prognozy | oferta do firmy; po dostawie stan magazynu docelowego większy o `qty` |
+| 14 | Dwa węzły bez nowych zdarzeń spotykają się ponownie | raport przeskoku ≤ 100 B, 0 zdarzeń |
+
+Ten sam scenariusz bez `--assert` i z opóźnieniami (`--pace demo`) służy do pokazu na symulatorze.
+
+### Pomiar transferu
+
+`sz-sim measure` wypisuje dla trzech paczek wzorcowych rozmiar na łączu, przed kompresją i jako JSON:
+
+| Paczka | Co mierzy |
+|---|---|
+| Startowa | pierwsza synchronizacja pustego telefonu ze scenariuszem |
+| Nadrabianie | telefon po godzinie offline, 60 zdarzeń różnych typów |
+| Pojedyncze zgłoszenie | jedna potrzeba krytyczna |
+
+Wyniki trafiają do README. Po pierwszym pomiarze test dostaje progi (np. „startowa nie większa niż X B”), które pilnują regresji. Przed pomiarem nie deklarujemy liczb poza szacunkiem z rozdz. 03, sekcja 9.
 
 ## 5. Kryteria bramek
 
@@ -166,15 +196,18 @@ Ten sam scenariusz bez `--assert` i z opóźnieniami (`--pace demo`) jest zapaso
 
 ## 6. Lista ręczna na telefonach
 
-1. Instalacja, wybór roli i tożsamości, uprawnienia jednym przyciskiem — na każdym telefonie demo.
-2. Dwa telefony w trybie samolotowym z Bluetooth wymieniają zdarzenie przez Nearby w ≤ 15 s.
+1. Instalacja, uprawnienia jednym przyciskiem, aktywacja demo — na każdym telefonie. Nagłówek pokazuje nadaną rolę; w aplikacji nie ma przełącznika ról.
+2. **Tryb samolotowy:** na każdym telefonie włączyć tryb samolotowy, potem Bluetooth (lokalizacja włączona). Pasek łączności pokazuje „Tryb samolotowy · Bluetooth włączony”. Dwa telefony wymieniają zdarzenie przez Nearby w ≤ 15 s.
+2a. Wyłączenie Bluetooth w trybie samolotowym pokazuje baner z przyciskiem; po włączeniu synchronizacja wraca sama.
+2b. Pełna synchronizacja scenariusza na świeżo aktywowany telefon po samym Bluetooth w ≤ 10 s.
 3. Łańcuch placówka → mieszkaniec → kierowca-brama → serwer; widok topologii pokazuje trzy przeskoki z bajtami.
 4. Kierowca offline nie dostaje zmian w kolejce; po połączeniu widzi propozycję; po „Przyjmij” panel pokazuje „potwierdzone”.
 5. Zgłoszenie utrudnienia jednym dotknięciem; drugi telefon potwierdza; trasa kierowcy dostaje propozycję objazdu.
 6. Fałszywka z ekranu diagnostyki: sąsiedzi pokazują „Odrzucono”, panel nie pokazuje wpisu.
 7. Zabicie i ponowne uruchomienie aplikacji: stan zachowany.
 8. Zabicie i ponowne uruchomienie serwera w trakcie: panel wraca, stan zachowany.
-9. Ten sam scenariusz na transporcie LAN z przełącznikiem „odetnij serwer”.
+9. Transport LAN z przełącznikiem „odetnij serwer” — sprawdzany jako działająca funkcja; w pokazie używany tylko po Twojej decyzji (rozdz. 09, sekcja 9).
+10. (jeśli rejestracja jest w zakresie) Świeży telefon prosi o rolę, sztab nadaje ją w panelu, aplikacja przechodzi w rolę bez restartu.
 
 ## 7. Czego nie testujemy automatycznie
 

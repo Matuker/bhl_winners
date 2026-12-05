@@ -27,7 +27,8 @@ Konfiguracja (flagi albo zmienne środowiskowe):
 | Metoda i ścieżka | Ciało → odpowiedź | Opis |
 |---|---|---|
 | `POST /v1/sync` | `SyncRequest` → `SyncResponse` | Synchronizacja i **wejście dla bram**: brama wysyła tu wszystko, co zebrała z meshu, razem z raportami przeskoków. Idempotentne. |
-| `GET /v1/bootstrap` | → JSON `{hq_pubkey, graph_sha256, tiles_bytes, server_ms, proto}` | Sprawdzenie zgodności danych i zegara |
+| `GET /v1/bootstrap` | → JSON `{hq_pubkey, graph_sha256, tiles_bytes, server_ms, proto, dict}` | Sprawdzenie zgodności danych, słownika kompresji i zegara |
+| `POST /v1/enroll` | JSON `{pubkey, label}` → `{code}` | Prośba urządzenia o nadanie roli (sekcja 9). Niczego nie nadaje. |
 | `GET /data/graph/warszawa.szg` | plik | graf drogowy |
 | `GET /data/tiles/warszawa.pmtiles` | plik, obsługa `Range` | kafle dla panelu |
 | `GET /data/map-assets/*` | pliki | czcionki i ikony map |
@@ -36,7 +37,7 @@ Konfiguracja (flagi albo zmienne środowiskowe):
 
 ## 3. API panelu (JSON)
 
-Aktora wskazuje nagłówek `X-Actor`: `hq` albo `carrier:<id>`. W MVP nie ma logowania; rolę wybiera się w panelu. Serwer podpisuje wynikowe zdarzenia kluczem odpowiedniej roli.
+Aktora wskazuje nagłówek `X-Actor`: `hq` albo `carrier:<id>`. W MVP nie ma logowania: stanowisko (sztab albo konkretna firma) ustawia się raz przy otwarciu panelu i jest to uproszczenie demo. Docelowo rola operatora panelu jest nadawana tak samo jak rola urządzenia (sekcja 9) i wynika z logowania. Serwer podpisuje wynikowe zdarzenia kluczem odpowiedniej roli.
 
 | Metoda i ścieżka | Ciało | Skutek |
 |---|---|---|
@@ -44,7 +45,10 @@ Aktora wskazuje nagłówek `X-Actor`: `hq` albo `carrier:<id>`. W MVP nie ma log
 | `GET /api/ws` (WebSocket) | — | strumień wiadomości `WsMsg` |
 | `POST /api/plan/recompute` | — | wymusza przeliczenie |
 | `POST /api/plan/approve` | `{keys: string[]}` albo `{all: true}` | zatwierdza pozycje podpowiedzi: `OrderSet` + `OfferIssued` |
-| `POST /api/orders` | `{to_site, product, qty, deadline_min, critical}` | zlecenie ręczne |
+| `POST /api/orders` | `{to_site, product, qty, deadline_min, critical, from_site?}` | „Zleć przewóz”: zlecenie ręczne; bez `from_site` magazyn wybiera planista; cel będący magazynem = przesunięcie |
+| `GET /api/stock/sources?product=&to_site=&qty=` | — | „Gdzie jest towar”: magazyny z dostępną ilością, posortowane czasem dojazdu do celu |
+| `POST /api/enrollments/:code/grant` | `{role, subject_id, name}` | nadanie roli urządzeniu: `KeyGrant` |
+| `POST /api/enrollments/:code/reject` | — | odrzucenie prośby |
 | `POST /api/orders/:id/cancel` | — | `OrderSet` CANCELLED, w razie potrzeby `Proposal` CANCEL |
 | `POST /api/orders/:id/duplicate` | — | druga propozycja dla innego pojazdu |
 | `POST /api/offers/:id/answer` | `{accept: bool}` | `OfferAnswered`; wymaga `carrier:<id>` właściciela oferty |
@@ -79,7 +83,9 @@ type State = {
   carriers: Carrier[]; vehicles: Vehicle[];
   stock: StockRow[]; forecasts: Forecast[]; obstructions: Obstruction[];
   plan: PlanDraft | null; feed: FeedItem[]; devices: DeviceInfo[]; stats: Stats;
+  enrollments: Enrollment[];
 };
+type Enrollment = { code: string; label: string; author: string; requested_at_ms: number };
 
 type Site = { id: Id; kind: 'hospital' | 'aid_point' | 'shelter' | 'water_point' | 'warehouse';
   name: string; lat: number; lon: number; contact?: string;
@@ -91,7 +97,7 @@ type Need = { id: string; site_id: Id; product: Product; qty: number; lasts_min:
 
 type OrderState = 'unassigned' | 'offered' | 'awaiting_driver' | 'confirmed' | 'picked_up'
   | 'delivered' | 'closed' | 'cancelled';
-type Order = { id: Id; version: number; need_id?: string; product: Product; qty: number;
+type Order = { id: Id; version: number; kind: 'delivery' | 'transfer'; need_id?: string; product: Product; qty: number;
   from_site?: Id; to_site: Id; deadline_ms: number; urgency: Urgency; state: OrderState;
   vehicle_id?: Id; carrier_id?: Id; offer_id?: Id; why?: string; eta_ms?: number;
   waiting_since_ms?: number; can_duplicate: boolean; duplicate_pending: boolean;
@@ -124,12 +130,13 @@ type PlanItem = { key: string; order_id?: Id; need_id?: string; product: Product
 
 type FeedItem = { id: number; at_ms: number; level: 'info' | 'warn' | 'alert'; text: string; ref?: string };
 type DeviceInfo = { device: string; label: string; kind: 'server' | 'phone' | 'sim'; last_seen_ms: number };
-type Stats = { events_total: number; bytes_in: number; bytes_out: number; json_equiv_bytes: number;
+/** bytes_* = na łączu (po kompresji); raw_bytes = przed kompresją; json_equiv_bytes = gdyby to był JSON. */
+type Stats = { events_total: number; bytes_in: number; bytes_out: number; raw_bytes: number; json_equiv_bytes: number;
   rejected: { malformed: number; unknown_author: number; bad_signature: number; revoked: number;
               unauthorized: number; wrong_scope: number; expired: number } };
 
 type Hop = { from: string; to: string; from_label: string; to_label: string; transport: Via;
-  bytes: number; events: number; rejected: number; at_ms: number;
+  bytes: number; raw_bytes: number; events: number; rejected: number; at_ms: number;
   sample: { ref: string; kind: string; bytes: number }[] };
 
 type WsMsg = { t: 'state'; state: State } | { t: 'hop'; hop: Hop } | { t: 'rejected'; reason: string; via: Via; at_ms: number };
@@ -147,7 +154,7 @@ Uwagi:
 |---|---|
 | Nowa potrzeba, zmiana stanu zlecenia, zmiana stanów magazynu, nowe albo wygasłe utrudnienie blokujące, zmiana dostępności pojazdu | po 300 ms ciszy: macierz czasów → `Problem` → planista → `PlanDraft` |
 | `plan/approve` | dla każdej pozycji: `OrderSet` (nowe zlecenie albo wersja + 1), `OfferIssued` z `timeout_s` według pilności |
-| `OfferAnswered{ACCEPT}` | `Proposal{ADD}` dla pojazdu z ofertą; `why` z planu |
+| `OfferAnswered{ACCEPT}` | `Proposal{ADD}` dla pojazdu z ofertą; `why` jako kody z planu (`WhySpec`) |
 | `OfferAnswered{REJECT}` albo wygaśnięcie | wykluczenie przewoźnika dla zlecenia → przeliczenie; przy `auto_reoffer` nowa oferta bez kliknięcia; wpis w `feed` |
 | `ProposalAnswer{accept: false}` | wykluczenie pojazdu → przeliczenie jak wyżej |
 | Próg braku kontaktu z kierowcą | `Order.can_duplicate = true`; dla krytycznych wpis `alert` w `feed` |
@@ -225,3 +232,61 @@ pub struct Route { pub secs: u32, pub meters: u32, pub edges: Vec<u32>, pub line
 ```
 
 Sygnatury są wiążące co do nazw i sensu. Drobne korekty typów zgłasza się orkiestratorowi (rozdz. 09, sekcja 5).
+
+## 8. Ewidencja magazynów
+
+Serwer jest **systemem, który zna stan magazynów**: jedynym miejscem, gdzie wiadomo, gdzie jest towar. Z tej wiedzy korzysta planista, prognoza i zlecanie przewozu firmom.
+
+| Pytanie | Skąd odpowiedź |
+|---|---|
+| Ile jest w magazynie? | Ostatni `StockSet` (stan bezwzględny, z wiekiem i autorem), pomniejszony o odbiory i powiększony o przyjęte przesunięcia od tego czasu |
+| Ile jest wolne? | stan − rezerwacje zleceń w toku (rozdz. 04, sekcja 8) |
+| Gdzie jest najbliżej celu? | magazyny z dostępnym towarem posortowane czasem dojazdu po grafie, z pominięciem blokad |
+| Na ile wystarczy? | prognoza wyczerpania (rozdz. 04, sekcja 9) |
+
+**Skąd biorą się zmiany stanu:**
+
+| Źródło | Mechanizm |
+|---|---|
+| Stan początkowy | scenariusz, jako zdarzenia `StockSet` sztabu |
+| Inwentaryzacja, korekta, przyjęcie towaru z zewnątrz | panel sztabu → `StockSet` |
+| Wydanie | automatycznie, gdy kierowca zgłosi „Odebrano” |
+| Przyjęcie z innego magazynu | automatycznie, gdy przesunięcie zostanie dostarczone |
+
+Docelowo stan prowadzi magazynier z własnym kluczem albo integracja z systemem magazynowym. `StockSet` jest już podpisanym zdarzeniem, więc zmieni się tylko lista dozwolonych autorów.
+
+**Zlecanie przewozu firmom — trzy drogi do tej samej oferty:**
+
+1. **Z potrzeby placówki:** planista sam wybiera magazyn i pojazd; sztab zatwierdza.
+2. **Ręcznie („Zleć przewóz”):** sztab podaje produkt, ilość i cel. System pokazuje, gdzie jest towar (`GET /api/stock/sources`), proponuje magazyn i przewoźnika; sztab zatwierdza.
+3. **Przesunięcie między magazynami:** z alertu prognozy („W2: woda za ok. 9 h. Najbliższy zapas: W5”) jednym kliknięciem powstaje zlecenie z W5 do W2.
+
+W każdej drodze firma dostaje ofertę z punktem odbioru, produktem, ilością, celem i terminem.
+
+**Poufność:** stany magazynów nie opuszczają serwera (zakres „serwer”). Firma widzi wyłącznie punkt odbioru i ładunek własnych ofert. Mieszkaniec nie widzi magazynów w ogóle.
+
+## 9. Nadawanie ról
+
+Rola nie jest wybierana przez użytkownika. Nadaje ją sztab, a jej jedynym nośnikiem jest `KeyGrant`.
+
+```mermaid
+sequenceDiagram
+  participant U as Urządzenie
+  participant S as Serwer
+  participant H as Sztab (panel)
+  U->>U: generuje parę kluczy (klucz prywatny nie opuszcza urządzenia)
+  U->>S: POST /v1/enroll {pubkey, label} → kod, np. 7F3A-91C2
+  S-->>H: „Urządzenie czeka na rolę: 7F3A-91C2”
+  H->>S: Nadaj: kierowca, pojazd K3 (po sprawdzeniu kodu z ekranu urządzenia)
+  S->>S: KeyGrant podpisany przez sztab
+  S-->>U: przy synchronizacji; aplikacja przechodzi w rolę kierowcy
+```
+
+- Rejestracja odbywa się **przed kryzysem i przy łączności z serwerem**. Prośba nie jest zdarzeniem i nie podróżuje meshem (nieznany autor byłby odrzucony); czeka w tabeli pomocniczej serwera.
+- Do chwili nadania urządzenie jest mieszkańcem.
+- Jeden klucz to jedna rola i jeden podmiot. Osoba pełniąca dwie funkcje ma dwa urządzenia albo dwa nadania; ról nie łączy się w jednym kluczu.
+- Odebranie roli: `KeyRevoked`.
+
+**Uproszczenie demo:** telefony są przygotowane przed pokazem przez „aktywację demo” (rozdz. 07, sekcja 6): klucze wyprowadzone z frazy scenariusza, nadania załadowane ze scenariuszem. Na ekranie widać to jako „Rola nadana przez sztab: Kierowca K3”. Prawdziwa rejestracja z diagramu jest w zakresie „powinno być”.
+
+**Rozdzielenie ról docelowo:** dwie dystrybucje z jednego kodu — aplikacja publiczna (mieszkaniec i placówka, docelowo moduł mObywatela) i aplikacja floty (kierowca). W MVP jest jedna aplikacja, a o widoku decyduje wyłącznie nadanie.

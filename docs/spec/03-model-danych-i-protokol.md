@@ -62,6 +62,7 @@ enum Stage { STAGE_UNSPECIFIED = 0; PICKED_UP = 1; DELIVERED = 2; FAILED = 3; }
 enum ProposalKind { PROPOSAL_KIND_UNSPECIFIED = 0; ADD = 1; CANCEL = 2; }
 enum OfferAnswer { OFFER_ANSWER_UNSPECIFIED = 0; ACCEPT = 1; REJECT = 2; EXPIRED = 3; }
 enum OrderStatus { ORDER_STATUS_UNSPECIFIED = 0; ACTIVE = 1; CANCELLED = 2; }
+enum WhyCode { WHY_UNSPECIFIED = 0; FASTEST = 1; ONLY_CAPACITY = 2; AFTER_REFUSAL = 3; UNCHANGED = 4; ONLY_AVAILABLE = 5; }
 
 message KeyGrant     { bytes pubkey = 1; Role role = 2; uint32 subject_id = 3; string name = 4; }
 message KeyRevoked   { bytes author = 1; uint64 last_valid_seq = 2; }
@@ -73,7 +74,10 @@ message OrderSet     { uint32 order_id = 1; uint32 version = 2; OrderStatus stat
                        bytes need_author = 4; uint64 need_seq = 5; Product product = 6; uint32 qty = 7;
                        uint32 from_site = 8; uint32 to_site = 9; uint64 deadline_s = 10; bool critical = 11; }
 message Proposal     { uint32 proposal_id = 1; ProposalKind kind = 2; uint32 order_id = 3; uint32 vehicle_id = 4;
-                       uint32 position = 5; string why = 6; }
+                       uint32 position = 5; Why why = 6; }
+// Wyjaśnienie jako kody: zdanie składa urządzenie z lokalnych szablonów (kilka bajtów zamiast ok. 100).
+message Why          { WhyCode code = 1; uint32 alt_vehicle_id = 2; uint32 delta_min = 3; uint32 free_units = 4;
+                       uint32 refused_carrier_id = 5; uint32 source_site = 6; bool far_source = 7; bool critical = 8; }
 message ProposalAnswer    { uint32 proposal_id = 1; bool accept = 2; }
 message OrderProgress     { uint32 order_id = 1; Stage stage = 2; }
 message DeliveryConfirmed { uint32 order_id = 1; uint32 qty_received = 2; uint32 lasts_min = 3; }
@@ -129,7 +133,7 @@ Warunki zależne od stanu (kolumna „dodatkowy warunek” dla `ProposalAnswer`,
 | `ObstructionObs` | ok. 112 |
 | `ProposalAnswer` | ok. 97 |
 | `OrderSet` | ok. 125 |
-| `Proposal` z wyjaśnieniem 80 znaków | ok. 185 |
+| `Proposal` z wyjaśnieniem jako kody (`Why`) | ok. 110 (zdaniem byłoby ok. 185) |
 | `KeyGrant` | ok. 150 |
 | To samo zgłoszenie potrzeby w JSON z podpisem base64 | ok. 400 |
 
@@ -139,6 +143,7 @@ Podpis (64 B) dominuje i nie da się go skrócić. Serwer liczy „odpowiednik J
 
 - **Korzeń zaufania:** klucz publiczny sztabu wgrany w aplikację (`data/scenario/warszawa.json`, pole `hq_pubkey`). Zdarzenia sztabu weryfikuje się bezpośrednio tym kluczem.
 - **Pozostali autorzy:** odbiorca zna klucz publiczny autora z `KeyGrant`. Zdarzenie autora bez znanego nadania jest odrzucane; wróci przy następnej sesji, bo nie trafiło do „co mam”.
+- **Rola jest nadawana, nie wybierana.** Jedynym źródłem roli jest `KeyGrant` podpisany przez sztab: jeden klucz, jedna rola, jeden podmiot. Urządzenie bez nadania działa jako mieszkaniec (tylko odczyt). Aplikacja nie ma przełącznika ról. Przebieg nadania: rozdz. 05, sekcja 9 i rozdz. 07, sekcja 6.
 - **Unieważnienie:** `KeyRevoked{author, last_valid_seq}`. Zdarzenia tego autora o `seq > last_valid_seq` są odrzucane i usuwane z magazynu. Reguła nie zależy od zegarów.
 - **Klucze demo:** ziarno klucza = `SHA-256("sztafeta-demo/" + demo_seed + "/" + rola + "/" + subject_id)`, gdzie rola to `hq`, `dispatcher`, `driver`, `facility`, a dla sztabu `subject_id = 0`. Serwer i aplikacja wyprowadzają te same klucze ze scenariusza. To wyłącznie tryb demo.
 
@@ -179,33 +184,48 @@ Typowo jeden autor to jedna para `[1, n]`, czyli ok. 16 B. Dwudziestu autorów t
 ### Ramki (telefon ↔ telefon)
 
 ```proto
-message Frame { oneof kind { Hello hello = 1; Batch batch = 2; Done done = 3; } }
-message Hello { uint32 proto = 1; bytes device = 2; Have have = 3; uint32 max_bytes = 4; string label = 5; }
-message Batch { bytes data = 1; bool deflate = 2; }   // data = EventList, opcjonalnie skompresowane zlib
+enum Codec { RAW = 0; DEFLATE = 1; DEFLATE_DICT = 2; }
+message Frame { oneof kind { Hello hello = 1; Batch batch = 2; Done done = 3; Have have = 4; } }
+message Hello { uint32 proto = 1; bytes device = 2; string label = 3; uint32 max_bytes = 4;
+                bytes  have_hash = 5;        // 8 B: skrót mojego stanu
+                bytes  known_peer_hash = 6;  // skrót Twojego stanu, który pamiętam (puste = nie znam)
+                uint32 dict = 7; }           // najwyższa wersja słownika kompresji, którą znam (0 = brak)
+message Batch { bytes data = 1; Codec codec = 2; uint32 dict = 3; }   // data = EventList po kompresji
 message EventList { repeated SignedEvent events = 1; }
 message Done  { uint32 sent = 1; repeated HopReport hops = 2; }
 ```
 
 - Jedna ramka to jedna wiadomość transportu. W strumieniu TCP ramkę poprzedza długość jako 4 bajty (big endian).
-- `Batch` ma najwyżej **16 KB** (limit Nearby to 32 KB na wiadomość). Kompresję stosujemy tylko wtedy, gdy zmniejsza paczkę.
+- `Batch` ma najwyżej **16 KB** po kompresji (limit Nearby to 32 KB na wiadomość). Nadawca wybiera najmniejszy z wariantów `Codec` (sekcja 9).
 - `device` to losowe 8 B urządzenia, `label` to nazwa do widoku topologii (np. „Telefon placówki”).
+- `have_hash = SHA-256(zserializowany Have, autorzy rosnąco)[0..8]`. Każde urządzenie pamięta `Have` i jego skrót dla 16 ostatnich rozmówców.
 
 ### Przebieg sesji (symetryczny)
 
-1. Obie strony wysyłają `Hello` ze swoim `Have`.
-2. Każda strona wyznacza zdarzenia, których druga nie ma: zakres mesh, niewygasłe, posortowane według sekcji 6, do limitu `max_bytes` drugiej strony (0 = bez limitu).
-3. Wysyła je w ramkach `Batch`, a na końcu `Done`.
-4. Odbiorca weryfikuje i zapisuje każde zdarzenie osobno. Zerwanie połączenia w dowolnej chwili niczego nie psuje: to, co doszło, jest ważne, a reszta pójdzie następnym razem.
-5. Po dwóch `Done` sesja się kończy. Jeśli w trakcie pojawiły się nowe zdarzenia, zaczyna się kolejna runda od `Hello`.
+1. Obie strony wysyłają `Hello` (ok. 35 B).
+2. **Jeśli `have_hash` obu stron są równe, stany są identyczne:** obie wysyłają `Done` i sesja się kończy. Kontakt bez zmian kosztuje ok. 80 B łącznie zamiast ok. 700 B.
+3. W przeciwnym razie każda strona wysyła ramkę `Have` — chyba że `known_peer_hash` rozmówcy równa się jej własnemu `have_hash` (rozmówca pamięta ten stan z poprzedniego kontaktu).
+4. Każda strona wyznacza zdarzenia, których druga nie ma: zakres mesh, niewygasłe, posortowane według sekcji 6, do limitu `max_bytes` drugiej strony (0 = bez limitu).
+5. Wysyła je w ramkach `Batch`, a na końcu `Done`.
+6. Odbiorca weryfikuje i zapisuje każde zdarzenie osobno. Zerwanie połączenia w dowolnej chwili niczego nie psuje: to, co doszło, jest ważne, a reszta pójdzie następnym razem.
+7. Po dwóch `Done` sesja się kończy. Jeśli w trakcie pojawiły się nowe zdarzenia, zaczyna się kolejna runda od `Hello`.
 
 ### Telefon ↔ serwer (brama)
 
 ```proto
-message SyncRequest  { Hello hello = 1; Batch batch = 2; repeated HopReport hops = 3; }
-message SyncResponse { Have have = 1; Batch batch = 2; bool more = 3; uint32 rejected = 4; fixed64 server_ms = 5; }
+message SyncRequest  { Hello hello = 1; Have have = 2; Batch batch = 3; repeated HopReport hops = 4; }
+message SyncResponse { bytes have_hash = 1; Have have = 2; Batch batch = 3; bool more = 4; bool need_have = 5;
+                       uint32 rejected = 6; fixed64 server_ms = 7; }
 ```
 
-`POST /v1/sync`, `Content-Type: application/x-protobuf`. Klient wysyła swoje `Have` i zdarzenia, których serwerowi brakuje według ostatnio znanego `Have` serwera (za pierwszym razem nic). Serwer odpowiada swoim `Have` po przyjęciu i paczką dla klienta. Jeśli z odpowiedzi wynika, że serwerowi nadal czegoś brakuje, klient od razu wysyła drugie żądanie. Zbieżność w najwyżej dwóch rundach.
+`POST /v1/sync`, `Content-Type: application/x-protobuf`. Te same reguły co w meshu, zwinięte do jednego żądania:
+
+- klient dołącza `have` tylko wtedy, gdy jego stan zmienił się od ostatniej udanej synchronizacji albo serwer o to poprosił (`need_have`, np. po restarcie serwera);
+- serwer dołącza swoje `have` tylko wtedy, gdy `known_peer_hash` klienta jest nieaktualny;
+- klient wysyła w `batch` zdarzenia, których serwerowi brakuje według zapamiętanego `Have` serwera;
+- jeśli z odpowiedzi wynika, że serwerowi nadal czegoś brakuje, klient od razu wysyła drugie żądanie. Zbieżność w najwyżej dwóch rundach.
+
+Synchronizacja bez zmian to ok. 40 B w każdą stronę plus nagłówki HTTP. Nagłówki są wtedy większe od treści, dlatego w trybie normalnym telefon pyta serwer co 30 s na jednym utrzymywanym połączeniu, a nie częściej.
 
 ### Telemetria przeskoków (tylko tryb demo)
 
@@ -213,7 +233,8 @@ message SyncResponse { Have have = 1; Batch batch = 2; bool more = 3; uint32 rej
 enum Transport { TRANSPORT_UNSPECIFIED = 0; HTTP = 1; NEARBY = 2; LAN = 3; SIM = 4; }
 message HopReport { bytes from_device = 1; bytes to_device = 2; string from_label = 3; string to_label = 4;
                     Transport transport = 5; uint32 bytes = 6; uint32 events = 7; uint32 rejected = 8;
-                    fixed64 at_ms = 9; repeated EventKey sample = 10; }
+                    fixed64 at_ms = 9; repeated EventKey sample = 10;
+                    uint32 raw_bytes = 11; }   // rozmiar przed kompresją; `bytes` to rozmiar na łączu
 message EventKey  { bytes author = 1; uint64 seq = 2; }
 ```
 
@@ -280,3 +301,27 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value BLOB);
 ```
 
 `via` i `received_ms` są lokalne (nie podróżują). Z nich pochodzi oznaczenie źródła w interfejsie: „sprzed 12 min · mesh”.
+
+## 9. Kompresja i oszczędzanie transferu
+
+Najtańszy bajt to ten, którego nie wysłano. Warstwy od największego zysku:
+
+| # | Warstwa | Mechanizm | Zysk | Priorytet |
+|---|---|---|---|---|
+| 1 | Nie wysyłać | Tylko brakujące zdarzenia; wygasłe wcale; trasy liczy odbiorca z własnego grafu; priorytet i identyfikator wynikają z treści; wyjaśnienia jako kody `Why` zamiast zdań | największy | musi |
+| 2 | Kontakt bez zmian | Skrót stanu 8 B zamiast pełnego `Have` | ok. 80 B zamiast ok. 700 B na kontakt | musi |
+| 3 | Zwarty zapis | Protobuf, małe identyfikatory nadawane przez sztab, współrzędne stałoprzecinkowe, wartości domyślne nieprzesyłane | ok. 4× mniej niż JSON | musi |
+| 4 | Kompresja paczki | DEFLATE na poziomie 9, bez nagłówka zlib, na całej paczce naraz (powtarzające się identyfikatory autorów, znaczniki pól i górne bajty czasu kompresują się dobrze) | rośnie z rozmiarem paczki | musi |
+| 5 | Wspólny słownik | `proto/dict-v1.bin` (do 8 KB): typowe sekwencje pól, nazwy produktów i punktów, częste frazy. Wersja uzgadniana przez `Hello.dict`; obie strony muszą ją znać | pomaga małym paczkom, na których zwykła kompresja nie ma się czego nauczyć | musi |
+| 6 | Dane map | Graf i kafle skompresowane; pobierane wyłącznie przy dobrym łączu, nigdy przez mesh | — | jest |
+| 7 | Panel | Kompresja odpowiedzi HTTP i WebSocket | mały (sieć lokalna) | powinno |
+
+**Wybór wariantu.** Dla każdej paczki nadawca liczy trzy wersje (`RAW`, `DEFLATE`, `DEFLATE_DICT`) i wysyła najmniejszą. Dane są małe, więc koszt procesora jest pomijalny wobec kosztu radia.
+
+**Zgodność Rust ↔ Dart.** Obie strony muszą umieć rozpakować paczkę drugiej (skompresowane bajty nie muszą być identyczne). Kompresja ze słownikiem wymaga w Rust biblioteki `flate2` z zapleczem zlib, a w Dart `ZLibCodec(raw: true, dictionary: …)`. Sprawdzamy to wektorem w pierwszych 15 minutach paczek R2 i M2. Jeśli słownik nie zadziała zgodnie w obu językach, paczka zgłasza to orkiestratorowi, a ten pyta człowieka — nie ma cichego przejścia na wariant bez słownika.
+
+**Czego kompresja nie ruszy.** Podpis Ed25519 to 64 losowe bajty na zdarzenie, czyli ponad połowa krótkiego zgłoszenia. Pojedyncze zgłoszenie potrzeby (ok. 105 B) idzie bez kompresji, bo jest już blisko minimum; tu oszczędność daje zapis i warstwy 1–2. Kompresja pracuje tam, gdzie transfer jest największy: przy pierwszej synchronizacji i po dłuższej przerwie w łączności.
+
+**Kolejny krok (poza MVP, do decyzji człowieka):** podpis głowy łańcucha. Gdyby każde zdarzenie autora obejmowało skrótem poprzednie, jeden podpis uwierzytelniałby cały ciąg i w paczce N zdarzeń jednego autora szedłby 1 podpis zamiast N. Koszt: osobne łańcuchy dla klas priorytetu, obsługa wygasłych ogniw i druga implementacja w Dart. To zmiana kontraktu o wysokim ryzyku w 4 godziny.
+
+**Pomiar zamiast deklaracji.** Każdy raport przeskoku niesie `bytes` (na łączu) i `raw_bytes` (przed kompresją), a serwer liczy odpowiednik w JSON. Widok topologii pokazuje te trzy liczby na żywo. Test porównawczy (rozdz. 10) mierzy trzy paczki wzorcowe: startową scenariusza, nadrabianie po godzinie offline i pojedyncze zgłoszenie. Wyniki trafiają do README, a progi w teście ustawiamy po pierwszym pomiarze, żeby pilnowały regresji. Szacunek przed pomiarem: paczka startowa o 35–50% mniejsza niż surowy protobuf.

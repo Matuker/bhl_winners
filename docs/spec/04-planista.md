@@ -87,7 +87,7 @@ Po rozwiązaniu, dla każdego przydziału planista liczy koszt wstawienia tego z
 | Wybór magazynu | dopisek „towar z W2 (dostępne 14 j.ł.)”, gdy najbliższy magazyn nie miał towaru |
 | Nieprzydzielone | „Brak towaru w magazynach” / „Brak wolnej pojemności przed terminem” / „Wszyscy przewoźnicy odmówili” |
 
-Zdanie ma najwyżej 120 znaków i trafia do `Proposal.why`, więc kierowca też je widzi.
+Planista zwraca wyjaśnienie w dwóch postaciach: **kody** (`WhySpec`: rodzaj powodu, pojazd porównawczy, różnica minut, wolna pojemność, przewoźnik, który odmówił, magazyn) i gotowe zdanie do 120 znaków dla panelu. Do kierowcy idą wyłącznie kody (`Proposal.why`, kilka bajtów); telefon składa z nich to samo zdanie z lokalnych szablonów i nazw znanych z nadań kluczy.
 
 ## 7. Cykl ofert
 
@@ -113,7 +113,9 @@ stateDiagram-v2
 - **Brak kontaktu z kierowcą:** zlecenie zostaje w `awaiting_driver` z licznikiem „oczekuje na potwierdzenie N min”. Po progu sztab może je **zdublować**: planista szuka drugiego pojazdu (pierwszy wykluczony), powstaje druga propozycja. Rozstrzygnięcie dwóch akceptacji: rozdz. 03, sekcja 7.
 - **Liczniki przeżywają restart:** czas wygaśnięcia wynika z `hlc` zdarzenia `OfferIssued` i `timeout_s`.
 
-## 8. Rezerwacje magazynowe
+## 8. Ewidencja i rezerwacje magazynowe
+
+Serwer jest systemem ewidencji magazynów: wie, gdzie jest towar, ile go jest wolne i na ile wystarczy. Opis całości, w tym ręczne zlecanie przewozu firmom: rozdz. 05, sekcja 8. Planista dostaje z ewidencji listę źródeł z wartością „dostępne”.
 
 ```
 dostępne(magazyn, produkt) = stan − Σ qty zleceń w stanach {offered, awaiting_driver, confirmed} z tym magazynem
@@ -125,7 +127,8 @@ dostępne(magazyn, produkt) = stan − Σ qty zleceń w stanach {offered, awaiti
 | Odmowa, wygaśnięcie, odrzucenie przez kierowcę, anulowanie | rezerwacja zwolniona |
 | Ponowny przydział z innego magazynu (`OrderSet` wersja + 1) | zwolnienie w starym, rezerwacja w nowym |
 | `OrderProgress{PICKED_UP}` | stan maleje o `qty`, rezerwacja znika |
-| `StockSet` | nowy stan bezwzględny z wiekiem informacji |
+| `OrderProgress{DELIVERED}` dla przesunięcia (cel jest magazynem) | stan magazynu docelowego rośnie o `qty`; zlecenie zamknięte bez potwierdzenia placówki |
+| `StockSet` | nowy stan bezwzględny z wiekiem informacji (inwentaryzacja, korekta, przyjęcie z zewnątrz) |
 
 Rezerwacje nie są osobnymi zdarzeniami: wynikają z projekcji, więc nie mogą się rozjechać ze stanem zleceń.
 
@@ -171,7 +174,10 @@ pub struct Plan     { pub routes: Vec<RouteOut>, pub items: Vec<ItemOut>, pub un
                       pub cost: f64, pub iterations: u32, pub elapsed_ms: u32 }
 pub struct ItemOut  { pub order_key: String, pub vehicle_id: u32, pub carrier_id: u32, pub source_site: u32,
                       pub eta_pickup_s: i64, pub eta_delivery_s: i64, pub late_min: f64,
-                      pub why: String, pub change: Change, pub frozen: bool }
+                      pub why: String, pub why_spec: WhySpec, pub change: Change, pub frozen: bool }
+pub struct WhySpec  { pub code: WhyKind, pub alt_vehicle_id: u32, pub delta_min: u32, pub free_units: u32,
+                      pub refused_carrier_id: u32, pub source_site: u32, pub far_source: bool, pub critical: bool }
+pub enum  WhyKind   { Fastest, OnlyCapacity, AfterRefusal, Unchanged, OnlyAvailable }
 pub enum  Change    { New, Kept, Moved }
 pub fn solve(p: &Problem) -> Plan;
 ```

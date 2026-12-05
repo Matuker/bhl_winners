@@ -4,7 +4,7 @@ BEST Hacking League 2026, kategoria Software, temat „Cyfrowa Tarcza: Systemy O
 
 ## Co budujemy
 
-System, który utrzymuje przepływ informacji między placówkami pomocy, sztabem, firmami transportowymi, kierowcami i mieszkańcami, gdy nie ma internetu ani sieci komórkowej. Placówka zgłasza, czego jej brakuje i na ile jej wystarczy. Sztab dostaje gotową podpowiedź, kto ma to zawieźć i dlaczego. Kierowca jedzie trasą, która omija zgłoszone blokady. Mieszkaniec widzi, gdzie jest pomoc.
+System, który utrzymuje przepływ informacji między placówkami pomocy, sztabem, firmami transportowymi, kierowcami i mieszkańcami, gdy nie ma internetu ani sieci komórkowej. Placówka zgłasza, czego jej brakuje i na ile jej wystarczy. Sztab wie, w którym magazynie jest towar, i dostaje gotową podpowiedź, która firma ma go zawieźć i dlaczego. Kierowca jedzie trasą, która omija zgłoszone blokady. Mieszkaniec widzi, gdzie jest pomoc.
 
 Komunikaty podróżują jak pałeczka w sztafecie: z telefonu na telefon, także w pojazdach floty, aż trafią na urządzenie, które widzi serwer sztabu.
 
@@ -12,12 +12,13 @@ Komunikaty podróżują jak pałeczka w sztafecie: z telefonu na telefon, także
 
 ```mermaid
 flowchart LR
-  subgraph Teren["Teren — bez internetu"]
-    P["Placówka"] <-- mesh --> M["Mieszkaniec<br/>(tylko czyta i przenosi)"]
-    M <-- mesh --> K["Kierowca"]
+  subgraph Teren["Teren — telefony w trybie samolotowym"]
+    P["Placówka"] <-- "Bluetooth" --> M["Mieszkaniec<br/>(tylko czyta i przenosi)"]
+    M <-- "Bluetooth" --> K["Kierowca"]
   end
   subgraph Sztab["Sztab — laptop w sieci lokalnej"]
-    S["Serwer<br/>(Rust, jeden plik)"] --- PL["Planista ALNS"]
+    S["Serwer<br/>(Rust, jeden plik, kontener)"] --- PL["Planista ALNS"]
+    S --- EW["Ewidencja magazynów"]
     S --- W["Panel web:<br/>sztab · spedytor · topologia"]
   end
   K <-- "brama: każdy telefon,<br/>który widzi serwer" --> S
@@ -25,24 +26,26 @@ flowchart LR
 
 | Część | Technologia | Rola |
 |---|---|---|
-| Aplikacja mobilna | Flutter (Android), jedna aplikacja z wyborem roli | Kierowca, placówka, mieszkaniec. Działa w pełni na danych lokalnych. |
-| Serwer | Rust (axum), SQLite | Źródło prawdy dla zleceń, planista, cykl ofert. Bez chmury: laptop albo Raspberry Pi. |
+| Aplikacja mobilna | Flutter (Android), jedna aplikacja | Kierowca, placówka, mieszkaniec. Działa w pełni na danych lokalnych. Widok zależy od roli nadanej przez sztab. |
+| Serwer | Rust (axum), SQLite, kontener | Źródło prawdy dla zleceń, ewidencja magazynów, planista, cykl ofert. Bez chmury: laptop albo Raspberry Pi. |
 | Panel web | React + TypeScript | Sztab, spedytor i widok topologii na projektor. |
-| Symulator | Rust | Udaje telefony tym samym kodem; testy end-to-end i zapasowe demo. |
+| Symulator | Rust, kontener | Udaje telefony tym samym kodem; testy end-to-end i pokaz bez sprzętu. |
 
 **Uruchamianie w kontenerach.** `docker compose --profile demo up` stawia serwer, panel i symulowane telefony, więc całą ścieżkę widać w przeglądarce bez żadnego sprzętu. W kontenerach biegną też testy na bramkach, generowanie kodu ze schematu i budowanie danych map. Poza kontenerem zostaje tylko to, co wymaga telefonu, oraz codzienna pętla pracy agentów (Docker ma tu ok. 8 GB RAM, za mało na 12 równoległych kompilacji).
 
-## Pięć pomysłów, na których stoi projekt
+## Sześć pomysłów, na których stoi projekt
 
 **1. Wszystko jest podpisanym zdarzeniem.** Każda zmiana (zgłoszenie potrzeby, status punktu, potwierdzenie kierowcy) to mały komunikat podpisany kluczem autora i dopisany do jego dziennika. Urządzenia wymieniają zdarzenia, których druga strona nie ma. Historia, synchronizacja i odtwarzanie po restarcie to jeden mechanizm. Fałszywka bez ważnego podpisu nie jest wyświetlana ani przekazywana dalej.
 
-**2. Najpierw skrót, potem tylko braki, najważniejsze najpierw.** Przy kontakcie urządzenia wymieniają skrót stanu (kilkaset bajtów: „od autora X mam zdarzenia 1–42”), a potem wyłącznie brakujące zdarzenia w kolejności priorytetów: zagrożenie życia i klucze, zlecenia, utrudnienia, dostępność punktów, czat. Zgłoszenie potrzeby waży ok. 105 bajtów. Zerwanie połączenia w dowolnej chwili niczego nie psuje.
+**2. Każdy bajt się liczy.** Przy kontakcie urządzenia wymieniają najpierw 8-bajtowy skrót stanu; jeśli jest równy, kończą po ok. 80 bajtach. W przeciwnym razie idą wyłącznie brakujące zdarzenia, najważniejsze najpierw, w paczkach kompresowanych ze wspólnym słownikiem. Zgłoszenie potrzeby waży ok. 105 bajtów. Trasy i zdania wyjaśnień nie są przesyłane wcale: telefon liczy je sam. Na ekranie widać trzy liczby: na łączu, przed kompresją i ile zająłby JSON.
 
 **3. Kolejka kierowcy zmienia się tylko po jego potwierdzeniu.** Sztab i planista wysyłają propozycje. Dopóki kierowca nie dotknie „Przyjmij”, jego kolejka jest taka, jaką zna, a panel pokazuje „oczekuje na potwierdzenie”. Dotyczy to też anulowania i objazdów.
 
-**4. Planista, który nie burzy planu.** Pilność wynika z „na ile wystarczy” i rośnie z czasem. Algorytm ALNS przydziela zlecenia pojazdom. Gdy firma odmawia albo milczy, przelicza tylko to, co odpadło: zaakceptowane przydziały są zamrożone, a każda zmiana reszty kosztuje. Przy każdym przydziale jest jedno zdanie wyjaśnienia, np. „K3: 12 min szybciej niż K5, zlecenie krytyczne”.
+**4. Planista, który nie burzy planu, i ewidencja, która wie, gdzie jest towar.** Serwer zna stany magazynów: ile jest, ile zarezerwowane, na ile wystarczy. Pilność potrzeb wynika z „na ile wystarczy” i rośnie z czasem. Algorytm ALNS wybiera magazyn i pojazd, a oferta idzie do firmy. Gdy firma odmawia albo milczy, przeliczane jest tylko to, co odpadło. Przy każdym przydziale jest jedno zdanie wyjaśnienia, np. „K3: 12 min szybciej niż K5, zlecenie krytyczne”.
 
 **5. Graf drogowy w telefonie.** Kierowca zgłasza utrudnienie jednym dotknięciem. Wiarygodność rośnie z potwierdzeniami od różnych, zweryfikowanych autorów i wygasa z czasem. Telefon sam liczy objazd z lokalnego grafu ulic (ok. 1 MB), więc działa to bez serwera.
+
+**6. Roli się nie wybiera.** Rolę nadaje sztab podpisanym nadaniem dla klucza urządzenia. Bez nadania telefon jest mieszkańcem: czyta mapę i przenosi cudze komunikaty, ale nie może niczego napisać. W demo telefony są przygotowane wcześniej; w aplikacji nie ma przełącznika ról.
 
 ## Ścieżka od zgłoszenia do dostawy
 
@@ -54,8 +57,8 @@ sequenceDiagram
   participant F as Spedytor
   participant K as Kierowca
   P->>T: „Woda, wystarczy na 2 h” (podpisane, 105 B)
-  T->>S: mesh, potem brama
-  S->>S: planista: kto, skąd, dlaczego
+  T->>S: Bluetooth, potem brama
+  S->>S: gdzie jest towar? planista: kto, skąd, dlaczego
   S->>F: oferta z licznikiem czasu
   F-->>S: odmowa → przeliczenie tylko tego zlecenia
   F->>S: akceptacja (inna firma)
@@ -69,18 +72,20 @@ sequenceDiagram
 
 | Rola | Aplikacja | Najważniejsza akcja | Dotknięcia |
 |---|---|---|---|
-| Sztab | panel web | zatwierdzenie podpowiedzi planu | 1 |
+| Sztab | panel web | zatwierdzenie podpowiedzi planu; „Zleć przewóz” | 1–3 |
 | Spedytor | panel web | akceptacja albo odrzucenie oferty | 1 |
 | Kierowca | mobilna | przyjęcie propozycji; zgłoszenie utrudnienia; odebrano/dostarczono | 1 |
 | Placówka | mobilna | zmiana statusu (1); zgłoszenie potrzeby (3) | 1–3 |
 | Mieszkaniec | mobilna | tylko czyta; telefon przenosi dane | 0 |
 
-Każda informacja na ekranie ma wiek i źródło („12 min · mesh”). Interfejs jest ciemny, o wysokim kontraście, z jedną główną akcją na ekran.
+## Wygląd
+
+Minimalistyczny, profesjonalny interfejs operacyjny: ciemny, jedna czcionka, jeden kolor akcentu, płaskie powierzchnie. Efekt bierze się z kilku zaplanowanych momentów, w których ruch coś znaczy: komunikaty lecące między urządzeniami z licznikiem bajtów, plan, w którym po odmowie przesuwa się jedna pozycja, objazd rysujący się wzdłuż ulic, odliczania. Bez gradientów, efektu szkła, emoji i ozdobników. Każda informacja ma wiek i źródło („12 min · mesh”).
 
 ## Co zobaczy jury
 
-1. Telefony w trybie samolotowym. Placówka zgłasza potrzebę; na projektorze komunikat skacze między urządzeniami z licznikiem bajtów.
-2. Sztab zatwierdza podpowiedź jednym kliknięciem.
+1. Telefony przechodzą w **tryb samolotowy** na oczach jury. Placówka zgłasza potrzebę; na projektorze komunikat skacze między urządzeniami z licznikiem bajtów.
+2. Sztab widzi, w którym magazynie jest towar, i zatwierdza podpowiedź jednym kliknięciem.
 3. Firma odrzuca ofertę; po kilku sekundach jest nowy przydział z wyjaśnieniem, a reszta planu stoi w miejscu.
 4. Kierowca przyjmuje zadanie; dopiero wtedy zmienia się jego kolejka.
 5. Zgłoszenie blokady mostu; telefon proponuje objazd.
@@ -93,10 +98,10 @@ Kod piszą równolegle subagenci, orkiestrator pilnuje kontraktów i scala.
 
 | Fala | Czas | Co powstaje | Ilu agentów naraz |
 |---|---|---|---|
-| 0 | 0:00 – 0:45 | Kontrakty (schemat, sygnatury, dane wzorcowe), trzy szkielety, kontenery, graf i kafle Warszawy | 1, potem 5 |
+| 0 | 0:00 – 0:45 | Kontrakty (schemat, sygnatury, dane wzorcowe), trzy szkielety, kontenery, graf i kafle Warszawy, próbny APK dla Bluetooth | 1, potem 6 |
 | 1 | 0:45 – 2:00 | 18 niezależnych modułów: rdzeń w Rust i Dart, planista, routing, transporty, ekrany i widoki na danych wzorcowych | do 12 |
-| 2 | 1:50 – 3:00 | Składanie: orkiestracja serwera, symulator, silnik synchronizacji w aplikacji, panel na prawdziwym serwerze, testy end-to-end | 7 |
-| 3 | 3:00 – 4:00 | Integracja na telefonach, poprawki, zamrożenie o 3:15, dwie próby demo | według potrzeb |
+| 2 | 1:50 – 3:00 | Składanie: orkiestracja serwera z ewidencją magazynów, symulator, silnik synchronizacji w aplikacji, panel na prawdziwym serwerze, testy end-to-end | 7 |
+| 3 | 3:00 – 4:00 | Integracja na telefonach, poprawki, zamrożenie o 3:15, dwie próby pokazu | według potrzeb |
 
 Dlaczego to się nie rozsypie przy scalaniu:
 
@@ -106,26 +111,40 @@ Dlaczego to się nie rozsypie przy scalaniu:
 - **Każda paczka ma swój potok:** implementacja → recenzja przez innego agenta → testy napisane po oddaniu przez jeszcze innego → poprawki → scalenie.
 - **Symulator zastępuje telefony**, więc cała ścieżka jest testowana automatycznie, zanim ktokolwiek weźmie telefon do ręki.
 
-## Plany B
+Kiedy będziesz potrzebny:
 
-| Ryzyko | Plan B | Decyzja |
+| Kiedy | Po co | Ile |
 |---|---|---|
-| Nearby Connections zawodzi | Bezpośrednia synchronizacja telefonów w sieci lokalnej bez internetu (ten sam protokół) | T+2:30 |
-| Kafle map nie działają w aplikacji | Mapa schematyczna rysowana z grafu ulic | w trakcie fali 1 |
-| Awaria na scenie | Nagranie demo i przebieg na symulatorze | przed 11:00 |
+| T+0:45 | akceptacja wzornika komponentów (telefon i panel) | 2 min |
+| T+0:50 | próba Bluetooth w trybie samolotowym na dwóch telefonach | 15 min |
+| T+2:30 | łańcuch trzech telefonów na pełnej aplikacji | 15 min |
+| T+3:45 | dwie próby pokazu | 15 min |
+
+## Punkty decyzyjne zamiast planów B
+
+Żadne odejście od planu A nie dzieje się automatycznie. Gdy coś nie działa, orkiestrator wstrzymuje tę jedną ścieżkę, pokazuje stan i warianty z kosztem, a wybierasz Ty; reszta pracy idzie dalej.
+
+| Temat | Plan A | O co mogę zapytać |
+|---|---|---|
+| Mesh w pokazie | Nearby po Bluetooth w trybie samolotowym | więcej czasu na naprawę albo sieć lokalna bez internetu (telefony nadal w trybie samolotowym, z Wi-Fi) |
+| Kompresja | DEFLATE ze wspólnym słownikiem | kompresja bez słownika |
+| Mapa w aplikacji | kafle wektorowe | mapa schematyczna z grafu jako domyślna |
+| Serwer na scenie | kontener | natywny plik |
+| Awaria na scenie | pokaz na żywo | fragment z nagrania albo symulatora |
 
 ## Czego świadomie nie robimy
 
 - SMS i LoRa: atrapy i slajd.
 - Szyfrowanie zleceń dla adresatów: zaprojektowane, nie zaimplementowane. Stany magazynów i oferty w ogóle nie opuszczają serwera.
-- Moduł mObywatela: propozycja wdrożeniowa.
-- Klucze w demo pochodzą z frazy scenariusza; rejestracja kodem QR jest poza zakresem.
+- Moduł mObywatela i osobne dystrybucje aplikacji (publiczna, floty): propozycja wdrożeniowa.
+- Jeden podpis na ciąg zdarzeń autora (mocniejsza oszczędność transferu): opisany jako kolejny krok.
 
 ## Twoje decyzje przed startem
 
-1. Czy założenia ze [spec/README.md](spec/README.md) są trafne (zwłaszcza: co najmniej 3 telefony z Androidem, centrum Warszawy jako miasto demo)?
-2. Rust na backendzie — tak?
-3. Automatyczna ponowna oferta po odmowie, bez kliknięcia sztabu — tak?
-4. Recenzja paczek krytycznych mocniejszym modelem niż Sonnet — tak?
+1. Rust na backendzie.
+2. Automatyczna ponowna oferta po odmowie przewoźnika, bez kliknięcia sztabu.
+3. Recenzja paczek krytycznych mocniejszym modelem niż Sonnet.
+4. Centrum Warszawy jako miasto demo.
+5. Trzy interpretacje Twoich uwag opisane na końcu [spec/README.md](spec/README.md): rozdzielenie ról, kto prowadzi stan magazynów, zakres kompresji.
 
 Po akceptacji specyfikacji powstaje plan wykonawczy i startuje fala 0.
