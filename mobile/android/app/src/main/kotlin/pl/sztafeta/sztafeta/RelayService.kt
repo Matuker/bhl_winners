@@ -37,7 +37,14 @@ class RelayService : Service() {
             running = false
             stopSelf()
         }
-        return START_STICKY
+        // Bez aktywności nie ma silnika Fluttera, więc po ubiciu procesu usługa nie ma czego podtrzymywać.
+        return START_NOT_STICKY
+    }
+
+    /** Użytkownik zamknął aplikację z listy ostatnich: nie trzymamy blokady ani powiadomienia. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
     }
 
     private fun acquireWakeLock() {
