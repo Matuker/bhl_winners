@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+
+  --color-bg: #0b0d10;
+  --color-surface: #161a1f;
+  --color-surface-2: #1d2229;
+  --color-line: #262c34;
+  --color-text: #f5f7fa;
+  --color-muted: #a8b0ba;
+  --color-accent: #4da3ff;
+  --color-critical: #ff5a4f;
+  --color-warn: #ffb020;
+  --color-ok: #3ddc84;
+  --color-primary: #f2f4f7;
+  --color-primary-text: #0b0d10;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+
+/* Ruch tylko gdy niesie informację (150-250 ms lub jednorazowe podświetlenie zmiany) */
+@keyframes flash-change {
+  from { background-color: rgb(77 163 255 / 0.25); }
+  to { background-color: transparent; }
+}
+.flash-change { animation: flash-change 2s ease-out; }
+
+.maplibregl-ctrl-attrib { background: var(--color-surface) !important; color: var(--color-muted) !important; }
+.maplibregl-ctrl-attrib a { color: var(--color-muted) !important; }

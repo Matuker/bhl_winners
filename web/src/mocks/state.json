@@ -1,0 +1,2076 @@
+{
+ "rev": 1287,
+ "now_ms": 1781000000000,
+ "scenario": {
+  "name": "Warszawa — centrum",
+  "bbox": [
+   52.185,
+   20.94,
+   52.275,
+   21.09
+  ]
+ },
+ "products": [
+  {
+   "product": "water",
+   "label": "Woda",
+   "unit_label": "paleta 500 l"
+  },
+  {
+   "product": "food",
+   "label": "Żywność",
+   "unit_label": "skrzynia 100 porcji"
+  },
+  {
+   "product": "meds",
+   "label": "Leki",
+   "unit_label": "zestaw"
+  },
+  {
+   "product": "fuel",
+   "label": "Paliwo",
+   "unit_label": "beczka 200 l"
+  },
+  {
+   "product": "blankets",
+   "label": "Koce",
+   "unit_label": "paczka 50 szt."
+  },
+  {
+   "product": "generator",
+   "label": "Agregaty",
+   "unit_label": "szt."
+  }
+ ],
+ "sites": [
+  {
+   "id": 1,
+   "kind": "hospital",
+   "name": "Szpital Praski",
+   "lat": 52.2519,
+   "lon": 21.0326,
+   "contact": "dyżurny 22 555 01 01",
+   "status": {
+    "avail": "limited",
+    "lacking": [
+     "water",
+     "meds"
+    ],
+    "note": "Brak wody, ograniczone przyjęcia",
+    "info": {
+     "at_ms": 1780999820000,
+     "author": "fac-1",
+     "author_label": "Szpital Praski",
+     "via": "nearby",
+     "via_label": "mesh"
+    }
+   }
+  },
+  {
+   "id": 2,
+   "kind": "hospital",
+   "name": "Szpital Dzieciątka Jezus",
+   "lat": 52.2262,
+   "lon": 21.003,
+   "contact": "dyżurny 22 555 01 02",
+   "status": {
+    "avail": "open",
+    "lacking": [
+     "meds"
+    ],
+    "info": {
+     "at_ms": 1780999280000,
+     "author": "fac-2",
+     "author_label": "Szpital Dzieciątka Jezus",
+     "via": "nearby",
+     "via_label": "mesh"
+    }
+   }
+  },
+  {
+   "id": 3,
+   "kind": "hospital",
+   "name": "Szpital Czerniakowski",
+   "lat": 52.2079,
+   "lon": 21.0453,
+   "contact": "dyżurny 22 555 01 03",
+   "status": {
+    "avail": "open",
+    "lacking": [],
+    "info": {
+     "at_ms": 1780997120000,
+     "author": "fac-3",
+     "author_label": "Szpital Czerniakowski",
+     "via": "nearby",
+     "via_label": "mesh"
+    }
+   }
+  },
+  {
+   "id": 4,
+   "kind": "aid_point",
+   "name": "Punkt pomocy Plac Defilad",
+   "lat": 52.2318,
+   "lon": 21.0067,
+   "contact": "koordynator 22 555 02 01",
+   "status": {
+    "avail": "limited",
+    "lacking": [
+     "blankets"
+    ],
+    "info": {
+     "at_ms": 1780999880000,
+     "author": "hq",
+     "author_label": "Sztab",
+     "via": "server"
+    }
+   }
+  },
+  {
+   "id": 5,
+   "kind": "aid_point",
+   "name": "Punkt pomocy Politechnika",
+   "lat": 52.2204,
+   "lon": 21.0102,
+   "contact": "koordynator 22 555 02 02",
+   "status": {
+    "avail": "open",
+    "lacking": [
+     "fuel"
+    ],
+    "info": {
+     "at_ms": 1780998500000,
+     "author": "fac-5",
+     "author_label": "Punkt pomocy Politechnika",
+     "via": "nearby",
+     "via_label": "mesh"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "kind": "shelter",
+   "name": "Schronienie Torwar",
+   "lat": 52.2226,
+   "lon": 21.0447,
+   "contact": "kierownik 22 555 03 01",
+   "status": {
+    "avail": "full",
+    "lacking": [
+     "food"
+    ],
+    "note": "Komplet miejsc",
+    "info": {
+     "at_ms": 1780999580000,
+     "author": "fac-6",
+     "author_label": "Schronienie Torwar",
+     "via": "nearby",
+     "via_label": "mesh"
+    }
+   }
+  },
+  {
+   "id": 7,
+   "kind": "water_point",
+   "name": "Punkt wody Plac Wileński",
+   "lat": 52.2553,
+   "lon": 21.0345,
+   "contact": "",
+   "status": {
+    "avail": "open",
+    "lacking": [],
+    "info": {
+     "at_ms": 1780988600000,
+     "author": "hq",
+     "author_label": "Sztab",
+     "via": "server"
+    }
+   }
+  },
+  {
+   "id": 8,
+   "kind": "water_point",
+   "name": "Punkt wody Pole Mokotowskie",
+   "lat": 52.213,
+   "lon": 21.001,
+   "contact": ""
+  },
+  {
+   "id": 10,
+   "kind": "warehouse",
+   "name": "W1 Odolany",
+   "lat": 52.2215,
+   "lon": 20.956,
+   "contact": "magazyn 22 555 10 01"
+  },
+  {
+   "id": 11,
+   "kind": "warehouse",
+   "name": "W2 Port Praski",
+   "lat": 52.2505,
+   "lon": 21.025,
+   "contact": "magazyn 22 555 10 02"
+  },
+  {
+   "id": 12,
+   "kind": "warehouse",
+   "name": "W3 Siekierki",
+   "lat": 52.195,
+   "lon": 21.076,
+   "contact": "magazyn 22 555 10 03"
+  }
+ ],
+ "needs": [
+  {
+   "id": "N-101",
+   "site_id": 1,
+   "product": "water",
+   "qty": 3,
+   "lasts_min": 100,
+   "life_threat": true,
+   "depletes_at_ms": 1781006000000,
+   "urgency": "critical",
+   "state": "open",
+   "note": "Dializy, zapas na 1 h 40 min",
+   "info": {
+    "at_ms": 1780999880000,
+    "author": "fac-1",
+    "author_label": "Szpital Praski",
+    "via": "nearby",
+    "via_label": "mesh"
+   },
+   "bytes": 105
+  },
+  {
+   "id": "N-102",
+   "site_id": 2,
+   "product": "meds",
+   "qty": 2,
+   "lasts_min": 190,
+   "life_threat": true,
+   "depletes_at_ms": 1781011400000,
+   "urgency": "critical",
+   "state": "ordered",
+   "order_id": 1,
+   "info": {
+    "at_ms": 1780999160000,
+    "author": "fac-2",
+    "author_label": "Szpital Dzieciątka Jezus",
+    "via": "nearby",
+    "via_label": "mesh"
+   },
+   "bytes": 105
+  },
+  {
+   "id": "N-103",
+   "site_id": 6,
+   "product": "food",
+   "qty": 4,
+   "lasts_min": 420,
+   "life_threat": false,
+   "depletes_at_ms": 1781025200000,
+   "urgency": "high",
+   "state": "ordered",
+   "order_id": 3,
+   "info": {
+    "at_ms": 1780998140000,
+    "author": "fac-6",
+    "author_label": "Schronienie Torwar",
+    "via": "nearby",
+    "via_label": "mesh"
+   },
+   "bytes": 105
+  },
+  {
+   "id": "N-104",
+   "site_id": 4,
+   "product": "blankets",
+   "qty": 6,
+   "lasts_min": 600,
+   "life_threat": false,
+   "depletes_at_ms": 1781036000000,
+   "urgency": "normal",
+   "state": "ordered",
+   "order_id": 2,
+   "info": {
+    "at_ms": 1780999460000,
+    "author": "fac-4",
+    "author_label": "Punkt pomocy Plac Defilad",
+    "via": "nearby",
+    "via_label": "mesh"
+   },
+   "bytes": 105
+  },
+  {
+   "id": "N-105",
+   "site_id": 5,
+   "product": "fuel",
+   "qty": 2,
+   "lasts_min": 300,
+   "life_threat": false,
+   "depletes_at_ms": 1781018000000,
+   "urgency": "high",
+   "state": "ordered",
+   "order_id": 4,
+   "info": {
+    "at_ms": 1780996700000,
+    "author": "fac-5",
+    "author_label": "Punkt pomocy Politechnika",
+    "via": "nearby",
+    "via_label": "mesh"
+   },
+   "bytes": 105
+  },
+  {
+   "id": "N-106",
+   "site_id": 7,
+   "product": "water",
+   "qty": 2,
+   "lasts_min": 1500,
+   "life_threat": false,
+   "depletes_at_ms": 1781090000000,
+   "urgency": "low",
+   "state": "open",
+   "info": {
+    "at_ms": 1780991600000,
+    "author": "hq",
+    "author_label": "Sztab",
+    "via": "server"
+   },
+   "bytes": 98
+  },
+  {
+   "id": "N-107",
+   "site_id": 3,
+   "product": "generator",
+   "qty": 1,
+   "lasts_min": 0,
+   "life_threat": false,
+   "depletes_at_ms": 1781000000000,
+   "urgency": "normal",
+   "state": "delivered",
+   "order_id": 5,
+   "info": {
+    "at_ms": 1780994300000,
+    "author": "fac-3",
+    "author_label": "Szpital Czerniakowski",
+    "via": "nearby",
+    "via_label": "mesh"
+   },
+   "bytes": 105
+  }
+ ],
+ "orders": [
+  {
+   "version": 2,
+   "kind": "delivery",
+   "can_duplicate": false,
+   "duplicate_pending": false,
+   "history": [
+    {
+     "at_ms": 1780999280000,
+     "text": "Zlecenie utworzone z potrzeby N-102"
+    },
+    {
+     "at_ms": 1780999940000,
+     "text": "Oferta wysłana do SpedPol (K3)"
+    }
+   ],
+   "need_id": "N-102",
+   "product": "meds",
+   "qty": 2,
+   "from_site": 10,
+   "to_site": 2,
+   "deadline_ms": 1781011400000,
+   "urgency": "critical",
+   "state": "offered",
+   "vehicle_id": 3,
+   "carrier_id": 2,
+   "offer_id": 1,
+   "why": "K3 jest najbliżej W1 i mieści ładunek",
+   "eta_ms": 1781003300000,
+   "id": 1
+  },
+  {
+   "version": 3,
+   "kind": "delivery",
+   "can_duplicate": true,
+   "duplicate_pending": false,
+   "history": [
+    {
+     "at_ms": 1780998800000,
+     "text": "Zlecenie utworzone"
+    },
+    {
+     "at_ms": 1780999520000,
+     "text": "Oferta wysłana do TransMaz (K2)"
+    },
+    {
+     "at_ms": 1780999760000,
+     "text": "TransMaz przyjął, czekamy na kierowcę"
+    }
+   ],
+   "need_id": "N-104",
+   "product": "blankets",
+   "qty": 6,
+   "from_site": 10,
+   "to_site": 4,
+   "deadline_ms": 1781036000000,
+   "urgency": "normal",
+   "state": "awaiting_driver",
+   "vehicle_id": 2,
+   "carrier_id": 1,
+   "offer_id": 2,
+   "why": "K2 stoi przy Placu Defilad",
+   "eta_ms": 1781002400000,
+   "waiting_since_ms": 1780999760000,
+   "id": 2
+  },
+  {
+   "version": 4,
+   "kind": "delivery",
+   "can_duplicate": false,
+   "duplicate_pending": false,
+   "history": [
+    {
+     "at_ms": 1780998200000,
+     "text": "Zlecenie utworzone"
+    },
+    {
+     "at_ms": 1780998440000,
+     "text": "Oferta wysłana do SpedPol (K4)"
+    },
+    {
+     "at_ms": 1780998560000,
+     "text": "SpedPol przyjął"
+    },
+    {
+     "at_ms": 1780998680000,
+     "text": "Kierowca potwierdził"
+    }
+   ],
+   "need_id": "N-103",
+   "product": "food",
+   "qty": 4,
+   "from_site": 12,
+   "to_site": 6,
+   "deadline_ms": 1781025200000,
+   "urgency": "high",
+   "state": "confirmed",
+   "vehicle_id": 4,
+   "carrier_id": 2,
+   "offer_id": 4,
+   "why": "K4 startuje z W3",
+   "eta_ms": 1781003900000,
+   "id": 3
+  },
+  {
+   "version": 5,
+   "kind": "delivery",
+   "can_duplicate": false,
+   "duplicate_pending": false,
+   "history": [
+    {
+     "at_ms": 1780995800000,
+     "text": "Zlecenie utworzone"
+    },
+    {
+     "at_ms": 1780996100000,
+     "text": "Oferta wysłana do Flota Miejska (K5)"
+    },
+    {
+     "at_ms": 1780996400000,
+     "text": "Przyjęte"
+    },
+    {
+     "at_ms": 1780997600000,
+     "text": "Kierowca potwierdził"
+    },
+    {
+     "at_ms": 1780999100000,
+     "text": "Odebrano w W3"
+    }
+   ],
+   "need_id": "N-105",
+   "product": "fuel",
+   "qty": 2,
+   "from_site": 12,
+   "to_site": 5,
+   "deadline_ms": 1781018000000,
+   "urgency": "high",
+   "state": "picked_up",
+   "vehicle_id": 5,
+   "carrier_id": 3,
+   "offer_id": 5,
+   "why": "K5 wraca z W2",
+   "eta_ms": 1781001320000,
+   "id": 4
+  },
+  {
+   "version": 6,
+   "kind": "delivery",
+   "can_duplicate": false,
+   "duplicate_pending": false,
+   "history": [
+    {
+     "at_ms": 1780990400000,
+     "text": "Zlecenie utworzone"
+    },
+    {
+     "at_ms": 1780993400000,
+     "text": "Odebrano w W1"
+    },
+    {
+     "at_ms": 1780997900000,
+     "text": "Dostarczono; czeka na potwierdzenie placówki"
+    }
+   ],
+   "need_id": "N-107",
+   "product": "generator",
+   "qty": 1,
+   "from_site": 10,
+   "to_site": 3,
+   "deadline_ms": 1780998200000,
+   "urgency": "normal",
+   "state": "delivered",
+   "vehicle_id": 1,
+   "carrier_id": 1,
+   "offer_id": 6,
+   "eta_ms": 1780997900000,
+   "id": 5
+  },
+  {
+   "version": 1,
+   "kind": "transfer",
+   "can_duplicate": false,
+   "duplicate_pending": false,
+   "history": [
+    {
+     "at_ms": 1780999640000,
+     "text": "Przesunięcie zlecone przez sztab z alertu prognozy"
+    }
+   ],
+   "product": "water",
+   "qty": 6,
+   "from_site": 12,
+   "to_site": 11,
+   "deadline_ms": 1781030000000,
+   "urgency": "high",
+   "state": "unassigned",
+   "why": "W2 nie ma wody; najbliższy zapas w W3",
+   "id": 6
+  },
+  {
+   "version": 7,
+   "kind": "delivery",
+   "can_duplicate": false,
+   "duplicate_pending": false,
+   "history": [
+    {
+     "at_ms": 1780982000000,
+     "text": "Zlecenie utworzone"
+    },
+    {
+     "at_ms": 1780988600000,
+     "text": "Dostarczono"
+    },
+    {
+     "at_ms": 1780988900000,
+     "text": "Placówka potwierdziła"
+    }
+   ],
+   "product": "food",
+   "qty": 3,
+   "from_site": 11,
+   "to_site": 1,
+   "deadline_ms": 1780988000000,
+   "urgency": "low",
+   "state": "closed",
+   "vehicle_id": 6,
+   "carrier_id": 3,
+   "offer_id": 7,
+   "id": 7
+  },
+  {
+   "version": 2,
+   "kind": "delivery",
+   "can_duplicate": false,
+   "duplicate_pending": false,
+   "history": [
+    {
+     "at_ms": 1780998500000,
+     "text": "Oferta wysłana do TransMaz (K1)"
+    },
+    {
+     "at_ms": 1780999400000,
+     "text": "Oferta wygasła bez odpowiedzi — zlecenie wraca do planisty"
+    }
+   ],
+   "product": "water",
+   "qty": 2,
+   "from_site": 10,
+   "to_site": 8,
+   "deadline_ms": 1781054000000,
+   "urgency": "normal",
+   "state": "unassigned",
+   "offer_id": 3,
+   "why": "Poprzednia oferta wygasła",
+   "id": 8
+  }
+ ],
+ "offers": [
+  {
+   "id": 1,
+   "order_id": 1,
+   "carrier_id": 2,
+   "vehicle_id": 3,
+   "from_site": 10,
+   "issued_at_ms": 1780999940000,
+   "expires_at_ms": 1781000240000,
+   "state": "pending",
+   "why": "K3 jest najbliżej W1 i mieści ładunek"
+  },
+  {
+   "id": 2,
+   "order_id": 2,
+   "carrier_id": 1,
+   "vehicle_id": 2,
+   "from_site": 10,
+   "issued_at_ms": 1780999520000,
+   "expires_at_ms": 1780999820000,
+   "state": "accepted",
+   "why": "K2 stoi przy Placu Defilad"
+  },
+  {
+   "id": 3,
+   "order_id": 8,
+   "carrier_id": 1,
+   "vehicle_id": 1,
+   "from_site": 10,
+   "issued_at_ms": 1780998500000,
+   "expires_at_ms": 1780999400000,
+   "state": "expired",
+   "why": "K1 wolny, W1 ma wodę"
+  }
+ ],
+ "carriers": [
+  {
+   "id": 1,
+   "name": "TransMaz"
+  },
+  {
+   "id": 2,
+   "name": "SpedPol"
+  },
+  {
+   "id": 3,
+   "name": "Flota Miejska"
+  }
+ ],
+ "vehicles": [
+  {
+   "id": 1,
+   "carrier_id": 1,
+   "name": "K1",
+   "driver_name": "Anna Nowak",
+   "capacity": 6,
+   "available": true,
+   "pos": {
+    "lat": 52.2208,
+    "lon": 20.9585,
+    "info": {
+     "at_ms": 1780999640000,
+     "author": "drv-1",
+     "author_label": "K1 · Anna Nowak",
+     "via": "nearby",
+     "via_label": "mesh"
+    }
+   },
+   "last_contact_ms": 1780999640000,
+   "queue": [],
+   "pending": []
+  },
+  {
+   "id": 2,
+   "carrier_id": 1,
+   "name": "K2",
+   "driver_name": "Piotr Zieliński",
+   "capacity": 8,
+   "available": true,
+   "pos": {
+    "lat": 52.231,
+    "lon": 21.0075,
+    "info": {
+     "at_ms": 1780999940000,
+     "author": "drv-2",
+     "author_label": "K2 · Piotr Zieliński",
+     "via": "nearby",
+     "via_label": "mesh"
+    }
+   },
+   "last_contact_ms": 1780999940000,
+   "queue": [
+    2
+   ],
+   "pending": []
+  },
+  {
+   "id": 3,
+   "carrier_id": 2,
+   "name": "K3",
+   "driver_name": "Marek Wójcik",
+   "capacity": 10,
+   "available": true,
+   "pos": {
+    "lat": 52.221,
+    "lon": 21.011,
+    "info": {
+     "at_ms": 1781000000000,
+     "author": "drv-3",
+     "author_label": "K3 · Marek Wójcik",
+     "via": "nearby",
+     "via_label": "mesh"
+    }
+   },
+   "last_contact_ms": 1781000000000,
+   "queue": [],
+   "pending": [
+    1
+   ]
+  },
+  {
+   "id": 4,
+   "carrier_id": 2,
+   "name": "K4",
+   "driver_name": "Ewa Kamińska",
+   "capacity": 12,
+   "available": true,
+   "pos": {
+    "lat": 52.199,
+    "lon": 21.068,
+    "info": {
+     "at_ms": 1780999880000,
+     "author": "drv-4",
+     "author_label": "K4 · Ewa Kamińska",
+     "via": "nearby",
+     "via_label": "mesh"
+    }
+   },
+   "last_contact_ms": 1780999880000,
+   "queue": [
+    3
+   ],
+   "pending": [],
+   "route": [
+    [
+     52.199,
+     21.068
+    ],
+    [
+     52.209,
+     21.06
+    ],
+    [
+     52.22,
+     21.052
+    ],
+    [
+     52.2226,
+     21.0447
+    ]
+   ]
+  },
+  {
+   "id": 5,
+   "carrier_id": 3,
+   "name": "K5",
+   "driver_name": "Tomasz Lewandowski",
+   "capacity": 6,
+   "available": true,
+   "pos": {
+    "lat": 52.214,
+    "lon": 21.042,
+    "info": {
+     "at_ms": 1780999520000,
+     "author": "drv-5",
+     "author_label": "K5 · Tomasz Lewandowski",
+     "via": "nearby",
+     "via_label": "mesh"
+    }
+   },
+   "last_contact_ms": 1780999520000,
+   "queue": [
+    4
+   ],
+   "pending": []
+  },
+  {
+   "id": 6,
+   "carrier_id": 3,
+   "name": "K6",
+   "driver_name": "Julia Dąbrowska",
+   "capacity": 8,
+   "available": false,
+   "pos": {
+    "lat": 52.2268,
+    "lon": 21.0035,
+    "info": {
+     "at_ms": 1780999280000,
+     "author": "drv-6",
+     "author_label": "K6 · Julia Dąbrowska",
+     "via": "nearby",
+     "via_label": "mesh"
+    }
+   },
+   "last_contact_ms": 1780999280000,
+   "queue": [],
+   "pending": []
+  }
+ ],
+ "stock": [
+  {
+   "site_id": 10,
+   "product": "water",
+   "qty": 40,
+   "reserved": 5,
+   "available": 35,
+   "info": {
+    "at_ms": 1780999760000,
+    "author": "wh-10",
+    "author_label": "Magazynier W1 Odolany",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 10,
+   "product": "food",
+   "qty": 30,
+   "reserved": 0,
+   "available": 30,
+   "info": {
+    "at_ms": 1780999760000,
+    "author": "wh-10",
+    "author_label": "Magazynier W1 Odolany",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 10,
+   "product": "meds",
+   "qty": 12,
+   "reserved": 2,
+   "available": 10,
+   "info": {
+    "at_ms": 1780999760000,
+    "author": "wh-10",
+    "author_label": "Magazynier W1 Odolany",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 10,
+   "product": "fuel",
+   "qty": 20,
+   "reserved": 0,
+   "available": 20,
+   "info": {
+    "at_ms": 1780999760000,
+    "author": "wh-10",
+    "author_label": "Magazynier W1 Odolany",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 10,
+   "product": "blankets",
+   "qty": 50,
+   "reserved": 6,
+   "available": 44,
+   "info": {
+    "at_ms": 1780999760000,
+    "author": "wh-10",
+    "author_label": "Magazynier W1 Odolany",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 10,
+   "product": "generator",
+   "qty": 4,
+   "reserved": 0,
+   "available": 4,
+   "info": {
+    "at_ms": 1780999760000,
+    "author": "wh-10",
+    "author_label": "Magazynier W1 Odolany",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 11,
+   "product": "water",
+   "qty": 0,
+   "reserved": 0,
+   "available": 0,
+   "info": {
+    "at_ms": 1780998680000,
+    "author": "wh-11",
+    "author_label": "Magazynier W2 Port Praski",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 11,
+   "product": "food",
+   "qty": 20,
+   "reserved": 3,
+   "available": 17,
+   "info": {
+    "at_ms": 1780998680000,
+    "author": "wh-11",
+    "author_label": "Magazynier W2 Port Praski",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 11,
+   "product": "meds",
+   "qty": 6,
+   "reserved": 0,
+   "available": 6,
+   "info": {
+    "at_ms": 1780998680000,
+    "author": "wh-11",
+    "author_label": "Magazynier W2 Port Praski",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 11,
+   "product": "fuel",
+   "qty": 10,
+   "reserved": 0,
+   "available": 10,
+   "info": {
+    "at_ms": 1780998680000,
+    "author": "wh-11",
+    "author_label": "Magazynier W2 Port Praski",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 11,
+   "product": "blankets",
+   "qty": 30,
+   "reserved": 0,
+   "available": 30,
+   "info": {
+    "at_ms": 1780998680000,
+    "author": "wh-11",
+    "author_label": "Magazynier W2 Port Praski",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 11,
+   "product": "generator",
+   "qty": 2,
+   "reserved": 0,
+   "available": 2,
+   "info": {
+    "at_ms": 1780998680000,
+    "author": "wh-11",
+    "author_label": "Magazynier W2 Port Praski",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 12,
+   "product": "water",
+   "qty": 14,
+   "reserved": 0,
+   "available": 14,
+   "info": {
+    "at_ms": 1780995500000,
+    "author": "wh-12",
+    "author_label": "Magazynier W3 Siekierki",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 12,
+   "product": "food",
+   "qty": 10,
+   "reserved": 4,
+   "available": 6,
+   "info": {
+    "at_ms": 1780995500000,
+    "author": "wh-12",
+    "author_label": "Magazynier W3 Siekierki",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 12,
+   "product": "meds",
+   "qty": 4,
+   "reserved": 0,
+   "available": 4,
+   "info": {
+    "at_ms": 1780995500000,
+    "author": "wh-12",
+    "author_label": "Magazynier W3 Siekierki",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 12,
+   "product": "fuel",
+   "qty": 30,
+   "reserved": 2,
+   "available": 28,
+   "info": {
+    "at_ms": 1780995500000,
+    "author": "wh-12",
+    "author_label": "Magazynier W3 Siekierki",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 12,
+   "product": "blankets",
+   "qty": 0,
+   "reserved": 0,
+   "available": 0,
+   "info": {
+    "at_ms": 1780995500000,
+    "author": "wh-12",
+    "author_label": "Magazynier W3 Siekierki",
+    "via": "server"
+   }
+  },
+  {
+   "site_id": 12,
+   "product": "generator",
+   "qty": 1,
+   "reserved": 0,
+   "available": 1,
+   "info": {
+    "at_ms": 1780995500000,
+    "author": "wh-12",
+    "author_label": "Magazynier W3 Siekierki",
+    "via": "server"
+   }
+  }
+ ],
+ "forecasts": [
+  {
+   "subject": "warehouse",
+   "site_id": 10,
+   "product": "water",
+   "depletes_at_ms": 1781032307692,
+   "rate_per_h": 3.9,
+   "series": [
+    [
+     1781000000000,
+     35
+    ],
+    [
+     1781001800000,
+     33.05
+    ],
+    [
+     1781003600000,
+     31.1
+    ],
+    [
+     1781005400000,
+     29.15
+    ],
+    [
+     1781007200000,
+     27.2
+    ],
+    [
+     1781009000000,
+     25.25
+    ],
+    [
+     1781010800000,
+     23.3
+    ],
+    [
+     1781012600000,
+     21.35
+    ],
+    [
+     1781014400000,
+     19.4
+    ],
+    [
+     1781016200000,
+     17.45
+    ],
+    [
+     1781018000000,
+     15.5
+    ],
+    [
+     1781019800000,
+     13.55
+    ]
+   ],
+   "alert": "warn",
+   "hint": "W1: woda za ok. 9 h. Najbliższy zapas: W3"
+  },
+  {
+   "subject": "warehouse",
+   "site_id": 10,
+   "product": "food",
+   "depletes_at_ms": 1781090000000,
+   "rate_per_h": 1.2,
+   "series": [
+    [
+     1781000000000,
+     30
+    ],
+    [
+     1781001800000,
+     29.4
+    ],
+    [
+     1781003600000,
+     28.8
+    ],
+    [
+     1781005400000,
+     28.2
+    ],
+    [
+     1781007200000,
+     27.6
+    ],
+    [
+     1781009000000,
+     27
+    ],
+    [
+     1781010800000,
+     26.4
+    ],
+    [
+     1781012600000,
+     25.8
+    ],
+    [
+     1781014400000,
+     25.2
+    ],
+    [
+     1781016200000,
+     24.6
+    ],
+    [
+     1781018000000,
+     24
+    ],
+    [
+     1781019800000,
+     23.4
+    ]
+   ],
+   "alert": "none"
+  },
+  {
+   "subject": "warehouse",
+   "site_id": 10,
+   "product": "meds",
+   "depletes_at_ms": 1781060000000,
+   "rate_per_h": 0.6,
+   "series": [
+    [
+     1781000000000,
+     10
+    ],
+    [
+     1781001800000,
+     9.7
+    ],
+    [
+     1781003600000,
+     9.4
+    ],
+    [
+     1781005400000,
+     9.1
+    ],
+    [
+     1781007200000,
+     8.8
+    ],
+    [
+     1781009000000,
+     8.5
+    ],
+    [
+     1781010800000,
+     8.2
+    ],
+    [
+     1781012600000,
+     7.9
+    ],
+    [
+     1781014400000,
+     7.6
+    ],
+    [
+     1781016200000,
+     7.3
+    ],
+    [
+     1781018000000,
+     7
+    ],
+    [
+     1781019800000,
+     6.7
+    ]
+   ],
+   "alert": "none"
+  },
+  {
+   "subject": "warehouse",
+   "site_id": 11,
+   "product": "water",
+   "depletes_at_ms": 1781000000000,
+   "rate_per_h": 1.5,
+   "series": [
+    [
+     1781000000000,
+     0
+    ],
+    [
+     1781001800000,
+     0
+    ],
+    [
+     1781003600000,
+     0
+    ],
+    [
+     1781005400000,
+     0
+    ],
+    [
+     1781007200000,
+     0
+    ],
+    [
+     1781009000000,
+     0
+    ],
+    [
+     1781010800000,
+     0
+    ],
+    [
+     1781012600000,
+     0
+    ],
+    [
+     1781014400000,
+     0
+    ],
+    [
+     1781016200000,
+     0
+    ],
+    [
+     1781018000000,
+     0
+    ],
+    [
+     1781019800000,
+     0
+    ]
+   ],
+   "alert": "critical",
+   "hint": "W2: brak wody. Najbliższy zapas: W3"
+  },
+  {
+   "subject": "warehouse",
+   "site_id": 11,
+   "product": "blankets",
+   "depletes_at_ms": 1781135000000,
+   "rate_per_h": 0.8,
+   "series": [
+    [
+     1781000000000,
+     30
+    ],
+    [
+     1781001800000,
+     29.6
+    ],
+    [
+     1781003600000,
+     29.2
+    ],
+    [
+     1781005400000,
+     28.8
+    ],
+    [
+     1781007200000,
+     28.4
+    ],
+    [
+     1781009000000,
+     28
+    ],
+    [
+     1781010800000,
+     27.6
+    ],
+    [
+     1781012600000,
+     27.2
+    ],
+    [
+     1781014400000,
+     26.8
+    ],
+    [
+     1781016200000,
+     26.4
+    ],
+    [
+     1781018000000,
+     26
+    ],
+    [
+     1781019800000,
+     25.6
+    ]
+   ],
+   "alert": "none"
+  },
+  {
+   "subject": "warehouse",
+   "site_id": 12,
+   "product": "fuel",
+   "depletes_at_ms": 1781042000000,
+   "rate_per_h": 2.4,
+   "series": [
+    [
+     1781000000000,
+     28
+    ],
+    [
+     1781001800000,
+     26.8
+    ],
+    [
+     1781003600000,
+     25.6
+    ],
+    [
+     1781005400000,
+     24.4
+    ],
+    [
+     1781007200000,
+     23.2
+    ],
+    [
+     1781009000000,
+     22
+    ],
+    [
+     1781010800000,
+     20.8
+    ],
+    [
+     1781012600000,
+     19.6
+    ],
+    [
+     1781014400000,
+     18.4
+    ],
+    [
+     1781016200000,
+     17.2
+    ],
+    [
+     1781018000000,
+     16
+    ],
+    [
+     1781019800000,
+     14.8
+    ]
+   ],
+   "alert": "warn",
+   "hint": "W3: paliwo za ok. 12 h. Najbliższy zapas: W1"
+  },
+  {
+   "subject": "warehouse",
+   "site_id": 12,
+   "product": "water",
+   "depletes_at_ms": 1781100800000,
+   "rate_per_h": 0.5,
+   "series": [
+    [
+     1781000000000,
+     14
+    ],
+    [
+     1781001800000,
+     13.75
+    ],
+    [
+     1781003600000,
+     13.5
+    ],
+    [
+     1781005400000,
+     13.25
+    ],
+    [
+     1781007200000,
+     13
+    ],
+    [
+     1781009000000,
+     12.75
+    ],
+    [
+     1781010800000,
+     12.5
+    ],
+    [
+     1781012600000,
+     12.25
+    ],
+    [
+     1781014400000,
+     12
+    ],
+    [
+     1781016200000,
+     11.75
+    ],
+    [
+     1781018000000,
+     11.5
+    ],
+    [
+     1781019800000,
+     11.25
+    ]
+   ],
+   "alert": "none"
+  },
+  {
+   "subject": "facility",
+   "site_id": 1,
+   "product": "water",
+   "depletes_at_ms": 1781006000000,
+   "rate_per_h": 1.8,
+   "series": [
+    [
+     1781000000000,
+     3
+    ],
+    [
+     1781001800000,
+     2.1
+    ],
+    [
+     1781003600000,
+     1.2
+    ],
+    [
+     1781005400000,
+     0.3
+    ],
+    [
+     1781007200000,
+     0
+    ],
+    [
+     1781009000000,
+     0
+    ],
+    [
+     1781010800000,
+     0
+    ],
+    [
+     1781012600000,
+     0
+    ],
+    [
+     1781014400000,
+     0
+    ],
+    [
+     1781016200000,
+     0
+    ],
+    [
+     1781018000000,
+     0
+    ],
+    [
+     1781019800000,
+     0
+    ]
+   ],
+   "alert": "critical",
+   "hint": "Szpital Praski: woda za ok. 1 h 40 min"
+  },
+  {
+   "subject": "facility",
+   "site_id": 2,
+   "product": "meds",
+   "depletes_at_ms": 1781012000000,
+   "rate_per_h": 0.6,
+   "series": [
+    [
+     1781000000000,
+     2
+    ],
+    [
+     1781001800000,
+     1.7
+    ],
+    [
+     1781003600000,
+     1.4
+    ],
+    [
+     1781005400000,
+     1.1
+    ],
+    [
+     1781007200000,
+     0.8
+    ],
+    [
+     1781009000000,
+     0.5
+    ],
+    [
+     1781010800000,
+     0.2
+    ],
+    [
+     1781012600000,
+     0
+    ],
+    [
+     1781014400000,
+     0
+    ],
+    [
+     1781016200000,
+     0
+    ],
+    [
+     1781018000000,
+     0
+    ],
+    [
+     1781019800000,
+     0
+    ]
+   ],
+   "alert": "warn",
+   "hint": "Dostawa K3 w drodze"
+  },
+  {
+   "subject": "facility",
+   "site_id": 6,
+   "product": "food",
+   "depletes_at_ms": 1781026181818,
+   "rate_per_h": 0.55,
+   "series": [
+    [
+     1781000000000,
+     4
+    ],
+    [
+     1781001800000,
+     3.73
+    ],
+    [
+     1781003600000,
+     3.45
+    ],
+    [
+     1781005400000,
+     3.17
+    ],
+    [
+     1781007200000,
+     2.9
+    ],
+    [
+     1781009000000,
+     2.63
+    ],
+    [
+     1781010800000,
+     2.35
+    ],
+    [
+     1781012600000,
+     2.07
+    ],
+    [
+     1781014400000,
+     1.8
+    ],
+    [
+     1781016200000,
+     1.52
+    ],
+    [
+     1781018000000,
+     1.25
+    ],
+    [
+     1781019800000,
+     0.97
+    ]
+   ],
+   "alert": "none"
+  },
+  {
+   "subject": "facility",
+   "site_id": 5,
+   "product": "fuel",
+   "depletes_at_ms": 1781018000000,
+   "rate_per_h": 0.4,
+   "series": [
+    [
+     1781000000000,
+     2
+    ],
+    [
+     1781001800000,
+     1.8
+    ],
+    [
+     1781003600000,
+     1.6
+    ],
+    [
+     1781005400000,
+     1.4
+    ],
+    [
+     1781007200000,
+     1.2
+    ],
+    [
+     1781009000000,
+     1
+    ],
+    [
+     1781010800000,
+     0.8
+    ],
+    [
+     1781012600000,
+     0.6
+    ],
+    [
+     1781014400000,
+     0.4
+    ],
+    [
+     1781016200000,
+     0.2
+    ],
+    [
+     1781018000000,
+     0
+    ],
+    [
+     1781019800000,
+     0
+    ]
+   ],
+   "alert": "none"
+  }
+ ],
+ "obstructions": [
+  {
+   "edge_id": 40211,
+   "kind": "bridge_out",
+   "lat": 52.2388,
+   "lon": 21.044,
+   "line": [
+    [
+     52.2384,
+     21.0405
+    ],
+    [
+     52.2388,
+     21.044
+    ],
+    [
+     52.2393,
+     21.0478
+    ]
+   ],
+   "credibility": 0.9,
+   "level": "confirmed",
+   "confirmations": 4,
+   "denials": 0,
+   "expires_at_ms": 1781021600000,
+   "blocks_routing": true,
+   "info": {
+    "at_ms": 1780999340000,
+    "author": "hq",
+    "author_label": "Sztab",
+    "via": "server"
+   }
+  },
+  {
+   "edge_id": 51877,
+   "kind": "flooded",
+   "lat": 52.213,
+   "lon": 21.0565,
+   "line": [
+    [
+     52.215,
+     21.056
+    ],
+    [
+     52.213,
+     21.0565
+    ],
+    [
+     52.211,
+     21.0572
+    ]
+   ],
+   "credibility": 0.5,
+   "level": "probable",
+   "confirmations": 2,
+   "denials": 1,
+   "expires_at_ms": 1781007200000,
+   "blocks_routing": false,
+   "info": {
+    "at_ms": 1780998440000,
+    "author": "drv-5",
+    "author_label": "K5 · Tomasz Lewandowski",
+    "via": "nearby",
+    "via_label": "mesh"
+   }
+  }
+ ],
+ "plan": {
+  "id": 41,
+  "computed_at_ms": 1780999940000,
+  "elapsed_ms": 84,
+  "iterations": 1840,
+  "cost": 312.5,
+  "trigger": "Nowa potrzeba N-101",
+  "items": [
+   {
+    "key": "P-1",
+    "need_id": "N-101",
+    "product": "water",
+    "qty": 2,
+    "to_site": 1,
+    "from_site": 10,
+    "vehicle_id": 3,
+    "carrier_id": 2,
+    "eta_ms": 1781004680000,
+    "late_min": 0,
+    "why": "W2 nie ma wody; W1 ma zapas, a K3 jest najbliżej. Trasa przez Most Śląsko-Dąbrowski, bo Poniatowskiego jest zamknięty.",
+    "change": "new",
+    "frozen": false,
+    "approved": false
+   },
+   {
+    "key": "P-2",
+    "order_id": 3,
+    "need_id": "N-103",
+    "product": "food",
+    "qty": 4,
+    "to_site": 6,
+    "from_site": 12,
+    "vehicle_id": 4,
+    "carrier_id": 2,
+    "eta_ms": 1781003900000,
+    "late_min": 0,
+    "why": "Przydział już zatwierdzony, bez zmian.",
+    "change": "kept",
+    "frozen": true,
+    "approved": true
+   },
+   {
+    "key": "P-3",
+    "need_id": "N-105",
+    "product": "fuel",
+    "qty": 2,
+    "to_site": 5,
+    "from_site": 12,
+    "vehicle_id": 6,
+    "carrier_id": 3,
+    "eta_ms": 1781005700000,
+    "late_min": 0,
+    "why": "K5 wraca z innego kursu; K6 jest wolny i bliżej.",
+    "change": "moved",
+    "frozen": false,
+    "approved": false
+   },
+   {
+    "key": "P-4",
+    "need_id": "N-106",
+    "product": "water",
+    "qty": 2,
+    "to_site": 7,
+    "from_site": 10,
+    "vehicle_id": 1,
+    "carrier_id": 1,
+    "eta_ms": 1781012600000,
+    "late_min": 12,
+    "why": "Jedyny wolny pojazd; dojazd po objeździe zalanego odcinka.",
+    "change": "new",
+    "frozen": false,
+    "approved": false
+   }
+  ],
+  "unassigned": [
+   {
+    "key": "P-5",
+    "reason": "Brak towaru w magazynach (woda do Punktu wody Pole Mokotowskie)"
+   }
+  ],
+  "routes": [
+   {
+    "vehicle_id": 3,
+    "line": [
+     [
+      52.221,
+      21.011
+     ],
+     [
+      52.2215,
+      20.956
+     ],
+     [
+      52.23,
+      20.99
+     ],
+     [
+      52.242,
+      21.005
+     ],
+     [
+      52.248,
+      21.02
+     ],
+     [
+      52.2519,
+      21.0326
+     ]
+    ],
+    "stops": [
+     {
+      "key": "P-1",
+      "kind": "pickup",
+      "site_id": 10,
+      "eta_ms": 1781001800000
+     },
+     {
+      "key": "P-1",
+      "kind": "dropoff",
+      "site_id": 1,
+      "eta_ms": 1781004680000
+     }
+    ]
+   },
+   {
+    "vehicle_id": 6,
+    "line": [
+     [
+      52.2268,
+      21.0035
+     ],
+     [
+      52.21,
+      21.03
+     ],
+     [
+      52.195,
+      21.076
+     ],
+     [
+      52.21,
+      21.06
+     ],
+     [
+      52.2204,
+      21.0102
+     ]
+    ],
+    "stops": [
+     {
+      "key": "P-3",
+      "kind": "pickup",
+      "site_id": 12,
+      "eta_ms": 1781002700000
+     },
+     {
+      "key": "P-3",
+      "kind": "dropoff",
+      "site_id": 5,
+      "eta_ms": 1781005700000
+     }
+    ]
+   }
+  ]
+ },
+ "feed": [
+  {
+   "id": 9,
+   "at_ms": 1780999970000,
+   "level": "info",
+   "text": "Planista przeliczył plan: 4 pozycje, 1 nieprzydzielona (84 ms)",
+   "ref": "plan:41"
+  },
+  {
+   "id": 8,
+   "at_ms": 1780999940000,
+   "level": "info",
+   "text": "Oferta dla SpedPol (K3): dostawa leków do Szpitala Dzieciątka Jezus",
+   "ref": "offer:1"
+  },
+  {
+   "id": 7,
+   "at_ms": 1780999880000,
+   "level": "alert",
+   "text": "Szpital Praski: woda skończy się za ok. 1 h 40 min",
+   "ref": "need:N-101"
+  },
+  {
+   "id": 6,
+   "at_ms": 1780999820000,
+   "level": "warn",
+   "text": "Odrzucono komunikat z nieznanego urządzenia (nieważny podpis)",
+   "ref": "rejected"
+  },
+  {
+   "id": 5,
+   "at_ms": 1780999760000,
+   "level": "info",
+   "text": "TransMaz przyjął Z-2, czekamy na kierowcę K2",
+   "ref": "order:2"
+  },
+  {
+   "id": 4,
+   "at_ms": 1780999400000,
+   "level": "warn",
+   "text": "Oferta dla TransMaz (K1) wygasła; Z-8 wraca do planisty",
+   "ref": "order:8"
+  },
+  {
+   "id": 3,
+   "at_ms": 1780999340000,
+   "level": "alert",
+   "text": "Utrudnienie: Most Poniatowskiego zamknięty (potwierdzone, 4 zgłoszenia)",
+   "ref": "obstruction:40211"
+  },
+  {
+   "id": 2,
+   "at_ms": 1780999100000,
+   "level": "info",
+   "text": "K5 odebrał 2 beczki paliwa w W3",
+   "ref": "order:4"
+  },
+  {
+   "id": 1,
+   "at_ms": 1780998500000,
+   "level": "warn",
+   "text": "W2: brak wody. Najbliższy zapas: W3",
+   "ref": "forecast:11:water"
+  }
+ ],
+ "devices": [
+  {
+   "device": "server",
+   "label": "Serwer sztabu",
+   "kind": "server",
+   "last_seen_ms": 1781000000000
+  },
+  {
+   "device": "dev-fac-1",
+   "label": "Szpital Praski (telefon)",
+   "kind": "phone",
+   "last_seen_ms": 1780999820000
+  },
+  {
+   "device": "dev-fac-6",
+   "label": "Schronienie Torwar (telefon)",
+   "kind": "phone",
+   "last_seen_ms": 1780999580000
+  },
+  {
+   "device": "dev-res-17",
+   "label": "Mieszkaniec 17",
+   "kind": "phone",
+   "last_seen_ms": 1780999880000
+  },
+  {
+   "device": "dev-gate-2",
+   "label": "Brama K2",
+   "kind": "phone",
+   "last_seen_ms": 1780999940000
+  },
+  {
+   "device": "dev-drv-4",
+   "label": "K4 · Ewa Kamińska",
+   "kind": "phone",
+   "last_seen_ms": 1780999880000
+  },
+  {
+   "device": "sim-1",
+   "label": "Symulator placówek",
+   "kind": "sim",
+   "last_seen_ms": 1781000000000
+  }
+ ],
+ "stats": {
+  "events_total": 1342,
+  "bytes_in": 61840,
+  "bytes_out": 48210,
+  "raw_bytes": 142330,
+  "json_equiv_bytes": 391200,
+  "rejected": {
+   "malformed": 1,
+   "unknown_author": 2,
+   "bad_signature": 3,
+   "revoked": 0,
+   "unauthorized": 1,
+   "wrong_scope": 0,
+   "expired": 1
+  }
+ },
+ "enrollments": [
+  {
+   "code": "K7-4M2",
+   "label": "Telefon Magazyn W2",
+   "author": "dev-wh-11",
+   "requested_at_ms": 1780999880000
+  }
+ ]
+}

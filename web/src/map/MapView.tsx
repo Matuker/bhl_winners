@@ -1,0 +1,187 @@
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import * as maplibregl from 'maplibre-gl';
+import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
+import type { Feature, FeatureCollection } from 'geojson';
+import { Protocol } from 'pmtiles';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { MapPinOff } from 'lucide-react';
+import type { Id, Obstruction, Site, Vehicle } from '../api/types';
+import { Icon } from '../ui/Icon';
+import { buildBlankStyle, buildStyle, TILES_PATH } from './style';
+import { ObstructionMarker, SiteMarker, VehicleMarker } from './markers';
+
+/** Linie w kontrakcie to pary [lat, lon]; MapLibre chce [lon, lat]. Jedyne miejsce konwersji. */
+const toLngLat = (line: [number, number][]): [number, number][] => line.map(([lat, lon]) => [lon, lat]);
+
+export type MapRoute = { id: string; line: [number, number][]; kind: 'current' | 'proposal' };
+
+export type MapViewProps = {
+  sites?: Site[];
+  vehicles?: Vehicle[];
+  routes?: MapRoute[];
+  obstructions?: Obstruction[];
+  /** [lat_min, lon_min, lat_max, lon_max] */
+  bbox?: [number, number, number, number];
+  selectedSiteId?: Id | null;
+  onSiteClick?: (site: Site) => void;
+  onMapClick?: (lat: number, lon: number) => void;
+  className?: string;
+};
+
+let protocolAdded = false;
+function ensureProtocol() {
+  if (protocolAdded) return;
+  maplibregl.addProtocol('pmtiles', new Protocol().tile);
+  protocolAdded = true;
+}
+
+type TilesState = 'checking' | 'ok' | 'missing';
+
+async function checkTiles(): Promise<boolean> {
+  try {
+    const r = await fetch(TILES_PATH, { headers: { Range: 'bytes=0-1' } });
+    if (!(r.status === 200 || r.status === 206)) return false;
+    return !(r.headers.get('content-type') ?? '').includes('text/html');
+  } catch {
+    return false;
+  }
+}
+
+type Entry = { el: HTMLDivElement; marker: maplibregl.Marker };
+
+const lineCollection = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features });
+
+export function MapView({ sites = [], vehicles = [], routes = [], obstructions = [], bbox, selectedSiteId, onSiteClick, onMapClick, className = '' }: MapViewProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MlMap | null>(null);
+  const entries = useRef(new Map<string, Entry>());
+  const [tiles, setTiles] = useState<TilesState>('checking');
+  const [ready, setReady] = useState(false);
+  const [ver, setVer] = useState(0);
+  const cb = useRef({ onSiteClick, onMapClick, sites });
+  cb.current = { onSiteClick, onMapClick, sites };
+
+  useEffect(() => {
+    let alive = true;
+    void checkTiles().then((ok) => alive && setTiles(ok ? 'ok' : 'missing'));
+    return () => { alive = false; };
+  }, []);
+
+  // Mapa powstaje raz, po sprawdzeniu dostępności kafli.
+  useEffect(() => {
+    if (tiles === 'checking' || !box.current) return;
+    ensureProtocol();
+    const origin = window.location.origin;
+    const map = new maplibregl.Map({
+      container: box.current,
+      style: tiles === 'ok' ? buildStyle(origin) : buildBlankStyle(origin),
+      bounds: bbox ? [[bbox[1], bbox[0]], [bbox[3], bbox[2]]] : [[20.94, 52.185], [21.09, 52.275]],
+      fitBoundsOptions: { padding: 24 },
+      attributionControl: { compact: true },
+    });
+    mapRef.current = map;
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+    map.on('load', () => {
+      const empty = lineCollection([]);
+      map.addSource('routes', { type: 'geojson', data: empty });
+      map.addSource('obstructions', { type: 'geojson', data: empty });
+      map.addLayer({ id: 'obstructions-casing', type: 'line', source: 'obstructions',
+        paint: { 'line-color': ['get', 'color'], 'line-width': 9, 'line-opacity': 0.25 } });
+      map.addLayer({ id: 'obstructions-line', type: 'line', source: 'obstructions',
+        paint: { 'line-color': ['get', 'color'], 'line-width': 4 } });
+      map.addLayer({ id: 'routes-current', type: 'line', source: 'routes', filter: ['==', ['get', 'kind'], 'current'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f2f4f7', 'line-width': 4 } });
+      map.addLayer({ id: 'routes-proposal', type: 'line', source: 'routes', filter: ['==', ['get', 'kind'], 'proposal'],
+        layout: { 'line-join': 'round' }, paint: { 'line-color': '#4da3ff', 'line-width': 3, 'line-dasharray': [2, 2] } });
+      setReady(true);
+    });
+    map.on('click', (e) => cb.current.onMapClick?.(e.lngLat.lat, e.lngLat.lng));
+    const ents = entries.current;
+    return () => {
+      ents.forEach((en) => en.marker.remove());
+      ents.clear();
+      map.remove();
+      mapRef.current = null;
+      setReady(false);
+    };
+    // bbox celowo tylko przy tworzeniu mapy
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tiles]);
+
+  // Warstwy liniowe.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    (map.getSource('routes') as GeoJSONSource).setData(lineCollection(routes.map((r) => ({
+      type: 'Feature', properties: { kind: r.kind, id: r.id }, geometry: { type: 'LineString', coordinates: toLngLat(r.line) },
+    }))));
+    (map.getSource('obstructions') as GeoJSONSource).setData(lineCollection(obstructions.map((o) => ({
+      type: 'Feature',
+      properties: { color: o.blocks_routing ? '#ff5a4f' : '#ffb020' },
+      geometry: { type: 'LineString', coordinates: toLngLat(o.line) },
+    }))));
+  }, [ready, routes, obstructions]);
+
+  // Znaczniki (DOM + portale Reacta).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const want = new Map<string, { lat: number; lon: number; anchor: 'left' | 'center'; onClick?: () => void }>();
+    for (const s of sites) want.set(`s${s.id}`, { lat: s.lat, lon: s.lon, anchor: 'left', onClick: () => {
+      const cur = cb.current.sites.find((x) => x.id === s.id);
+      if (cur) cb.current.onSiteClick?.(cur);
+    } });
+    for (const v of vehicles) if (v.pos) want.set(`v${v.id}`, { lat: v.pos.lat, lon: v.pos.lon, anchor: 'center' });
+    for (const o of obstructions) want.set(`o${o.edge_id}`, { lat: o.lat, lon: o.lon, anchor: 'left' });
+    let changed = false;
+    for (const [key, en] of entries.current) {
+      if (!want.has(key)) { en.marker.remove(); entries.current.delete(key); changed = true; }
+    }
+    for (const [key, w] of want) {
+      const have = entries.current.get(key);
+      if (have) { have.marker.setLngLat([w.lon, w.lat]); continue; }
+      const el = document.createElement('div');
+      el.addEventListener('click', (ev) => { ev.stopPropagation(); w.onClick?.(); });
+      el.style.cursor = w.onClick ? 'pointer' : 'default';
+      const marker = new maplibregl.Marker({ element: el, anchor: w.anchor === 'left' ? 'left' : 'center', offset: w.anchor === 'left' ? [-14, 0] : [0, 0] })
+        .setLngLat([w.lon, w.lat]).addTo(map);
+      entries.current.set(key, { el, marker });
+      changed = true;
+    }
+    if (changed) setVer((v) => v + 1);
+  }, [ready, sites, vehicles, obstructions]);
+
+  void ver;
+  const portals: React.ReactNode[] = [];
+  for (const s of sites) {
+    const en = entries.current.get(`s${s.id}`);
+    if (en) portals.push(createPortal(<SiteMarker site={s} selected={s.id === selectedSiteId} />, en.el, `s${s.id}`));
+  }
+  for (const v of vehicles) {
+    const en = entries.current.get(`v${v.id}`);
+    if (en) portals.push(createPortal(<VehicleMarker vehicle={v} />, en.el, `v${v.id}`));
+  }
+  for (const o of obstructions) {
+    const en = entries.current.get(`o${o.edge_id}`);
+    if (en) portals.push(createPortal(<ObstructionMarker o={o} />, en.el, `o${o.edge_id}`));
+  }
+
+  return (
+    <div className={`relative overflow-hidden rounded-lg border border-line bg-bg ${className}`}>
+      <div ref={box} className="absolute inset-0" />
+      {portals}
+      {tiles === 'missing' && (
+        <div className="absolute top-3 left-3 z-10 flex max-w-sm items-start gap-2 rounded-md border border-warn/60 bg-surface px-3 py-2 text-[13px]">
+          <Icon icon={MapPinOff} size={16} className="mt-0.5 shrink-0 text-warn" />
+          <div>
+            <div className="font-medium text-warn">Brak kafli mapy</div>
+            <div className="text-muted">
+              Plik <span className="text-text">{TILES_PATH}</span> jeszcze nie jest dostępny. Warstwy rysowane są na ciemnym tle bez podkładu.
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
