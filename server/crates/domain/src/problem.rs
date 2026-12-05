@@ -197,7 +197,8 @@ impl World {
         let mut outside: BTreeMap<(u32, dto::Product), u32> = BTreeMap::new();
         for o in core.orders.values().filter(|o| o.reserves() && !included.contains(&o.id)) {
             if let Some(s) = o.from_site {
-                *outside.entry((s, o.product)).or_default() += o.qty;
+                let e = outside.entry((s, o.product)).or_default();
+                *e = e.saturating_add(o.qty); // nasycenie: skrajne ilości nie mogą przepełnić sumy
             }
         }
         let mut sources = Vec::new();
