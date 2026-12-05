@@ -1,20 +1,29 @@
 //! sz-domain — projekcja zdarzeń na stan świata, DTO panelu, scenariusz (spec 05 §7).
 //! Zależy od sz-core, sz-sync i typów sz-planner; nie zależy od sz-routing.
 //!
-//! Szkielet S1: `dto` i `Scenario` są kompletne (dane), reszta to sygnatury (`todo!()`) dla R3.
-// Stuby: parametry są jeszcze nieużywane.
-#![allow(unused_variables, dead_code)]
+//! `World` składa stan leniwie z kompletu zdarzeń, więc wynik nie zależy od kolejności ich
+//! dotarcia (spec 03 §7). Czas bieżący wchodzi tylko przez parametry `now_ms`.
 
+use std::collections::BTreeMap;
+
+pub mod access;
+pub mod derive;
 pub mod dto;
 pub mod forecast;
+pub mod problem;
 pub mod scenario;
+pub mod seed;
+pub mod views;
+pub mod why;
+pub mod world;
 
+pub use access::{FacilityFacts, WarehouseFacts};
 pub use dto::Urgency;
 pub use scenario::Scenario;
-
-use sz_core::{Payload, Role};
-use sz_planner::{Params, Plan, Problem};
-use sz_sync::StoredEvent;
+pub use seed::{seed_events, seed_events_with};
+pub use views::MaxIds;
+pub use why::{spec_from_why, why_from_spec, why_sentence};
+pub use world::World;
 
 /// Czasy przejazdu między punktami (sekundy; `u32::MAX` = brak przejazdu).
 /// Implementuje serwer nad `sz_routing::Graph`.
@@ -27,11 +36,6 @@ pub trait TravelTimes {
 pub enum Due {
     OfferExpired { offer_id: u32 },
     DriverSilent { order_id: u32 },
-}
-
-/// Zdarzenia początkowe sztabu ze scenariusza: `(rola autora, subject_id autora, ładunek)`.
-pub fn seed_events(s: &Scenario) -> Vec<(Role, u32, Payload)> {
-    todo!("R3")
 }
 
 /// Dane spoza projekcji, które serwer dokłada do stanu (liczniki, urządzenia, prośby o rolę, meta planu).
@@ -47,31 +51,47 @@ pub struct SnapshotExtras {
     pub plan_computed_at_ms: u64,
     /// Klucze pozycji planu zatwierdzone przez sztab.
     pub plan_approved: Vec<String>,
+    /// Dodatek: linie tras pojazdów `[lat, lon]` (domena nie zna grafu) -> `PlanRoute.line`, `Vehicle.route`.
+    pub route_lines: BTreeMap<u32, Vec<(f64, f64)>>,
+    /// Dodatek: geometria odcinków `[lat, lon]` -> `Obstruction.line`.
+    pub edge_lines: BTreeMap<u32, Vec<(f64, f64)>>,
 }
 
-/// Projekcja zdarzeń: sites, potrzeby, zlecenia, oferty, pojazdy, magazyny, utrudnienia.
-#[derive(Debug)]
-pub struct World;
+/// Klucz pozycji planu: `order:<id>` albo `need:<autor hex>-<seq>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ItemKey {
+    Order(u32),
+    /// Identyfikator potrzeby `<autor hex>-<seq>`.
+    Need(String),
+}
 
-impl World {
-    pub fn new(s: &Scenario) -> World {
-        todo!("R3")
+pub fn order_key(order_id: u32) -> String {
+    format!("order:{order_id}")
+}
+
+pub fn need_key(need_id: &str) -> String {
+    format!("need:{need_id}")
+}
+
+pub fn parse_key(key: &str) -> Option<ItemKey> {
+    if let Some(id) = key.strip_prefix("order:") {
+        return id.parse().ok().map(ItemKey::Order);
     }
-    pub fn apply(&mut self, ev: &StoredEvent) {
-        todo!("R3")
-    }
-    pub fn tick(&mut self, now_ms: u64) -> Vec<Due> {
-        todo!("R3")
-    }
-    pub fn snapshot(&self, now_ms: u64, plan: Option<&Plan>, extras: &SnapshotExtras) -> dto::State {
-        todo!("R3")
-    }
-    pub fn planning_problem(&self, now_ms: u64, tt: &dyn TravelTimes, params: &Params) -> Problem {
-        todo!("R3")
-    }
+    key.strip_prefix("need:").filter(|s| s.contains('-')).map(|s| ItemKey::Need(s.to_string()))
 }
 
 /// Klasa pilności z czasu pozostałego do terminu (spec 04 §1).
 pub fn urgency(left_min: i64, life_threat: bool) -> Urgency {
-    todo!("R3")
+    if life_threat || left_min <= 120 {
+        Urgency::Critical
+    } else if left_min <= 360 {
+        Urgency::High
+    } else if left_min <= 1440 {
+        Urgency::Normal
+    } else {
+        Urgency::Low
+    }
 }
+
+#[cfg(test)]
+mod tests;
