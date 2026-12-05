@@ -5,8 +5,9 @@ import { createElement } from 'react';
 
 afterEach(() => {
   cleanup();
-  localStorage.clear();
-  sessionStorage.clear();
+  // Test integracyjny na prawdziwym serwerze działa w środowisku node (bez DOM) — tam nie ma pamięci przeglądarki.
+  if (typeof localStorage !== 'undefined') localStorage.clear();
+  if (typeof sessionStorage !== 'undefined') sessionStorage.clear();
 });
 
 // jsdom nie ma ResizeObserver (używa go widok topologii).
@@ -18,7 +19,7 @@ class RO {
 globalThis.ResizeObserver ??= RO as unknown as typeof ResizeObserver;
 
 // jsdom nie ma matchMedia (animacje listy sprawdzają prefers-reduced-motion).
-window.matchMedia ??= ((query: string) => ({
+if (typeof window !== 'undefined') window.matchMedia ??= ((query: string) => ({
   matches: false, media: query, onchange: null,
   addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false,
 })) as unknown as typeof window.matchMedia;
