@@ -9,8 +9,8 @@ import { AVAIL_LABEL, OBSTRUCTION_KIND_LABEL } from '../ui/labels';
 import { useNow } from '../store';
 
 /** zoom < 13: tylko ikony (nazwa w podpowiedzi); szpitale i magazyny zachowują nazwę. */
-export function SiteMarker({ site, selected, zoom }: { site: Site; selected?: boolean; zoom: number }) {
-  const showLabel = zoom >= 13 || site.kind === 'hospital' || site.kind === 'warehouse';
+export function SiteMarker({ site, selected, zoom, hideLabel }: { site: Site; selected?: boolean; zoom: number; hideLabel?: boolean }) {
+  const showLabel = !hideLabel && (zoom >= 13 || site.kind === 'hospital' || site.kind === 'warehouse');
   const showAge = zoom >= 13;
   const color = site.status ? AVAIL_COLOR[site.status.avail] : 'var(--color-muted)';
   return (
@@ -63,4 +63,9 @@ export function ObstructionMarker({ o, zoom }: { o: Obstruction; zoom: number })
       </span>
     </div>
   );
+}
+
+/** Znacznik klikniętego miejsca: pierścień w kolorze akcentu, środek w punkcie kliknięcia. */
+export function SpotMarker() {
+  return <div className="pointer-events-none size-5 rounded-full border-2 border-accent bg-accent/25" aria-label="Wskazane miejsce" />;
 }

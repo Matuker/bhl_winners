@@ -20,7 +20,7 @@ export function StockBar({ state, canCmd, onEdit }: { state: State | null; canCm
   );
   const off = canCmd ? undefined : 'Brak połączenia z serwerem';
   return (
-    <Panel title="Magazyny i prognoza" className="h-[236px] shrink-0" bodyClassName="flex min-h-0 divide-x divide-line">
+    <Panel title="Magazyny i prognoza" className="h-[clamp(160px,24vh,236px)] shrink-0" bodyClassName="flex min-h-0 divide-x divide-line">
       {!state ? <Empty>Czekam na pierwszy stan z serwera.</Empty> : (
         <>
           <div className="flex min-w-0 flex-1 divide-x divide-line overflow-x-auto">

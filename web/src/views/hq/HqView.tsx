@@ -50,7 +50,7 @@ export function HqView() {
   const openTransport = (preset?: { product?: Product; to_site?: Id }) => setDialog({ t: 'transport', preset });
 
   return (
-    <div className="relative flex h-full min-h-[780px] flex-col gap-2 p-2">
+    <div className="relative flex h-full min-h-[600px] flex-col gap-2 p-2">
       <div className="flex h-9 shrink-0 items-center gap-2">
         <Button variant="primary" icon={Truck} disabled={!canCmd || !state} title={off} onClick={() => openTransport(selectedSite ? { to_site: selectedSite } : undefined)}>
           Zleć przewóz

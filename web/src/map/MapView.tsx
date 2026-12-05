@@ -9,7 +9,7 @@ import { MapPinOff } from 'lucide-react';
 import type { Id, Obstruction, Site, Vehicle } from '../api/types';
 import { Icon } from '../ui/Icon';
 import { buildBlankStyle, buildStyle, TILES_PATH } from './style';
-import { ObstructionMarker, SiteMarker, VehicleMarker } from './markers';
+import { ObstructionMarker, SiteMarker, SpotMarker, VehicleMarker } from './markers';
 
 /** Linie w kontrakcie to pary [lat, lon]; MapLibre chce [lon, lat]. Jedyne miejsce konwersji. */
 const toLngLat = (line: [number, number][]): [number, number][] => line.map(([lat, lon]) => [lon, lat]);
@@ -26,8 +26,24 @@ export type MapViewProps = {
   selectedSiteId?: Id | null;
   onSiteClick?: (site: Site) => void;
   onMapClick?: (lat: number, lon: number) => void;
+  /** Znacznik klikniętego miejsca (np. miejsce zgłaszanego utrudnienia). */
+  spot?: { lat: number; lon: number } | null;
   className?: string;
 };
+
+/** Obszar danych powiększony o margines: mapa nie wychodzi poza niego przy przesuwaniu. */
+function paddedBounds(bbox: [number, number, number, number] | undefined): [[number, number], [number, number]] {
+  const [la0, lo0, la1, lo1] = bbox ?? [52.185, 20.94, 52.275, 21.09];
+  const dLa = (la1 - la0) * 0.25;
+  const dLo = (lo1 - lo0) * 0.25;
+  return [[lo0 - dLo, la0 - dLa], [lo1 + dLo, la1 + dLa]];
+}
+
+/** Przybliżony prostokąt etykiety punktu w pikselach ekranu (ikona 28 px + nazwa 11 px). */
+function labelBox(name: string, x: number, y: number) {
+  const w = 28 + 6 + name.length * 6.4 + 12;
+  return { x0: x - 14, x1: x - 14 + w, y0: y - 15, y1: y + 15 };
+}
 
 let protocolAdded = false;
 function ensureProtocol() {
@@ -48,11 +64,14 @@ async function checkTiles(): Promise<boolean> {
   }
 }
 
+/** MapLibre nie czyta zmiennych CSS, więc kolor tokenu odczytujemy z arkusza stylów. */
+const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
 type Entry = { el: HTMLDivElement; marker: maplibregl.Marker };
 
 const lineCollection = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features });
 
-export function MapView({ sites = [], vehicles = [], routes = [], obstructions = [], bbox, selectedSiteId, onSiteClick, onMapClick, className = '' }: MapViewProps) {
+export function MapView({ sites = [], vehicles = [], routes = [], obstructions = [], bbox, selectedSiteId, onSiteClick, onMapClick, spot, className = '' }: MapViewProps) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const entries = useRef(new Map<string, Entry>());
@@ -60,6 +79,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
   const [ready, setReady] = useState(false);
   const [ver, setVer] = useState(0);
   const [zoom, setZoom] = useState(12);
+  const [view, setView] = useState(0);
   const cb = useRef({ onSiteClick, onMapClick, sites });
   cb.current = { onSiteClick, onMapClick, sites };
 
@@ -80,6 +100,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
       bounds: bbox ? [[bbox[1], bbox[0]], [bbox[3], bbox[2]]] : [[20.94, 52.185], [21.09, 52.275]],
       fitBoundsOptions: { padding: 24 },
       minZoom: 10,
+      maxBounds: paddedBounds(bbox),
       attributionControl: { compact: true },
     });
     mapRef.current = map;
@@ -93,17 +114,16 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
       const empty = lineCollection([]);
       map.addSource('routes', { type: 'geojson', data: empty });
       map.addSource('obstructions', { type: 'geojson', data: empty });
-      map.addLayer({ id: 'obstructions-casing', type: 'line', source: 'obstructions',
-        paint: { 'line-color': ['get', 'color'], 'line-width': 9, 'line-opacity': 0.25 } });
       map.addLayer({ id: 'obstructions-line', type: 'line', source: 'obstructions',
         paint: { 'line-color': ['get', 'color'], 'line-width': 4 } });
       map.addLayer({ id: 'routes-current', type: 'line', source: 'routes', filter: ['==', ['get', 'kind'], 'current'],
-        layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f2f4f7', 'line-width': 4 } });
+        layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': token('--color-primary'), 'line-width': 4 } });
       map.addLayer({ id: 'routes-proposal', type: 'line', source: 'routes', filter: ['==', ['get', 'kind'], 'proposal'],
-        layout: { 'line-join': 'round' }, paint: { 'line-color': '#4da3ff', 'line-width': 3, 'line-dasharray': [2, 2] } });
+        layout: { 'line-join': 'round' }, paint: { 'line-color': token('--color-accent'), 'line-width': 3, 'line-dasharray': [2, 2] } });
       setReady(true);
     });
     map.on('zoom', () => setZoom(map.getZoom()));
+    map.on('moveend', () => setView((v) => v + 1));
     map.on('click', (e) => cb.current.onMapClick?.(e.lngLat.lat, e.lngLat.lng));
     const ents = entries.current;
     return () => {
@@ -127,7 +147,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
     }))));
     (map.getSource('obstructions') as GeoJSONSource | undefined)?.setData(lineCollection(obstructions.map((o) => ({
       type: 'Feature',
-      properties: { color: o.blocks_routing ? '#ff5a4f' : '#ffb020' },
+      properties: { color: o.blocks_routing ? token('--color-critical') : token('--color-warn') },
       geometry: { type: 'LineString', coordinates: toLngLat(o.line) },
     }))));
   }, [ready, routes, obstructions]);
@@ -143,6 +163,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
     } });
     for (const v of vehicles) if (v.pos) want.set(`v${v.id}`, { lat: v.pos.lat, lon: v.pos.lon, anchor: 'center' });
     for (const o of obstructions) want.set(`o${o.edge_id}`, { lat: o.lat, lon: o.lon, anchor: 'left' });
+    if (spot) want.set('spot', { lat: spot.lat, lon: spot.lon, anchor: 'center' });
     let changed = false;
     for (const [key, en] of entries.current) {
       if (!want.has(key)) { en.marker.remove(); entries.current.delete(key); changed = true; }
@@ -159,13 +180,37 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
       changed = true;
     }
     if (changed) setVer((v) => v + 1);
-  }, [ready, sites, vehicles, obstructions]);
+  }, [ready, sites, vehicles, obstructions, spot]);
+
+  // Centrowanie na wybranym punkcie (bez zmiany przybliżenia, chyba że mapa jest oddalona).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || selectedSiteId == null) return;
+    const s = cb.current.sites.find((x) => x.id === selectedSiteId);
+    if (s) map.easeTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 13), duration: 400 });
+  }, [ready, selectedSiteId]);
+
+  // Ukrywanie nachodzących na siebie etykiet punktów: ważniejsze (wybrany, szpital, magazyn) wygrywają.
+  const hidden = new Set<Id>();
+  const map0 = mapRef.current;
+  if (map0 && ready) {
+    void view;
+    const rank = (s: Site) => (s.id === selectedSiteId ? 0 : s.kind === 'hospital' ? 1 : s.kind === 'warehouse' ? 2 : 3);
+    const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    for (const s of [...sites].sort((a, b) => rank(a) - rank(b) || a.id - b.id)) {
+      const p = map0.project([s.lon, s.lat]);
+      const b = labelBox(s.name, p.x, p.y);
+      const clash = placed.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+      if (clash && s.id !== selectedSiteId) hidden.add(s.id);
+      else placed.push(b);
+    }
+  }
 
   void ver;
   const portals: React.ReactNode[] = [];
   for (const s of sites) {
     const en = entries.current.get(`s${s.id}`);
-    if (en) portals.push(createPortal(<SiteMarker site={s} selected={s.id === selectedSiteId} zoom={zoom} />, en.el, `s${s.id}`));
+    if (en) portals.push(createPortal(<SiteMarker site={s} selected={s.id === selectedSiteId} zoom={zoom} hideLabel={hidden.has(s.id)} />, en.el, `s${s.id}`));
   }
   for (const v of vehicles) {
     const en = entries.current.get(`v${v.id}`);
@@ -175,6 +220,9 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
     const en = entries.current.get(`o${o.edge_id}`);
     if (en) portals.push(createPortal(<ObstructionMarker o={o} zoom={zoom} />, en.el, `o${o.edge_id}`));
   }
+
+  const spotEn = entries.current.get('spot');
+  if (spot && spotEn) portals.push(createPortal(<SpotMarker />, spotEn.el, 'spot'));
 
   return (
     <div className={`overflow-hidden rounded-lg border border-line bg-bg ${className || "relative"}`}>

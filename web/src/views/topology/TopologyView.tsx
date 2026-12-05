@@ -53,7 +53,21 @@ function Tag({ x, y, text, color, size, solid }: { x: number; y: number; text: s
   );
 }
 
-function FlightMark({ f, now, a, b, s, width }: { f: Flight; now: number; a: P; b: P; s: number; width: number }) {
+type Box = { x0: number; x1: number; y0: number; y1: number };
+
+/** Prostokąty podpisów węzłów (pod kółkiem): etykiety lotu ich nie przykrywają. */
+function labelBoxes(nodes: { id: string; label: string }[], pos: Map<string, P>, s: number): Box[] {
+  const R = 34 * s, fs = Math.max(14, 22 * s), lh = Math.max(16, 26 * s);
+  return nodes.flatMap((n) => {
+    const p = pos.get(n.id);
+    if (!p) return [];
+    const lines = wrap(n.label);
+    const w = Math.max(...lines.map((l) => l.length)) * fs * 0.6;
+    return [{ x0: p.x - w / 2, x1: p.x + w / 2, y0: p.y + R + 26 * s - fs, y1: p.y + R + 26 * s + (lines.length - 1) * lh + fs * 0.4 }];
+  });
+}
+
+function FlightMark({ f, now, a, b, s, width, boxes }: { f: Flight; now: number; a: P; b: P; s: number; width: number; boxes: Box[] }) {
   const R = 34 * s + 6;
   const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   const u = { x: (b.x - a.x) / d, y: (b.y - a.y) / d };
@@ -64,7 +78,16 @@ function FlightMark({ f, now, a, b, s, width }: { f: Flight; now: number; a: P; 
   else frac = easeInOut(p);
   const pt = lerp(A, B, frac);
   const size = Math.max(f.mode === 'contact' ? 12 : 14, (f.mode === 'contact' ? 16 : 22) * s);
-  const lx = clamp(pt.x, size * 6, width - size * 6), ly = pt.y - 26 * s;
+  const lx = clamp(pt.x, size * 6, width - size * 6);
+  let ly = pt.y - 26 * s;
+  {
+    // Etykieta lotu nie może nachodzić na podpis węzła: gdy nachodzi, spada pod ten podpis.
+    const tw = (f.label.length * size * 0.58 + size * 1.2) / 2, th = size * 0.9;
+    const cy = f.mode === 'contact' ? ly + 6 * s : ly;
+    for (const bx of boxes) {
+      if (lx - tw < bx.x1 && lx + tw > bx.x0 && cy - th < bx.y1 && cy + th > bx.y0) ly += bx.y1 + th + 4 - cy;
+    }
+  }
   if (f.mode === 'contact') {
     return (
       <g>
@@ -92,6 +115,7 @@ function Topology({ engine, now, w, h }: { engine: Engine; now: number; w: numbe
   const active = new Map<string, Flight>();
   for (const f of engine.flights) active.set([f.from, f.to].sort().join('|'), f);
   const pulses = engine.pulses;
+  const boxes = labelBoxes(nodes, pos, s);
   const empty = engine.edges.size === 0 && engine.flights.length === 0;
   return (
     <svg width={w} height={h} className="block select-none" fontFamily="var(--font-sans)">
@@ -133,7 +157,7 @@ function Topology({ engine, now, w, h }: { engine: Engine; now: number; w: numbe
       })}
       {engine.flights.map((f) => {
         const a = pos.get(f.from), b = pos.get(f.to);
-        return a && b ? <FlightMark key={f.id} f={f} now={now} a={a} b={b} s={s} width={w} /> : null;
+        return a && b ? <FlightMark key={f.id} f={f} now={now} a={a} b={b} s={s} width={w} boxes={boxes} /> : null;
       })}
       {engine.notes.map((n, i) => {
         const p = pos.get(n.node);

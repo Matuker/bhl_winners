@@ -45,7 +45,7 @@ export function DispatcherView() {
             ))}
           </div>
           {carrier && (
-            <button type="button" className="mt-3 text-[13px] text-muted underline" onClick={() => setChanging(false)}>Anuluj</button>
+            <Button size="sm" className="mt-3" onClick={() => setChanging(false)}>Anuluj</Button>
           )}
         </Panel>
       </div>

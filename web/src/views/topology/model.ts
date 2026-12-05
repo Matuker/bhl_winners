@@ -34,6 +34,15 @@ export const TRANSPORT_LABEL: Record<Via, string> = {
 };
 export const isMesh = (v: Via) => v === 'nearby' || v === 'lan' || v === 'sim';
 
+/** Rodzaje zdarzeń z protokołu (nazwy techniczne) po polsku; nieznane pokazujemy bez zmian. */
+export const EVENT_KIND_LABEL: Record<string, string> = {
+  NeedReported: 'zgłoszenie potrzeby',
+  StockReported: 'stan magazynu',
+  OrderConfirmed: 'potwierdzenie zlecenia',
+  ObstructionReported: 'zgłoszenie utrudnienia',
+  PositionReported: 'pozycja pojazdu',
+};
+
 export const REJECT_LABEL: Record<string, string> = {
   malformed: 'uszkodzony komunikat',
   unknown_author: 'nieznany autor',
@@ -62,11 +71,11 @@ export function isContact(h: Hop): boolean {
   return h.events === 0 && h.rejected === 0;
 }
 
-/** „NeedReported · 105 B”; bez próbki: „2 zdarzenia · 164 B”; kontakt bez zmian: „bez zmian · 80 B”. */
+/** „zgłoszenie potrzeby · 105 B”; bez próbki: „2 zdarzenia · 164 B”; kontakt bez zmian: „bez zmian · 80 B”. */
 export function hopLabel(h: Hop): string {
   if (isContact(h)) return `bez zmian · ${bytesTxt(h.bytes)}`;
   const s = h.sample[0];
   const extra = h.sample.length > 1 ? ` +${h.sample.length - 1}` : '';
-  const what = s ? `${s.kind}${extra}` : `${h.events} ${plural(h.events, 'zdarzenie', 'zdarzenia', 'zdarzeń')}`;
+  const what = s ? `${EVENT_KIND_LABEL[s.kind] ?? s.kind}${extra}` : `${h.events} ${plural(h.events, 'zdarzenie', 'zdarzenia', 'zdarzeń')}`;
   return `${what} · ${bytesTxt(h.bytes)}`;
 }
