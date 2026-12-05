@@ -34,8 +34,25 @@ pub fn tmp_db(tag: &str) -> (PathBuf, PathBuf) {
 
 // ───────────────────────── HTTP ─────────────────────────
 
-pub fn http(addr: &str, method: &str, path: &str, actor: Option<&str>, ctype: &str, body: &[u8]) -> (u16, Vec<u8>) {
-    let mut s = TcpStream::connect(addr).expect("połączenie z serwerem");
+/// Gdzie przerwało się żądanie; od tego zależy, czy wolno je powtórzyć.
+#[derive(Debug)]
+pub enum HttpErr {
+    /// Nie udało się nawiązać połączenia: żądanie na pewno nie dotarło.
+    Connect(std::io::Error),
+    /// Połączenie było, ale serwer nie oddał ani bajtu odpowiedzi (reset/zamknięcie): nie wiadomo, czy żądanie zostało wykonane.
+    NoResponse(std::io::Error),
+    /// Odpowiedź urwana albo nie do odczytu: błąd serwera, nigdy nie maskowany.
+    Broken(String),
+}
+
+fn conn_lost(e: &std::io::Error) -> bool {
+    use std::io::ErrorKind::*;
+    matches!(e.kind(), ConnectionRefused | ConnectionReset | ConnectionAborted | BrokenPipe | UnexpectedEof)
+}
+
+/// Jedna próba żądania, bez ponawiania.
+pub fn try_http(addr: &str, method: &str, path: &str, actor: Option<&str>, ctype: &str, body: &[u8]) -> Result<(u16, Vec<u8>), HttpErr> {
+    let mut s = TcpStream::connect(addr).map_err(HttpErr::Connect)?;
     s.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
     let mut head = format!("{method} {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Length: {}\r\n", body.len());
     if let Some(a) = actor {
@@ -45,16 +62,54 @@ pub fn http(addr: &str, method: &str, path: &str, actor: Option<&str>, ctype: &s
         head.push_str(&format!("Content-Type: {ctype}\r\n"));
     }
     head.push_str("\r\n");
-    s.write_all(head.as_bytes()).unwrap();
-    s.write_all(body).unwrap();
+    let sent = s.write_all(head.as_bytes()).and_then(|_| s.write_all(body));
     let mut buf = Vec::new();
-    s.read_to_end(&mut buf).unwrap();
-    let split = buf.windows(4).position(|w| w == b"\r\n\r\n").expect("koniec nagłówków") + 4;
+    let read = s.read_to_end(&mut buf);
+    if buf.is_empty() {
+        // Reset może przyjść przy zapisie albo przy odczycie; w obu przypadkach odpowiedzi nie było.
+        if let Err(e) = sent {
+            return Err(if conn_lost(&e) { HttpErr::NoResponse(e) } else { HttpErr::Broken(format!("zapis żądania: {e}")) });
+        }
+        return match read {
+            Err(e) if conn_lost(&e) => Err(HttpErr::NoResponse(e)),
+            Err(e) => Err(HttpErr::Broken(format!("odczyt odpowiedzi: {e}"))),
+            Ok(_) => Err(HttpErr::NoResponse(std::io::Error::from(std::io::ErrorKind::UnexpectedEof))),
+        };
+    }
+    if let Err(e) = read {
+        return Err(HttpErr::Broken(format!("odpowiedź urwana: {e}")));
+    }
+    parse_response(buf)
+}
+
+fn parse_response(buf: Vec<u8>) -> Result<(u16, Vec<u8>), HttpErr> {
+    let Some(split) = buf.windows(4).position(|w| w == b"\r\n\r\n").map(|p| p + 4) else {
+        return Err(HttpErr::Broken("brak końca nagłówków odpowiedzi".into()));
+    };
     let hdr = String::from_utf8_lossy(&buf[..split]).to_lowercase();
-    let status: u16 = hdr.split_whitespace().nth(1).unwrap().parse().unwrap();
+    let status: u16 = hdr.split_whitespace().nth(1).and_then(|x| x.parse().ok()).ok_or_else(|| HttpErr::Broken(format!("zły wiersz statusu: {hdr}")))?;
     let raw = &buf[split..];
     let body = if hdr.contains("transfer-encoding: chunked") { dechunk(raw) } else { raw.to_vec() };
-    (status, body)
+    Ok((status, body))
+}
+
+/// Żądanie z ponawianiem wyłącznie błędów sprzed odpowiedzi (limit 10 s):
+/// - błąd łączenia (refused/reset/aborted): żądanie nie dotarło, więc ponawiamy każdą metodę;
+/// - reset po nawiązaniu połączenia bez ani jednego bajtu odpowiedzi: ponawiamy tylko GET/HEAD
+///   (idempotentne); POST/PUT/DELETE nie, bo nie wiadomo, czy serwer go wykonał — wtedy test pada z jasnym błędem;
+/// - jakakolwiek odpowiedź HTTP (także 5xx) i odpowiedź urwana w połowie: bez ponawiania.
+pub fn http(addr: &str, method: &str, path: &str, actor: Option<&str>, ctype: &str, body: &[u8]) -> (u16, Vec<u8>) {
+    let t = Instant::now();
+    let idempotent = matches!(method, "GET" | "HEAD");
+    loop {
+        match try_http(addr, method, path, actor, ctype, body) {
+            Ok(r) => return r,
+            Err(HttpErr::Connect(e)) if conn_lost(&e) && t.elapsed() < Duration::from_secs(10) => {}
+            Err(HttpErr::NoResponse(e)) if idempotent && t.elapsed() < Duration::from_secs(10) && conn_lost(&e) => {}
+            Err(e) => panic!("{method} {path}: {e:?}"),
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
 }
 
 fn dechunk(mut b: &[u8]) -> Vec<u8> {
@@ -131,12 +186,19 @@ impl Srv {
             .stderr(Stdio::null())
             .spawn()
             .expect("start sz-server");
-        let srv = Srv { child, addr };
+        let mut srv = Srv { child, addr };
+        // Gotowość = odpowiedź 200 na GET /v1/bootstrap. Błędy połączenia (refused/reset) w tym czasie
+        // oznaczają „jeszcze nie gotowy”; proces, który zakończył się sam, kończy czekanie od razu.
         poll("start serwera", 30, || {
-            TcpStream::connect(&srv.addr).ok().and_then(|_| {
-                let (st, _) = http(&srv.addr, "GET", "/v1/bootstrap", None, "", &[]);
-                (st == 200).then_some(())
-            })
+            if let Ok(Some(code)) = srv.child.try_wait() {
+                panic!("sz-server zakończył się przed startem: {code}");
+            }
+            match try_http(&srv.addr, "GET", "/v1/bootstrap", None, "", &[]) {
+                Ok((200, _)) => Some(()),
+                Ok((st, _)) => panic!("start serwera: /v1/bootstrap -> {st}"),
+                Err(HttpErr::Broken(m)) => panic!("start serwera: {m}"),
+                Err(_) => None,
+            }
         });
         srv
     }
