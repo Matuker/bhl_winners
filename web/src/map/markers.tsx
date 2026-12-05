@@ -6,7 +6,7 @@ import { fmtDuration } from '../ui/format';
 import { Icon } from '../ui/Icon';
 import { AVAIL_COLOR, OBSTRUCTION_ICON, SITE_ICON } from '../ui/icons';
 import { AVAIL_LABEL, OBSTRUCTION_KIND_LABEL } from '../ui/labels';
-import { useNow } from '../store';
+import { useVehicleContact } from '../store';
 
 /** zoom < 13: tylko ikony (nazwa w podpowiedzi); szpitale i magazyny zachowują nazwę. */
 export function SiteMarker({ site, selected, zoom, hideLabel }: { site: Site; selected?: boolean; zoom: number; hideLabel?: boolean }) {
@@ -33,9 +33,7 @@ export function SiteMarker({ site, selected, zoom, hideLabel }: { site: Site; se
 }
 
 export function VehicleMarker({ vehicle, zoom }: { vehicle: Vehicle; zoom: number }) {
-  const now = useNow();
-  const since = vehicle.last_contact_ms != null ? now - vehicle.last_contact_ms : null;
-  const stale = since == null || since > 5 * 60000;
+  const { since, stale } = useVehicleContact(vehicle.last_contact_ms);
   return (
     <div className={`flex items-center gap-1.5 rounded-md border bg-bg px-1.5 py-1 select-none ${stale ? 'border-line text-muted' : 'border-accent text-text'}`}>
       <Icon icon={Truck} size={14} className={stale ? 'text-muted' : 'text-accent'} />
