@@ -69,12 +69,14 @@ class DeviceIdentityService implements IdentityService, DeviceKeySource {
     required this.demoPhrase,
     required ResettableVerifier? verifier,
     required EnrollFn? enroll,
+    required void Function()? onReset,
     required this.vehicleCarrier,
     required int Function() nowMs,
   })  : _kv = kv,
         _kp = keypair,
         _verifier = verifier,
         _enroll = enroll,
+        _onReset = onReset,
         _nowMs = nowMs {
     _identity = _compute();
     _sub = node.changes.listen((c) {
@@ -90,6 +92,7 @@ class DeviceIdentityService implements IdentityService, DeviceKeySource {
     String demoPhrase = kDemoPhrase,
     ResettableVerifier? verifier,
     EnrollFn? enroll,
+    void Function()? onReset,
     Map<int, int> vehicleCarrier = kVehicleCarrier,
     int Function()? nowMs,
   }) async {
@@ -108,6 +111,7 @@ class DeviceIdentityService implements IdentityService, DeviceKeySource {
       demoPhrase: demoPhrase,
       verifier: verifier,
       enroll: enroll,
+      onReset: onReset,
       vehicleCarrier: vehicleCarrier,
       nowMs: nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
     );
@@ -122,6 +126,7 @@ class DeviceIdentityService implements IdentityService, DeviceKeySource {
   final KeyValueStore _kv;
   final ResettableVerifier? _verifier;
   final EnrollFn? _enroll;
+  final void Function()? _onReset;
   final int Function() _nowMs;
 
   Keypair _kp;
@@ -193,6 +198,7 @@ class DeviceIdentityService implements IdentityService, DeviceKeySource {
     _kv.remove(_kEnrollCode);
     final seed = _randomSeed();
     _setKey(await Keypair.fromSeed(seed), hexSeed: hexOf(seed));
+    _onReset?.call(); // silnik zapomina potwierdzeń starych zdarzeń
   }
 
   void _setKey(Keypair kp, {required String hexSeed}) {

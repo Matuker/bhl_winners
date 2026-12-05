@@ -372,15 +372,42 @@ class ObstructionMarker extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Center(
-        child: Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: SzColors.surface,
-            borderRadius: BorderRadius.circular(SzRadius.small),
-            border: Border.all(color: SzColors.critical, width: 2),
+        child: Semantics(
+          label: 'Wiarygodność: ${credibilityLabel(obstruction.level)}',
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: SzColors.surface,
+                  borderRadius: BorderRadius.circular(SzRadius.small),
+                  border: Border.all(color: SzColors.critical, width: 2),
+                ),
+                child: Icon(obstructionKindIcon(obstruction.kind), size: 20, color: SzColors.critical),
+              ),
+              const SizedBox(height: 3),
+              // Segmenty jak w CredibilityBar: wypełnione = poziom wiarygodności (bez tekstu, bo znacznik jest mały).
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < 3; i++) ...[
+                    if (i > 0) const SizedBox(width: 2),
+                    Container(
+                      width: 9,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: i < credibilitySegments(obstruction.level) ? SzColors.text : SzColors.surface,
+                        borderRadius: BorderRadius.circular(1.5),
+                        border: Border.all(color: SzColors.text, width: 1),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
           ),
-          child: Icon(obstructionKindIcon(obstruction.kind), size: 20, color: SzColors.critical),
         ),
       ),
     );

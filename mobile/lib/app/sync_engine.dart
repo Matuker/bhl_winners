@@ -407,19 +407,32 @@ class SyncEngine implements SyncControl {
     return more;
   }
 
+  /// Zapomina potwierdzenia serwera dla starych zdarzeń (po resecie urządzenia).
+  void forgetAcks() {
+    _acks.clear();
+    _flushStatus();
+  }
+
   Future<void> _bootstrap(ServerClient server) async {
     final t0 = _nowMs();
+    Object? raw;
     try {
       final m = await server.bootstrap();
-      final t1 = _nowMs();
-      final serverMs = (m['server_ms'] as num?)?.toInt();
-      if (serverMs != null) _skewMs = serverMs - (t0 + (t1 - t0) ~/ 2);
-      _needBootstrap = false;
+      raw = m['server_ms'];
     } on ServerHttpError {
       _needBootstrap = false; // serwer bez bootstrapu nie blokuje synchronizacji
+      return;
     } on FormatException {
       _needBootstrap = false;
+      return;
     }
+    final t1 = _nowMs();
+    if (raw != null && raw is! num) {
+      // Nieoczekiwany kształt odpowiedzi to nieudany kontakt: łapie go _serverRound (lastError), bootstrap powtórzymy.
+      throw FormatException('pole server_ms ma zły typ (${raw.runtimeType})');
+    }
+    if (raw is num) _skewMs = raw.toInt() - (t0 + (t1 - t0) ~/ 2);
+    _needBootstrap = false;
   }
 
   /// Odtwarza wiedzę klienta o stanie serwera z odpowiedzi (klient jej nie wystawia):
