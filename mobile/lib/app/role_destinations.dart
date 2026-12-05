@@ -1,0 +1,87 @@
+// Dolna nawigacja per rola (docs/spec/07-mobile.md, sekcja 6).
+// Każda paczka ekranów podmienia WYŁĄCZNIE builder swoich pozycji w funkcji swojej roli.
+// Pozycje bez ekranu pokazują `PlannedScreen` (jawna informacja, nie atrapa danych).
+// Ekran łączności otwiera się z paska łączności, a aktywacja z ikony w nagłówku roli.
+
+import 'package:flutter/material.dart';
+
+import '../contracts/models.dart';
+import '../features/driver/driver_home.dart';
+import '../features/facility/facility_home.dart';
+import '../features/resident/resident_home.dart';
+import '../features/warehouse/warehouse_home.dart';
+import 'planned_screen.dart';
+
+class RoleDestination {
+  const RoleDestination({required this.label, required this.icon, required this.builder});
+
+  final String label;
+  final IconData icon;
+  final WidgetBuilder builder;
+}
+
+List<RoleDestination> destinationsFor(Role role) => switch (role) {
+      Role.driver => driverDestinations(),
+      Role.facility => facilityDestinations(),
+      Role.warehouse => warehouseDestinations(),
+      Role.resident => residentDestinations(),
+    };
+
+List<RoleDestination> driverDestinations() => [
+      RoleDestination(label: 'Kolejka', icon: Icons.checklist_outlined, builder: (_) => const DriverHome()),
+      RoleDestination(
+        label: 'Mapa',
+        icon: Icons.map_outlined,
+        builder: (_) => const PlannedScreen('Mapa kierowcy'),
+      ),
+    ];
+
+List<RoleDestination> facilityDestinations() => [
+      RoleDestination(
+        label: 'Placówka',
+        icon: Icons.local_hospital_outlined,
+        builder: (_) => const FacilityHome(),
+      ),
+      RoleDestination(
+        label: 'Zgłoś',
+        icon: Icons.add_circle_outline,
+        builder: (_) => const PlannedScreen('Zgłoś potrzebę'),
+      ),
+      RoleDestination(
+        label: 'Zgłoszenia',
+        icon: Icons.timeline_outlined,
+        builder: (_) => const PlannedScreen('Moje zgłoszenia'),
+      ),
+      RoleDestination(
+        label: 'Mapa',
+        icon: Icons.map_outlined,
+        builder: (_) => const PlannedScreen('Mapa pomocy'),
+      ),
+    ];
+
+List<RoleDestination> warehouseDestinations() => [
+      RoleDestination(
+        label: 'Magazyn',
+        icon: Icons.warehouse_outlined,
+        builder: (_) => const WarehouseHome(),
+      ),
+      RoleDestination(
+        label: 'Do wydania',
+        icon: Icons.outbox_outlined,
+        builder: (_) => const PlannedScreen('Do wydania'),
+      ),
+    ];
+
+List<RoleDestination> residentDestinations() => [
+      RoleDestination(label: 'Mapa', icon: Icons.map_outlined, builder: (_) => const ResidentHome()),
+      RoleDestination(
+        label: 'Komunikaty',
+        icon: Icons.campaign_outlined,
+        builder: (_) => const PlannedScreen('Komunikaty sztabu'),
+      ),
+      RoleDestination(
+        label: 'Mój telefon',
+        icon: Icons.phone_android_outlined,
+        builder: (_) => const PlannedScreen('Twój telefon pomaga'),
+      ),
+    ];
