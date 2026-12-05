@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Check, Download, Plus, Trash2 } from 'lucide-react';
 import type { Info, OrderState, State, Urgency } from '../../api/types';
 import mockState from '../../mocks/state.json';
@@ -7,6 +7,7 @@ import { useNow } from '../../store';
 import {
   AgeTag, AVAIL_LABEL, Badge, Button, ConnectionBanner, Countdown, CountdownBar, CredibilityBar, Icon,
   NEED_STATE_LABEL, OBSTRUCTION_ICON, OBSTRUCTION_KIND_LABEL, ORDER_STATE_LABEL, Panel, PRODUCT_LABEL, PRODUCTS,
+  Field, Modal, Select, Switch, TextInput,
   SITE_ICON, SITE_KIND_LABEL, Sparkline, StateSteps, UrgencyTag, URGENCY_LABEL, AVAIL_COLOR,
 } from '../../ui';
 
@@ -47,6 +48,37 @@ const mkInfo = (now: number, ageMin: number, via: Info['via'] = 'server', via_la
 });
 
 const STATES: OrderState[] = ['unassigned', 'offered', 'awaiting_driver', 'confirmed', 'picked_up', 'delivered', 'closed', 'cancelled'];
+
+function FormSamples() {
+  const [sw, setSw] = useState(true);
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Pole: domyślne" hint="Podpowiedź pod polem"><TextInput defaultValue="Wartość" /></Field>
+        <Field label="Pole: fokus (kliknij lub Tab)"><TextInput placeholder="Wpisz tekst" /></Field>
+        <Field label="Pole: błąd" error="Podaj liczbę większą od zera."><TextInput defaultValue="0" /></Field>
+        <Field label="Pole: wyłączone"><TextInput disabled defaultValue="Niedostępne" /></Field>
+        <Field label="Lista: domyślna"><Select defaultValue="b"><option value="a">Pierwsza</option><option value="b">Druga</option></Select></Field>
+        <Field label="Lista: błąd" error="Wybierz pozycję."><Select defaultValue=""><option value="">Wybierz…</option><option value="a">Pierwsza</option></Select></Field>
+        <Field label="Lista: wyłączona"><Select disabled><option>Niedostępna</option></Select></Field>
+      </div>
+      <Row label="Przełącznik">
+        <Switch checked={sw} onCheckedChange={setSw} aria-label="Przełącznik próbny">{sw ? 'W puli' : 'Poza pulą'}</Switch>
+        <Switch checked={false} onCheckedChange={() => {}} aria-label="Przełącznik wyłączony" disabled>Wyłączony</Switch>
+      </Row>
+      <Row label="Okno dialogowe">
+        <Button onClick={() => setOpen(true)}>Otwórz okno</Button>
+      </Row>
+      {open && (
+        <Modal title="Okno próbne" onClose={() => setOpen(false)} width={420}
+          footer={<><Button onClick={() => setOpen(false)}>Anuluj</Button><Button variant="primary" onClick={() => setOpen(false)}>Zapisz</Button></>}>
+          <Field label="Nazwa" hint="Esc i kliknięcie tła zamykają okno."><TextInput defaultValue="Przykład" /></Field>
+        </Modal>
+      )}
+    </div>
+  );
+}
 
 export function WzornikView() {
   const now = useNow();
@@ -109,6 +141,10 @@ export function WzornikView() {
             <Button icon={Download}>Pobierz</Button>
             <Button size="sm" icon={Check}>Nadaj</Button>
           </Row>
+        </Sec>
+
+        <Sec title="Pola formularza i przełącznik">
+          <FormSamples />
         </Sec>
 
         <Sec title="Odznaki">

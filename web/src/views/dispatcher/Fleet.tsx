@@ -2,22 +2,8 @@ import { useState } from 'react';
 import { CircleAlert, Truck } from 'lucide-react';
 import type { State, Vehicle } from '../../api/types';
 import { setVehicleAvailability } from '../../api/commands';
-import { Badge, Icon, fmtDuration, PRODUCT_LABEL } from '../../ui';
+import { Badge, Icon, Switch, fmtDuration, PRODUCT_LABEL } from '../../ui';
 import { useVehicleContact } from '../../store';
-
-function Switch({ on, disabled, label, onToggle }: { on: boolean; disabled: boolean; label: string; onToggle: () => void }) {
-  return (
-    <button
-      type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onToggle}
-      className="inline-flex h-7 w-[120px] items-center whitespace-nowrap gap-2 text-[13px] disabled:cursor-not-allowed disabled:opacity-40"
-    >
-      <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors duration-150 ${on ? 'border-ok bg-ok/25' : 'border-line bg-surface-2'}`}>
-        <span className={`absolute top-0.5 size-3.5 rounded-full transition-all duration-150 ${on ? 'left-[18px] bg-ok' : 'left-0.5 bg-muted'}`} />
-      </span>
-      <span className={on ? 'text-text' : 'text-muted'}>{on ? 'W puli' : 'Poza pulą'}</span>
-    </button>
-  );
-}
 
 function VehicleRow({ v, state, canCommand }: { v: Vehicle; state: State; canCommand: boolean }) {
   const { since, stale } = useVehicleContact(v.last_contact_ms);
@@ -48,7 +34,7 @@ function VehicleRow({ v, state, canCommand }: { v: Vehicle; state: State; canCom
           {since == null ? 'brak kontaktu' : `kontakt ${fmtDuration(since)} temu`}
           {stale && since != null && ' · może być nieaktualne'}
         </span>
-        <Switch on={available} disabled={!canCommand} label={`Dostępność ${v.name} w puli`} onToggle={() => void toggle()} />
+        <Switch checked={available} disabled={!canCommand} aria-label={`Dostępność ${v.name} w puli`} onCheckedChange={() => void toggle()} className="w-[120px]">{available ? 'W puli' : 'Poza pulą'}</Switch>
       </div>
       <div className="mt-1 ml-7 flex flex-col gap-0.5 text-[13px]">
         {v.queue.length === 0 && v.pending.length === 0 && <span className="text-muted">Kolejka pusta</span>}
