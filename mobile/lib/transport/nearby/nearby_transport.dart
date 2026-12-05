@@ -29,6 +29,19 @@ String randomDeviceId([Random? rnd]) {
   return List.generate(3, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
 }
 
+/// Limit czasu od prośby o połączenie do jego rozpoczęcia. Zmierzone zestawienie po samym
+/// Bluetooth (tryb samolotowy): ok. 6,5 s. Po limicie próba liczy się jako nieudana i jest ponawiana.
+const Duration kNearbyRequestTimeout = Duration(seconds: 12);
+
+/// Limit czasu od rozpoczęcia połączenia do jego wyniku (zmierzone: poniżej 1 s).
+const Duration kNearbyAcceptTimeout = Duration(seconds: 10);
+
+/// Przerwa przed kolejną próbą połączenia po [fails] nieudanych: 2 s, 4 s, 8 s i dalej 8 s.
+/// Pierwsza próba po wykryciu ([initial]) idzie od razu. Krótko, bo na granicy zasięgu wykrycie
+/// bywa chwilowe, a długie przerwy wyglądały w terenie jak „telefony nie mogą się znaleźć”.
+Duration nearbyRetryBackoff({required bool initial, required int fails}) =>
+    Duration(seconds: initial ? 0 : min(8, 2 << min(fails, 4)));
+
 class _Pending {
   _Pending(this.name, this.incoming, this.canonical);
   final String name;
@@ -336,7 +349,7 @@ class NearbyTransport implements MeshTransport {
     if (name == null || !_running) return;
     _connectTimers.remove(id)?.cancel();
     final fails = _failures[name] ?? 0;
-    final backoff = Duration(seconds: min(30, initial ? 0 : 2 << min(fails, 4)));
+    final backoff = nearbyRetryBackoff(initial: initial, fails: fails);
     // Nie-kanoniczna strona czeka, żeby nie prosić równocześnie z drugą.
     final extra = _canonicalOutgoing(name) ? Duration.zero : Duration(milliseconds: 6000 + _rnd.nextInt(3000));
     _connectTimers[id] = Timer(backoff + extra, () {
@@ -349,7 +362,7 @@ class NearbyTransport implements MeshTransport {
     final name = _endpoints[id];
     if (name == null || !_running || !_active) return;
     if (_inProgress(name)) return;
-    _attempts[name] = Timer(const Duration(seconds: 30), () {
+    _attempts[name] = Timer(kNearbyRequestTimeout, () {
       if (_attempts.remove(name) != null) {
         _log('Przekroczono czas zestawiania połączenia z $name');
         _failures[name] = (_failures[name] ?? 0) + 1;
@@ -405,7 +418,7 @@ class NearbyTransport implements MeshTransport {
       }
       _pending[id] = p;
       _attempts[name]?.cancel();
-      _attempts[name] = Timer(const Duration(seconds: 30), () {
+      _attempts[name] = Timer(kNearbyAcceptTimeout, () {
         if (_attempts.remove(name) != null) {
           _log('Przekroczono czas zestawiania połączenia z $name');
           _pending.remove(id);
