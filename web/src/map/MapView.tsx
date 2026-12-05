@@ -48,6 +48,9 @@ async function checkTiles(): Promise<boolean> {
   }
 }
 
+/** MapLibre nie czyta zmiennych CSS, więc kolor tokenu odczytujemy z arkusza stylów. */
+const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
 type Entry = { el: HTMLDivElement; marker: maplibregl.Marker };
 
 const lineCollection = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features });
@@ -93,14 +96,12 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
       const empty = lineCollection([]);
       map.addSource('routes', { type: 'geojson', data: empty });
       map.addSource('obstructions', { type: 'geojson', data: empty });
-      map.addLayer({ id: 'obstructions-casing', type: 'line', source: 'obstructions',
-        paint: { 'line-color': ['get', 'color'], 'line-width': 9, 'line-opacity': 0.25 } });
       map.addLayer({ id: 'obstructions-line', type: 'line', source: 'obstructions',
         paint: { 'line-color': ['get', 'color'], 'line-width': 4 } });
       map.addLayer({ id: 'routes-current', type: 'line', source: 'routes', filter: ['==', ['get', 'kind'], 'current'],
-        layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f2f4f7', 'line-width': 4 } });
+        layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': token('--color-primary'), 'line-width': 4 } });
       map.addLayer({ id: 'routes-proposal', type: 'line', source: 'routes', filter: ['==', ['get', 'kind'], 'proposal'],
-        layout: { 'line-join': 'round' }, paint: { 'line-color': '#4da3ff', 'line-width': 3, 'line-dasharray': [2, 2] } });
+        layout: { 'line-join': 'round' }, paint: { 'line-color': token('--color-accent'), 'line-width': 3, 'line-dasharray': [2, 2] } });
       setReady(true);
     });
     map.on('zoom', () => setZoom(map.getZoom()));
@@ -127,7 +128,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
     }))));
     (map.getSource('obstructions') as GeoJSONSource | undefined)?.setData(lineCollection(obstructions.map((o) => ({
       type: 'Feature',
-      properties: { color: o.blocks_routing ? '#ff5a4f' : '#ffb020' },
+      properties: { color: o.blocks_routing ? token('--color-critical') : token('--color-warn') },
       geometry: { type: 'LineString', coordinates: toLngLat(o.line) },
     }))));
   }, [ready, routes, obstructions]);
