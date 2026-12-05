@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.location.LocationManager
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -41,10 +42,39 @@ class MainActivity : FlutterActivity() {
                     openSettings(call.argument<String>("kind") ?: "app")
                     result.success(null)
                 }
+                "startRelay" -> result.success(startRelay())
+                "stopRelay" -> {
+                    stopService(Intent(this, RelayService::class.java))
+                    result.success(null)
+                }
+                "isRelayRunning" -> result.success(RelayService.running)
+                "getBattery" -> result.success(readBattery())
                 else -> result.notImplemented()
             }
         }
         registerStateReceiver()
+    }
+
+    private fun startRelay(): Boolean {
+        return try {
+            val i = Intent(this, RelayService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(i) else startService(i)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** Poziom baterii (0–100) i ładowanie z lepkiego ACTION_BATTERY_CHANGED. */
+    private fun readBattery(): Map<String, Any> {
+        val i = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = i?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = i?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val status = i?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == BatteryManager.BATTERY_STATUS_FULL
+        val pct = if (level < 0 || scale <= 0) -1 else level * 100 / scale
+        return mapOf("percent" to pct, "charging" to charging)
     }
 
     private fun readState(): Map<String, Any> {

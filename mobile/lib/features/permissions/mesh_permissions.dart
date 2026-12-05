@@ -58,6 +58,12 @@ Future<MeshPermissionResult> ensureMeshPermissions() async {
   final snap = await RadioChannel.instance.read();
   final list = requiredMeshPermissions(snap.sdkInt);
   await [for (final p in list) p.permission].request();
+  // Powiadomienie (Android 13+) nie jest wymagane: odmowa nie blokuje aplikacji ani usługi.
+  if (snap.sdkInt >= 33) {
+    try {
+      await Permission.notification.request();
+    } catch (_) {}
+  }
   return _evaluate(list);
 }
 
