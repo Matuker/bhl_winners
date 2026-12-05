@@ -1,7 +1,14 @@
 //! sz-planner — czysta biblioteka planisty (spec 04). Bez zależności od innych crate'ów.
 //!
-//! Szkielet S1: struktury danych ze spec 04 §11 w całości, `solve` to `todo!()` (paczka R4).
-#![allow(unused_variables)] // stub `solve`
+//! Planista ALNS (paczka R4): zamrażanie zaakceptowanych przydziałów, kara za zmianę planu,
+//! wybór magazynu źródłowego i wyjaśnienia jako kody `WhySpec` plus zdanie (`render_why`).
+
+mod check;
+mod engine;
+mod why;
+
+pub use check::check_plan;
+pub use why::{render_why, WhyNames};
 
 /// Wejście planisty. `travel_s[i][j] == u32::MAX` oznacza brak przejazdu.
 #[derive(Debug, Clone)]
@@ -184,5 +191,5 @@ pub struct UnassignedOut {
 
 /// Rozwiązuje problem; zawsze zwraca najlepsze znalezione rozwiązanie dopuszczalne.
 pub fn solve(p: &Problem) -> Plan {
-    todo!("R4: ALNS wg spec 04")
+    engine::solve(p)
 }
