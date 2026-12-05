@@ -1,7 +1,7 @@
 import type { ApprovedItem, ApproveResult, Id, Product, RefusedItem, StockSource } from './types';
+import { useStore } from '../store/store';
 
 export type { ApprovedItem, ApproveResult, RefusedItem };
-import { useStore } from '../store/store';
 
 export type CommandResult = { ok: true } | { ok: false; error: string; message: string };
 
