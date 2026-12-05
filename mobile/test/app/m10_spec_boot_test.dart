@@ -23,6 +23,7 @@ import 'package:sztafeta/core/store.dart' as st;
 import 'package:sztafeta/core/trust.dart' show Origin;
 import 'package:sztafeta/domain/domain.dart';
 import 'package:sztafeta/features/activation/activation_screen.dart';
+import 'package:sztafeta/ui/big_action_button.dart';
 import 'package:sztafeta/gen/sztafeta.pb.dart' as pb;
 import 'package:sztafeta/mock/mock_repository.dart';
 
@@ -121,7 +122,8 @@ void main() {
       expect(tester.takeException(), isNull, reason: 'ActivationScreen powinien złapać błąd i pokazać komunikat');
       expect(find.text('Czeka na sztab'), findsNothing, reason: 'nieudana prośba nie jest „wysłana”');
       // przycisk nie zostaje zablokowany po błędzie
-      expect(tester.widget<ElevatedButton>(find.byType(ElevatedButton).first).onPressed, isNotNull);
+      // przycisk ekranu to BigActionButton z lib/ui (Material + InkWell), nie ElevatedButton
+      expect(tester.widget<BigActionButton>(find.byType(BigActionButton).first).onPressed, isNotNull);
     });
   });
 
