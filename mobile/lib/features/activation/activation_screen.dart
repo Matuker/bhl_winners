@@ -1,18 +1,166 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/providers.dart';
+import '../../contracts/models.dart';
 import '../../ui/ui.dart';
 
-/// ZAŚLEPKA paczki S2: aktywacja urządzenia (kod dla sztabu, stan nadania roli).
-/// Zastępuje ją właściwa paczka (nazwa pliku i klasy bez zmian). Ekran pełny (ze Scaffold).
-class ActivationScreen extends ConsumerWidget {
+/// Aktywacja urządzenia: kod dla sztabu i stan nadania roli. Roli się nie wybiera.
+/// Gdy w trakcie otwartego ekranu sztab nada rolę, pokazuje pełnoekranowe potwierdzenie.
+class ActivationScreen extends ConsumerStatefulWidget {
   const ActivationScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ActivationScreen> createState() => _ActivationScreenState();
+}
+
+class _ActivationScreenState extends ConsumerState<ActivationScreen> {
+  bool _requested = false;
+  bool _busy = false;
+  Role? _initialRole;
+  Identity? _granted;
+
+  /// „Kierowca K3 · SpedPol”, „Placówka Szpital Praski”, „Magazynier W1 Odolany”.
+  static String grantedLabel(Identity i) {
+    final short = switch (i.role) {
+      Role.driver => i.name.split(' · ').first,
+      Role.warehouse => i.name.replaceFirst('Magazynier ', ''),
+      _ => i.name,
+    };
+    final base = '${roleLabel(i.role)} $short'.trim();
+    return i.orgName.isEmpty ? base : '$base · ${i.orgName}';
+  }
+
+  Future<void> _request() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(identityServiceProvider).requestEnrollment('Telefon');
+      if (mounted) setState(() => _requested = true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loaded = ref.watch(identityProvider).value;
+    final identity = loaded ?? Identity.resident;
+    // Rola początkowa to pierwsza wczytana tożsamość (nie wartość zastępcza sprzed wczytania).
+    if (loaded != null) _initialRole ??= loaded.role;
+
+    // Zmiana roli na nadaną, gdy ekran jest otwarty: potwierdzenie na cały ekran.
+    if (identity.role != _initialRole && identity.role != Role.resident) {
+      _granted = identity;
+    }
+    final granted = _granted;
+    if (granted != null) {
+      return Scaffold(
+        body: SafeArea(
+          child: FullScreenConfirmation(
+            title: 'Rola nadana przez sztab: ${grantedLabel(granted)}',
+            continueLabel: 'Dalej',
+            onContinue: () => Navigator.of(context).popUntil((r) => r.isFirst),
+          ),
+        ),
+      );
+    }
+
+    final code = ref.watch(identityServiceProvider).deviceCode;
+    final hasRole = identity.role != Role.resident;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Aktywacja urządzenia')),
-      body: const Center(child: Text('Aktywacja urządzenia', style: SzText.title)),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(SzSpace.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ListView(
+                  children: [
+                    const Text('Kod urządzenia', style: SzText.caption),
+                    const SizedBox(height: SzSpace.s8),
+                    Semantics(
+                      label: 'Kod urządzenia $code',
+                      child: ExcludeSemantics(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(code, style: SzText.display.copyWith(fontSize: 48, letterSpacing: 2)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: SzSpace.s16),
+                    const Text('Podaj ten kod sztabowi. Rola pojawi się sama.', style: SzText.body),
+                    const SizedBox(height: SzSpace.s24),
+                    _StatusRow(hasRole: hasRole, requested: _requested, identity: identity),
+                  ],
+                ),
+              ),
+              if (!hasRole)
+                BigActionButton(
+                  label: _requested ? 'Poproś ponownie' : 'Poproś o rolę',
+                  icon: Icons.how_to_reg_outlined,
+                  onPressed: _busy ? null : _request,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusRow extends StatelessWidget {
+  const _StatusRow({required this.hasRole, required this.requested, required this.identity});
+
+  final bool hasRole;
+  final bool requested;
+  final Identity identity;
+
+  @override
+  Widget build(BuildContext context) {
+    final (IconData icon, Color color, String title, String detail) = hasRole
+        ? (
+            Icons.check_circle_outline,
+            SzColors.positive,
+            'Nadano',
+            'Rola nadana przez ${identity.grantedBy.isEmpty ? 'sztab' : identity.grantedBy}: '
+                '${_ActivationScreenState.grantedLabel(identity)}',
+          )
+        : requested
+            ? (
+                Icons.hourglass_empty_outlined,
+                SzColors.warning,
+                'Czeka na sztab',
+                'Prośba wysłana. Rola pojawi się, gdy sztab ją nada.',
+              )
+            : (
+                Icons.person_outline,
+                SzColors.textSecondary,
+                'Bez roli',
+                'To urządzenie działa jako mieszkaniec (tylko odczyt).',
+              );
+
+    return Surface(
+      borderColor: color,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: SzSize.icon, color: color),
+          const SizedBox(width: SzSpace.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: SzText.bodyStrong),
+                Text(detail, style: SzText.caption),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

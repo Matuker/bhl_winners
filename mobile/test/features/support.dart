@@ -111,13 +111,14 @@ Future<void> pumpScreen(
   Env env, {
   bool scaffold = true,
   double height = 780,
+  List<Override> extra = const [],
 }) async {
   tester.view.physicalSize = Size(360, height);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: env.overrides,
+      overrides: [...env.overrides, ...extra],
       child: MaterialApp(
         theme: buildSztafetaTheme(),
         builder: (context, child) => MediaQuery(
