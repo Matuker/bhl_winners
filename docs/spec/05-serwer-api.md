@@ -84,6 +84,7 @@ type State = {
   stock: StockRow[]; forecasts: Forecast[]; obstructions: Obstruction[];
   plan: PlanDraft | null; feed: FeedItem[]; devices: DeviceInfo[]; stats: Stats;
   enrollments: Enrollment[];
+  announcements: { text: string; alarm: boolean; info: Info }[];  // komunikaty sztabu, od najnowszego, max 20
 };
 type Enrollment = { code: string; label: string; author: string; requested_at_ms: number };
 

@@ -300,6 +300,21 @@ impl World {
         self.core().deliveries.clone()
     }
 
+    /// Komunikaty sztabu do panelu: od najnowszego, najwyżej 20.
+    fn announcement_items(&self) -> Vec<dto::AnnouncementItem> {
+        let mut v: Vec<_> = self
+            .raw
+            .announcements
+            .values()
+            .filter(|a| self.raw.revoked.get(&a.author).map_or(true, |l| a.seq <= *l))
+            .collect();
+        v.sort_by(|a, b| (b.hlc, b.author, b.seq).cmp(&(a.hlc, a.author, a.seq)));
+        v.into_iter()
+            .take(20)
+            .map(|a| dto::AnnouncementItem { text: a.p.text.clone(), alarm: a.p.alarm, info: self.info(&a.meta()) })
+            .collect()
+    }
+
     /// Komunikaty sztabu niewygasłe na `now_ms`: `(at_ms, tekst, alarm)`.
     pub fn announcements(&self, now_ms: u64) -> Vec<(u64, String, bool)> {
         self.raw
@@ -492,6 +507,7 @@ impl World {
             devices: extras.devices.clone(),
             stats: extras.stats.clone(),
             enrollments: extras.enrollments.clone(),
+            announcements: self.announcement_items(),
         }
     }
 }

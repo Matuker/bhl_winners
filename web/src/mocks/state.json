@@ -2072,5 +2072,37 @@
    "author": "8f4dbf470d9797ac",
    "requested_at_ms": 1780999880000
   }
+ ],
+ "announcements": [
+  {
+   "text": "Droga przez Zielną zamknięta, objazd ul. Polną",
+   "alarm": true,
+   "info": {
+    "at_ms": 1780999700000,
+    "author": "hq",
+    "author_label": "Sztab",
+    "via": "local"
+   }
+  },
+  {
+   "text": "Punkt wody przy szkole czynny do 20:00",
+   "alarm": false,
+   "info": {
+    "at_ms": 1780997600000,
+    "author": "hq",
+    "author_label": "Sztab",
+    "via": "local"
+   }
+  },
+  {
+   "text": "Zbiórka wolontariuszy o 16:00 przy remizie",
+   "alarm": false,
+   "info": {
+    "at_ms": 1780992800000,
+    "author": "hq",
+    "author_label": "Sztab",
+    "via": "local"
+   }
+  }
  ]
 }

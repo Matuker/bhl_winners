@@ -17,6 +17,8 @@ export type State = {
   stock: StockRow[]; forecasts: Forecast[]; obstructions: Obstruction[];
   plan: PlanDraft | null; feed: FeedItem[]; devices: DeviceInfo[]; stats: Stats;
   enrollments: Enrollment[];
+  /** Komunikaty sztabu od najnowszego (najwyżej 20). */
+  announcements: { text: string; alarm: boolean; info: Info }[];
 };
 export type Enrollment = { code: string; label: string; author: string; requested_at_ms: number };
 
