@@ -1,15 +1,16 @@
 {
-  "_opis": "Zbiór zdarzeń -> kolejność wysyłki (spec 03 §6). Zdarzenia zbudowane ręcznie (bez sz-core, podpisy nieprawdziwe); klasa, zakres i kind podane jawnie. Wygasanie: zdarzenie wygasło, gdy now_ms > (hlc>>16) + ttl_s*1000. max_bytes: ścisły prefiks wg kosztu `cost` (0 = bez limitu).",
+  "_opis": "Zbiór zdarzeń -> kolejność wysyłki (spec 03 §6). Zdarzenia PRAWDZIWIE podpisane (klucze demo, fraza sztafeta-bhl-2026); klasa, zakres i kind podane jawnie. Wygasanie: zdarzenie wygasło, gdy now_ms >= (hlc>>16) + ttl_s*1000. max_bytes: ścisły prefiks wg kosztu `cost` (0 = bez limitu).",
   "cases": [
     {
       "expected": [
-        "079910ee315ac26d:2",
-        "079910ee315ac26d:1",
-        "079910ee315ac26d:3",
-        "f4208b03d9661c7e:2",
-        "f4208b03d9661c7e:1",
-        "a15c3e90427bd811:1",
-        "a15c3e90427bd811:2"
+        "04d405f7f7e5ee74:2",
+        "04d405f7f7e5ee74:1",
+        "04d405f7f7e5ee74:3",
+        "5b4eca50f6b7396d:3",
+        "5b4eca50f6b7396d:2",
+        "5b4eca50f6b7396d:4",
+        "fae22e0fada6e979:1",
+        "5b4eca50f6b7396d:1"
       ],
       "include_direct": false,
       "max_bytes": 0,
@@ -18,17 +19,18 @@
     },
     {
       "expected": [
-        "079910ee315ac26d:3",
-        "f4208b03d9661c7e:1",
-        "a15c3e90427bd811:1",
-        "a15c3e90427bd811:2"
+        "04d405f7f7e5ee74:3",
+        "5b4eca50f6b7396d:2",
+        "5b4eca50f6b7396d:4",
+        "fae22e0fada6e979:1",
+        "5b4eca50f6b7396d:1"
       ],
       "include_direct": false,
       "max_bytes": 0,
       "name": "mesh_z_roznica",
       "peer_have": [
         {
-          "author": "079910ee315ac26d",
+          "author": "04d405f7f7e5ee74",
           "pairs": [
             [
               1,
@@ -37,11 +39,11 @@
           ]
         },
         {
-          "author": "f4208b03d9661c7e",
+          "author": "5b4eca50f6b7396d",
           "pairs": [
             [
-              2,
-              2
+              3,
+              3
             ]
           ]
         }
@@ -49,8 +51,8 @@
     },
     {
       "expected": [
-        "079910ee315ac26d:2",
-        "079910ee315ac26d:1"
+        "04d405f7f7e5ee74:2",
+        "04d405f7f7e5ee74:1"
       ],
       "include_direct": false,
       "max_bytes": 241,
@@ -59,14 +61,15 @@
     },
     {
       "expected": [
-        "079910ee315ac26d:2",
-        "079910ee315ac26d:1",
-        "079910ee315ac26d:3",
-        "a15c3e90427bd811:3",
-        "f4208b03d9661c7e:2",
-        "f4208b03d9661c7e:1",
-        "a15c3e90427bd811:1",
-        "a15c3e90427bd811:2"
+        "04d405f7f7e5ee74:2",
+        "04d405f7f7e5ee74:1",
+        "04d405f7f7e5ee74:3",
+        "3730dd2d60be84bf:1",
+        "5b4eca50f6b7396d:3",
+        "5b4eca50f6b7396d:2",
+        "5b4eca50f6b7396d:4",
+        "fae22e0fada6e979:1",
+        "5b4eca50f6b7396d:1"
       ],
       "include_direct": true,
       "max_bytes": 0,
@@ -76,125 +79,137 @@
   ],
   "events": [
     {
-      "author": "a15c3e90427bd811",
-      "body_hex": "0a08a15c3e90427bd81110011900006428f129a2016a0408011001",
+      "author": "fae22e0fada6e979",
+      "body_hex": "0a08fae22e0fada6e9791001190000648844709e016a0408011001",
       "class": 3,
       "cost": 97,
-      "hlc": 117702656006553600,
+      "hlc": 116654080006553600,
       "kind": 13,
       "scope": "mesh",
       "seq": 1,
-      "sig_hex": "dc3c54c3b2d69485afb1fd5e5f4daae14a3c5ac02d04e02065d5ad744604d5b4d2ed14ea7e020d707a2ef91c4e45603a727c9425728468be62ef810eab5869f5",
+      "sig_hex": "10732b45bc1414ef653cb5cd617f9d09c77b0ee60290e1922494e8b2fb83e617064e250dc074d420d871901de2078829a8fbbd4336189e0a0787993511d5000d",
       "ttl_s": 0
     },
     {
-      "author": "a15c3e90427bd811",
-      "body_hex": "0a08a15c3e90427bd8111002190000c828f129a201ca01080801100218042032",
+      "author": "5b4eca50f6b7396d",
+      "body_hex": "0a085b4eca50f6b7396d1001190000c88844709e0120d804ca010e08011098ccfd0418fcb680022032",
       "class": 5,
-      "cost": 102,
-      "hlc": 117702656013107200,
+      "cost": 111,
+      "hlc": 116654080013107200,
       "kind": 25,
       "scope": "mesh",
-      "seq": 2,
-      "sig_hex": "aece1a80606787eb164edda2d3f2729cceb69f039a9e7226f54e0db549e93d2ff9e28a23cf2abce11d91be6863e40c2756f94e80d1e52d28caeb7f5b6eac899b",
-      "ttl_s": 0
+      "seq": 1,
+      "sig_hex": "5ea616d82f447bc8b1ae41c466705a21df995aeec7691edac8c95911a3dc9d2af1fbc336bcd5402f424c6c258d5f6a746fe347ab900e8536175081f03faff006",
+      "ttl_s": 600
     },
     {
-      "author": "079910ee315ac26d",
-      "body_hex": "0a08079910ee315ac26d10011900002c29f129a201522a0a2007070707070707070707070707070707070707070707070707070707070707071003180122024b31",
+      "author": "04d405f7f7e5ee74",
+      "body_hex": "0a0804d405f7f7e5ee7410011900002c8944709e01522a0a20550612fb9d112cdf5e57ccefd95adb00a75e5c983f62c8d0fb15e47751c7c1a91003180122024b31",
       "class": 0,
       "cost": 136,
-      "hlc": 117702656019660800,
+      "hlc": 116654080019660800,
       "kind": 10,
       "scope": "mesh",
       "seq": 1,
-      "sig_hex": "23e5c3bb6a65f1dd43ea29a5c69eba9bef340324580c9ec60aa6364037e18f18b469f5639acfe175930c2f6dd6be7ad8f91da17f6e21b788f63bf312fa2ce3c6",
+      "sig_hex": "646e1441cf3baa6f36d6e84f2219e0e1676e8ed1d58b2ee18be1b069c47dab090a1b8872d8a66f640f808e04e930f7df547b1c051d8abe1fd0ab50bbd6444200",
       "ttl_s": 0
     },
     {
-      "author": "079910ee315ac26d",
-      "body_hex": "0a08079910ee315ac26d10021900003629f129a2015a0c0a08f4208b03d9661c7e1004",
+      "author": "04d405f7f7e5ee74",
+      "body_hex": "0a0804d405f7f7e5ee741002190000368944709e015a0c0a08dd12161bcc753c251004",
       "class": 0,
       "cost": 105,
-      "hlc": 117702656020316160,
+      "hlc": 116654080020316160,
       "kind": 11,
       "scope": "mesh",
       "seq": 2,
-      "sig_hex": "950f04d48248827333612f7998b2493ad979b6ee3799cb427cc8a187fa0e556e2cae167b1d5aae351acfb56e4e11c20a613af15bd6af79f7957d5ed713dec6d5",
+      "sig_hex": "1e2a9c60366fc2e56c00b3cd92a6760acf0812016cbdec6eed74b674f05c1f15947b6f3b940efa48463829e7e1566a01c55be5a0dd2547f8e4c26f49fbe8e00b",
       "ttl_s": 0
     },
     {
-      "author": "079910ee315ac26d",
-      "body_hex": "0a08079910ee315ac26d10031900004029f129a201c2011b0a1755776167613a206b6f6d756e696b617420737a746162751001",
+      "author": "04d405f7f7e5ee74",
+      "body_hex": "0a0804d405f7f7e5ee741003190000408944709e012080a305c201090a05416c61726d1001",
       "class": 0,
-      "cost": 121,
-      "hlc": 117702656020971520,
+      "cost": 107,
+      "hlc": 116654080020971520,
       "kind": 24,
       "scope": "mesh",
       "seq": 3,
-      "sig_hex": "33ac20d324dc56a0eddd9f5ad42a8ce255793abe99296c2af29ebe71133105f4b017cfa0ab13377ff28aee81e8a1c91477ec5a946dca1e915c885bd656f10c21",
-      "ttl_s": 0
+      "sig_hex": "ee7c5d0f35d8858f1cdef8add999e712959647b13e61df9b5976fc0908fab4c35dd84e76fbaa2bead3d0587f23ba8d768799aeaa10d1236ab52076b4a16f540d",
+      "ttl_s": 86400
     },
     {
-      "author": "f4208b03d9661c7e",
-      "body_hex": "0a08f4208b03d9661c7e10011900004a29f129a2019a010408011001",
+      "author": "5b4eca50f6b7396d",
+      "body_hex": "0a085b4eca50f6b7396d10021900004a8944709e019a010408011001",
       "class": 1,
       "cost": 98,
-      "hlc": 117702656021626880,
-      "kind": 19,
-      "scope": "mesh",
-      "seq": 1,
-      "sig_hex": "39a37eac3f8dc74789d71820915985935a131a3d1e7a1f5c2f4ec017b6308ac52a1db91616f93de1c87be2a3b610e51605a2ebc8e3065937016f97b0c97f670d",
-      "ttl_s": 0
-    },
-    {
-      "author": "f4208b03d9661c7e",
-      "body_hex": "0a08f4208b03d9661c7e10021900005429f129a2019a010408021001",
-      "class": 1,
-      "cost": 98,
-      "hlc": 117702656022282240,
+      "hlc": 116654080021626880,
       "kind": 19,
       "scope": "mesh",
       "seq": 2,
-      "sig_hex": "8192b4efa300750fa4543bd9e851f2d4a5e9b7f3459f72cd8b9c884e8947ea60dc43a24f7856855ebc1c174563d16b0e8dcdb320add488e855849e62cf47c7c4",
+      "sig_hex": "2f7696eec90e28b87a47c79b9e93010dc983ade25a771bdfbdc966e0b3f2671d02ad0504e81671b2b4d30625fa40e445cdc036e6a7b36650b3e574e37613df02",
       "ttl_s": 0
     },
     {
-      "author": "f4208b03d9661c7e",
-      "body_hex": "0a08f4208b03d9661c7e10031900005e29f129a2012001aa010408011001",
-      "class": 2,
-      "cost": 100,
-      "hlc": 117702656022937600,
-      "kind": 21,
+      "author": "5b4eca50f6b7396d",
+      "body_hex": "0a085b4eca50f6b7396d1003190000548944709e019a010408021001",
+      "class": 1,
+      "cost": 98,
+      "hlc": 116654080022282240,
+      "kind": 19,
       "scope": "mesh",
       "seq": 3,
-      "sig_hex": "9bfe5605447d01f9011e45047ebc570a7ffe9cee3c865c7bf602eceb7b0438f13f078defcfecf88f2ee3fb541f2e1680bd6f82d6c7de1998e714b30daa83b1c4",
+      "sig_hex": "00e0819bf8feb8896d25208a4a14d5b79146589eb7683a20e540b1cc91c47dcdbf91e3d7eed6a338c14609ca90e2b5bab642cf94f0c73392f5d9a09a17babf04",
+      "ttl_s": 0
+    },
+    {
+      "author": "5b4eca50f6b7396d",
+      "body_hex": "0a085b4eca50f6b7396d10041900005e8944709e0120a038aa010408011001",
+      "class": 2,
+      "cost": 101,
+      "hlc": 116654080022937600,
+      "kind": 21,
+      "scope": "mesh",
+      "seq": 4,
+      "sig_hex": "053ad0cd9b6967f725abd146d73620864b0f9b2fe043cc5823ec8596c5a9d46a6035b18ba098acd5ba7a0b3215edb194d466ff1c6da743cf6d315a5ea6d4dd0a",
+      "ttl_s": 7200
+    },
+    {
+      "author": "5b4eca50f6b7396d",
+      "body_hex": "0a085b4eca50f6b7396d1005190000638944709e012001ca01080801100218042028",
+      "class": 5,
+      "cost": 104,
+      "hlc": 116654080023265280,
+      "kind": 25,
+      "scope": "mesh",
+      "seq": 5,
+      "sig_hex": "4efd60e0a10f8761554cdefb49d21e9d76ea6375cae0561047b553e6c8227c0717d231bae759841037b261105d1085c88ac4a46046fa294dc8fc5b517f10ca02",
       "ttl_s": 1
     },
     {
-      "author": "a15c3e90427bd811",
-      "body_hex": "0a08a15c3e90427bd81110031900006829f129a201c20206080a10011803",
+      "author": "3730dd2d60be84bf",
+      "body_hex": "0a083730dd2d60be84bf1001190000688944709e01c20206080a10011803",
       "class": 1,
       "cost": 100,
-      "hlc": 117702656023592960,
+      "hlc": 116654080023592960,
       "kind": 40,
       "scope": "direct",
-      "seq": 3,
-      "sig_hex": "2040405b38767a906f15cec5bac107a9630b1ffcd9c3e8b7416701a36e24f54e17cdaa7ddc21b9aad61c452effbbc4396e801e5022df91880e8e17c72b3c30d2",
+      "seq": 1,
+      "sig_hex": "84fd2edc725412133db0cf76b83e11bc1db308c542555e23bd83a08426566f2e2ded36ad69ca8a41d37a2b8cd017793f7b3d6f8a230487d08bfea79c38486106",
       "ttl_s": 0
     },
     {
-      "author": "a15c3e90427bd811",
-      "body_hex": "0a08a15c3e90427bd81110041900007229f129a201da020408011001",
+      "author": "04d405f7f7e5ee74",
+      "body_hex": "0a0804d405f7f7e5ee741004190000728944709e01da020408011001",
       "class": 9,
       "cost": 98,
-      "hlc": 117702656024248320,
+      "hlc": 116654080024248320,
       "kind": 43,
       "scope": "server",
       "seq": 4,
-      "sig_hex": "ef46c260131110dfd428c25714b6e01bd9fc9bf745bcb13cb96228dd6be8e4200ff2b19bca8a7fb7639472b519039cb07d6fdca8be164b7971d55f0ed55e1739",
+      "sig_hex": "1c9003281af4aeba8d77cc111d5b41dd1dd00c53dc4fa2760a81e6b2e0ff7fd53ebf1c0e08f902e3d8b786fb0bbe3b0a7e332e20dccc0c0bbf096975b9ebb10d",
       "ttl_s": 0
     }
   ],
-  "now_ms": 1796000005000
+  "now_ms": 1780000005000
 }

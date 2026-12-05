@@ -22,6 +22,12 @@ impl Node {
         Node { trust, store, clock: HlcClock::default(), device, label: label.to_string() }
     }
 
+    /// Włącza tryb demo: `emit` używa wtedy `default_ttl_s(.., true)`. (Flaga leży w magazynie,
+    /// żeby nie zmieniać pól `Node`.)
+    pub fn set_demo(&mut self, demo: bool) {
+        self.store.set_demo(demo);
+    }
+
     /// Weryfikuje i zapisuje zdarzenie. `Ok(None)` = duplikat.
     /// Zapis nowego `KeyGrant`/`KeyRevoked` aktualizuje zaufanie; `KeyRevoked` usuwa z magazynu
     /// zdarzenia autora o `seq > last_valid_seq` (spec 03 §3). Błąd zapisu do magazynu to
@@ -52,7 +58,7 @@ impl Node {
 
     /// Tworzy, podpisuje i zapisuje własne zdarzenie (`Via::Local`) z domyślnym TTL (tryb normalny).
     pub fn emit(&mut self, kp: &Keypair, payload: Payload, now_ms: u64) -> Verified {
-        let ttl = default_ttl_s(&payload, false);
+        let ttl = default_ttl_s(&payload, self.store.is_demo());
         self.emit_with_ttl(kp, payload, ttl, now_ms)
     }
 
