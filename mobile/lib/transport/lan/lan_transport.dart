@@ -107,6 +107,7 @@ class LanTransport implements MeshTransport {
   int _lastCount = -1;
 
   final Map<String, _LanLink> _byPeer = {};
+  int _startGen = 0; // numer próby startu; `stop()` w trakcie `start()` unieważnia próbę
   final Set<String> _dialing = {}; // peerId z trwającym łączeniem
   final Map<String, ({DateTime seen, String host, int port})> _seen = {};
   final List<_Manual> _manual = [];
@@ -137,18 +138,33 @@ class LanTransport implements MeshTransport {
   Future<void> start() async {
     if (_running) return;
     _running = true;
-    _server = await ServerSocket.bind(bindAddress ?? InternetAddress.anyIPv4, 0);
-    _server!.listen(_onIncoming, onError: (Object e) => _log('BŁĄD serwera TCP: $e'));
+    final gen = ++_startGen;
+    // `stop()` (a nawet `stop()` i ponowny `start()`) w trakcie oczekiwania przerywa ten start.
+    bool aborted() => !_running || gen != _startGen;
+    final server = await ServerSocket.bind(bindAddress ?? InternetAddress.anyIPv4, 0);
+    if (aborted()) {
+      await server.close();
+      return;
+    }
+    _server = server;
+    server.listen(_onIncoming, onError: (Object e) => _log('BŁĄD serwera TCP: $e'));
+    RawDatagramSocket? udp;
     try {
-      _udp = await RawDatagramSocket.bind(InternetAddress.anyIPv4, discoveryPort, reuseAddress: true);
-      _udp!.broadcastEnabled = true;
-      _udp!.listen(_onUdp, onError: (Object e) => _log('BŁĄD UDP: $e'));
+      udp = await RawDatagramSocket.bind(InternetAddress.anyIPv4, discoveryPort, reuseAddress: true);
     } on SocketException catch (e) {
-      _udp = null;
       _log('BŁĄD: nie można nasłuchiwać rozgłoszeń UDP na porcie $discoveryPort: $e '
           '(zostaje ręczny adres sąsiada)');
     }
-    _log('LAN: start, urządzenie $deviceId ($label), TCP ${_server!.port}');
+    if (aborted()) {
+      udp?.close();
+      return;
+    }
+    if (udp != null) {
+      _udp = udp;
+      udp.broadcastEnabled = true;
+      udp.listen(_onUdp, onError: (Object e) => _log('BŁĄD UDP: $e'));
+    }
+    _log('LAN: start, urządzenie $deviceId ($label), TCP ${server.port}');
     _tick();
     _timer = Timer.periodic(beaconEvery, (_) => _tick());
   }
