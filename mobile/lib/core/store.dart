@@ -7,10 +7,10 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../gen/sztafeta.pb.dart' as pb;
 import 'compress.dart' show wireCost;
-import 'crypto.dart' show AuthorId;
 import 'hlc.dart';
 import 'ranges.dart';
-import 'trust.dart' show Scope, Verified;
+import 'priority.dart' show Scope;
+import 'trust.dart' show Verified;
 
 /// Ile ostatnich rozmówców pamiętamy (spec 03 §5).
 const int peerMemory = 16;
@@ -61,7 +61,7 @@ class StoredEvent {
     required this.via,
     required this.receivedMs,
   });
-  final AuthorId author;
+  final Uint8List author;
   final int seq;
   final Hlc hlc;
   final int ttlS;
@@ -72,6 +72,19 @@ class StoredEvent {
   final pb.SignedEvent raw;
   final Via via;
   final int receivedMs;
+
+  /// Zdarzenie jako [Verified] (dla projekcji; magazyn nie weryfikuje ponownie).
+  Verified get verified => Verified(
+        author: author,
+        seq: seq,
+        hlc: hlc,
+        ttlS: ttlS,
+        body: body,
+        cls: cls,
+        scope: scope,
+        kind: kind,
+        raw: raw,
+      );
 }
 
 class _Cand {
@@ -405,7 +418,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value BLOB);
   /// Raporty, których [peer] jeszcze nie dostał (najwyżej 50); oznacza je jako przekazane.
   /// Nie wracają do urządzenia, które je przysłało ani które jest ich nadawcą/odbiorcą.
   List<pb.HopReport> hopsForPeer(Uint8List peer) {
-    final key = authorHex(peer);
+    final key = byteKeyHex(peer);
     final cursor = _cursors[key];
     final out = <pb.HopReport>[
       for (final e in _hops)

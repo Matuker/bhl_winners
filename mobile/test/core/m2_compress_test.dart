@@ -20,8 +20,9 @@ List<SignedEvent> eventsOf(Map<String, dynamic> c) => [
         SignedEvent(body: hex(e['body_hex'] as String), sig: hex(e['sig_hex'] as String)),
     ];
 
-const skipDict =
-    'BLOKADA: dart:io ignoruje słownik w trybie raw (zob. test "objaw blokady" i raport M2)';
+final String? skipDict = jsonDecode(File('../testdata/vectors/sync_compress.json').readAsStringSync())['dict_format'] == 'zlib'
+    ? null
+    : 'czeka na wektor Rust z dict_format=zlib (po scaleniu strony Rust)';
 
 void main() {
   final vec = loadVector('sync_compress.json');
@@ -62,10 +63,10 @@ void main() {
 
   group('własne kodowanie', () {
     for (final c in cases) {
-      test('${c['name']}: warianty RAW/DEFLATE okrążają się własnym dekoderem, wybór najmniejszego', () {
+      test('${c['name']}: każdy wariant okrąża się własnym dekoderem, wybór najmniejszego', () {
         final events = eventsOf(c);
-        for (final codec in [Codec.RAW, Codec.DEFLATE]) {
-          final b = encodeBatchWith(events, codec, 0);
+        for (final codec in Codec.values) {
+          final b = encodeBatchWith(events, codec, codec == Codec.DEFLATE_DICT ? 1 : 0);
           expect(batchListBytes(b), hex(c['event_list_hex'] as String), reason: '$codec');
         }
         final best = encodeBatch(events, 1);
@@ -77,13 +78,17 @@ void main() {
       });
     }
 
-    test('objaw blokady: raw+słownik w dart:io nie zmienia wyniku i nie rozpakowuje strumieni Rust', () {
-      final data = Uint8List.fromList(List.generate(300, (i) => dictV1[(i * 3) % 800]));
-      final a = ZLibEncoder(raw: true, level: 9).convert(data);
-      final b = ZLibEncoder(raw: true, level: 9, dictionary: dictV1).convert(data);
-      expect(b, a, reason: 'dictionary zignorowane przy raw: true');
-      final rust = (cases.first['variants'] as List).cast<Map<String, dynamic>>().last;
-      expect(() => ZLibDecoder(raw: true, dictionary: dictV1).convert(hex(rust['data_hex'] as String)), throwsA(anything));
+    test('DEFLATE_DICT to format zlib: bajt 0x78 i bit FDICT, a słownik realnie pomaga', () {
+      final events = eventsOf(cases.last);
+      final b = encodeBatchWith(events, Codec.DEFLATE_DICT, 1);
+      expect(b.data[0], 0x78);
+      expect(b.data[1] & 0x20, 0x20, reason: 'FDICT');
+      expect(((b.data[0] << 8) | b.data[1]) % 31, 0);
+      expect(b.dict, 1);
+      expect(b.data.length, lessThan(encodeBatchWith(events, Codec.DEFLATE, 0).data.length));
+      expect(batchListBytes(b), eventListBytes(events));
+      // DEFLATE bez słownika zostaje surowy (bez nagłówka zlib).
+      expect(encodeBatchWith(events, Codec.DEFLATE, 0).data[0], isNot(0x78));
     });
 
     test('rozmówca bez słownika: nie powstaje DEFLATE_DICT', () {

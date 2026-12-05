@@ -1,11 +1,13 @@
 // Pomoce testów M2: atrapa weryfikacji (bez kryptografii) i budowanie zdarzeń.
+import 'dart:collection';
 import 'dart:typed_data';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:protobuf/protobuf.dart' show CodedBufferReader;
 import 'package:sztafeta/core/hlc.dart';
 import 'package:sztafeta/core/node.dart';
-import 'package:sztafeta/core/ranges.dart' show authorHex;
+import 'package:sztafeta/core/ranges.dart' show byteKeyHex;
+import 'package:sztafeta/core/session.dart';
 import 'package:sztafeta/core/store.dart';
 import 'package:sztafeta/core/trust.dart';
 import 'package:sztafeta/gen/sztafeta.pb.dart' as pb;
@@ -57,7 +59,7 @@ class FakeVerifier implements Verifier {
       hlc: Hlc(b.hlc),
       ttlS: b.ttlS,
       body: b,
-      cls: classOverride["${authorHex(b.author)}:${b.seq}"] ?? _classOfKind[kind] ?? 1,
+      cls: classOverride["${byteKeyHex(b.author)}:${b.seq}"] ?? _classOfKind[kind] ?? 1,
       scope: scopeOfKind(kind),
       kind: kind,
       raw: ev,
@@ -111,3 +113,59 @@ Future<void> seed(Node n, Iterable<pb.SignedEvent> events, {int nowMs = 17800000
     await n.ingest(e, Via.local, Origin.local, nowMs);
   }
 }
+
+const t0 = 1780000001000;
+
+class Pumped {
+  Pumped(this.sa, this.sb);
+  final Session sa;
+  final Session sb;
+  final List<String> trace = []; // "A>Hello", "B>Batch", ...
+  int delivered = 0;
+  final List<pb.Frame> toA = [];
+  final List<pb.Frame> toB = [];
+}
+
+String _name(pb.Frame f) => f.whichKind().name;
+
+/// Przepuszcza ramki między dwoma węzłami; `cutAfter` = ile ramek dostarczyć, zanim łącze zerwie.
+Future<Pumped> pump(Node a, Node b, {int? cutAfter, int? maxBytesA, int maxBytesB = 0, int nowMs = t0}) async {
+  final p = Pumped(Session(), Session());
+  final qa = Queue<pb.Frame>()..add(p.sb.start(b, maxBytes: maxBytesB));
+  final qb = Queue<pb.Frame>()..add(p.sa.start(a, maxBytes: maxBytesA ?? 0));
+  p.trace
+    ..add('A>${_name(qb.first)}')
+    ..add('B>${_name(qa.first)}');
+  while (qa.isNotEmpty || qb.isNotEmpty) {
+    if (cutAfter != null && p.delivered >= cutAfter) break;
+    if (qa.isNotEmpty) {
+      final f = qa.removeFirst();
+      p.delivered++;
+      p.toA.add(f);
+      final o = await p.sa.onFrame(a, f, Via.nearby, nowMs);
+      for (final x in o.frames) {
+        qb.add(x);
+        p.trace.add('A>${_name(x)}');
+      }
+    }
+    if (cutAfter != null && p.delivered >= cutAfter) break;
+    if (qb.isNotEmpty) {
+      final f = qb.removeFirst();
+      p.delivered++;
+      p.toB.add(f);
+      final o = await p.sb.onFrame(b, f, Via.nearby, nowMs);
+      for (final x in o.frames) {
+        qa.add(x);
+        p.trace.add('B>${_name(x)}');
+      }
+    }
+  }
+  return p;
+}
+
+Set<String> keys(Node n) {
+  final s = <String>{};
+  n.store.replay((e) => s.add('${e.author[0]}:${e.seq}'));
+  return s;
+}
+
