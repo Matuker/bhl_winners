@@ -6,6 +6,7 @@ import 'package:fixnum/fixnum.dart';
 import '../gen/sztafeta.pb.dart';
 import 'crypto.dart';
 import 'hlc.dart';
+import 'codec.dart' show utf8FieldsValid;
 import 'priority.dart';
 
 /// Skąd przyszło zdarzenie. Mesh odrzuca Direct i Server; Gateway odrzuca Server.
@@ -58,11 +59,12 @@ class Verified {
 }
 
 class _Known {
-  _Known(this.key, this.role, this.subject, this.name);
+  _Known(this.key, this.role, this.subject, this.name, this.grantSeq);
   final Uint8List key;
   final Role role;
   final int subject;
   final String? name;
+  final Int64 grantSeq;
 }
 
 /// Rejestr zaufania: klucz sztabu, nadania (`KeyGrant`), unieważnienia (`KeyRevoked`).
@@ -71,7 +73,7 @@ class Trust {
     if (!isValidEd25519Point(hqPubkey)) {
       throw ArgumentError('klucz sztabu: niepoprawny punkt Ed25519');
     }
-    _known[_hq] = _Known(Uint8List.fromList(hqPubkey), Role.HQ, 0, null);
+    _known[_hq] = _Known(Uint8List.fromList(hqPubkey), Role.HQ, 0, null, Int64.ZERO);
   }
 
   final String _hq;
@@ -94,20 +96,25 @@ class Trust {
     }
     if (body.author.length != 8) throw RejectException(Reject.malformed);
     if (ev.sig.length != 64) throw RejectException(Reject.malformed);
+    if (body.seq == Int64.ZERO) throw RejectException(Reject.malformed);
     if (body.whichPayload() == EventBody_Payload.notSet) {
       throw RejectException(Reject.malformed);
     }
-    if (body.whichPayload() == EventBody_Payload.keyGrant) {
-      final g = body.keyGrant;
-      if (!isValidEd25519Point(g.pubkey)) {
-        throw RejectException(Reject.malformed);
-      }
-      if (g.role == Role.ROLE_UNSPECIFIED) {
-        throw RejectException(Reject.malformed);
-      }
+    if (!utf8FieldsValid(ev.body, EventBody())) {
+      throw RejectException(Reject.malformed);
     }
     final author = Uint8List.fromList(body.author);
     final ah = authorHex(author);
+    if (body.whichPayload() == EventBody_Payload.keyGrant) {
+      final g = body.keyGrant;
+      if (g.pubkey.length != 32 || !isValidEd25519Point(g.pubkey)) {
+        throw RejectException(Reject.malformed);
+      }
+      if (g.role == Role.ROLE_UNSPECIFIED ||
+          (g.role == Role.HQ && ah == _hq)) {
+        throw RejectException(Reject.malformed);
+      }
+    }
     // 2. Autor znany.
     final known = _known[ah];
     if (known == null) throw RejectException(Reject.unknownAuthor);
@@ -124,7 +131,10 @@ class Trust {
       throw RejectException(Reject.revoked);
     }
     // 5. Rola.
-    if (!_authorized(known.role, known.subject, body)) {
+    final rootOnly = body.whichPayload() == EventBody_Payload.keyGrant ||
+        body.whichPayload() == EventBody_Payload.keyRevoked;
+    if ((rootOnly && ah != _hq) ||
+        !_authorized(known.role, known.subject, body)) {
       throw RejectException(Reject.unauthorized);
     }
     // 6. Zakres.
@@ -154,17 +164,24 @@ class Trust {
   /// Przyjmuje `KeyGrant` i `KeyRevoked`; inne ładunki ignoruje. Idempotentne:
   /// pierwsze nadanie klucza obowiązuje, sztabu nie można unieważnić.
   void apply(Verified v) {
+    if (authorHex(v.author) != _hq) return;
     switch (v.body.whichPayload()) {
       case EventBody_Payload.keyGrant:
         final g = v.body.keyGrant;
-        if (!isValidEd25519Point(g.pubkey) || g.role == Role.ROLE_UNSPECIFIED) {
+        if (g.pubkey.length != 32 ||
+            !isValidEd25519Point(g.pubkey) ||
+            g.role == Role.ROLE_UNSPECIFIED ||
+            g.role == Role.HQ) {
           return;
         }
-        _known.putIfAbsent(
-          authorHex(authorOf(g.pubkey)),
-          () =>
-              _Known(Uint8List.fromList(g.pubkey), g.role, g.subjectId, g.name),
-        );
+        final id = authorHex(authorOf(g.pubkey));
+        if (id == _hq) return;
+        final seq = Int64(v.seq);
+        final old = _known[id];
+        if (old == null || old.grantSeq > seq) {
+          _known[id] = _Known(
+              Uint8List.fromList(g.pubkey), g.role, g.subjectId, g.name, seq);
+        }
       case EventBody_Payload.keyRevoked:
         final r = v.body.keyRevoked;
         if (r.author.length != 8) return;

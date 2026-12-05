@@ -114,3 +114,56 @@ int jsonEquivLen(Verified v) {
   };
   return utf8.encode(jsonEncode(doc)).length;
 }
+
+/// Czy wszystkie pola tekstowe w bajtach wiadomości są poprawnym UTF-8
+/// (`package:protobuf` dekoduje pobłażliwie, prost odrzuca). Skanuje otrzymane bajty.
+bool utf8FieldsValid(List<int> bytes, pb.GeneratedMessage schema) {
+  var i = 0;
+  int varint() {
+    var r = 0, shift = 0;
+    while (true) {
+      if (i >= bytes.length) throw const FormatException('ucięte');
+      final b = bytes[i++];
+      r |= (b & 0x7f) << shift;
+      if (b & 0x80 == 0) return r;
+      shift += 7;
+      if (shift > 63) throw const FormatException('varint');
+    }
+  }
+
+  try {
+    while (i < bytes.length) {
+      final key = varint();
+      final tag = key >> 3;
+      switch (key & 7) {
+        case 0:
+          varint();
+        case 1:
+          i += 8;
+        case 5:
+          i += 4;
+        case 2:
+          final len = varint();
+          if (len < 0 || i + len > bytes.length) return true; // błąd zgłosi parser
+          final fi = schema.info_.fieldInfo[tag];
+          final slice = bytes.sublist(i, i + len);
+          i += len;
+          if (fi == null || fi.isRepeated) continue;
+          if (fi.isGroupOrMessage) {
+            if (!utf8FieldsValid(slice, fi.subBuilder!())) return false;
+          } else if (schema.getField(tag) is String) {
+            try {
+              utf8.decode(slice);
+            } on FormatException {
+              return false;
+            }
+          }
+        default:
+          return true;
+      }
+    }
+  } on FormatException {
+    return true;
+  }
+  return true;
+}
