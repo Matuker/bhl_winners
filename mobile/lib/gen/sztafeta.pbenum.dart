@@ -207,6 +207,7 @@ class WhyCode extends $pb.ProtobufEnum {
   static const WhyCode AFTER_REFUSAL = WhyCode._(3, _omitEnumNames ? '' : 'AFTER_REFUSAL');
   static const WhyCode UNCHANGED = WhyCode._(4, _omitEnumNames ? '' : 'UNCHANGED');
   static const WhyCode ONLY_AVAILABLE = WhyCode._(5, _omitEnumNames ? '' : 'ONLY_AVAILABLE');
+  static const WhyCode AFTER_EXPIRY = WhyCode._(6, _omitEnumNames ? '' : 'AFTER_EXPIRY');
 
   static const $core.List<WhyCode> values = <WhyCode> [
     WHY_UNSPECIFIED,
@@ -215,6 +216,7 @@ class WhyCode extends $pb.ProtobufEnum {
     AFTER_REFUSAL,
     UNCHANGED,
     ONLY_AVAILABLE,
+    AFTER_EXPIRY,
   ];
 
   static final $core.Map<$core.int, WhyCode> _byValue = $pb.ProtobufEnum.initByValue(values);

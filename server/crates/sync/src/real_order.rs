@@ -15,7 +15,7 @@ pub fn signed_order_set() -> Vec<Verified> {
     let mut n = node("gen", 1, false);
     let prog = |id| Payload::OrderProgress(pb::OrderProgress { order_id: id, stage: 1 });
     vec![
-        n.emit(&fac, Payload::SiteStatus(pb::SiteStatusSet { site_id: 1, avail: 1, lacking: vec![], note: String::new() }), T0 + 100), // 0 klasa 3
+        n.emit(&fac, Payload::SiteStatus(pb::SiteStatusSet { site_id: 1, avail: 1, lacking: vec![], note: String::new(), free_places: None }), T0 + 100), // 0 klasa 3
         n.emit(&drv, Payload::Beacon(pb::PositionBeacon { vehicle_id: 1, lat_e5: 5_223_180, lon_e5: 2_100_670, battery_pct: 50 }), T0 + 200), // 1 klasa 5
         n.emit(&hq, Payload::KeyGrant(pb::KeyGrant { pubkey: drv.public().to_vec(), role: Role::Driver as i32, subject_id: 1, name: "K1".into() }), T0 + 300), // 2 klasa 0
         n.emit(&hq, Payload::KeyRevoked(pb::KeyRevoked { author: kp(Role::Driver, 99).author_id().to_vec(), last_valid_seq: 4 }), T0 + 310), // 3 klasa 0, pierwszy

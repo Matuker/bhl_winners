@@ -50,8 +50,8 @@ class RecordingRepository implements AppRepository {
   }
 
   @override
-  Future<void> setMyStatus(Availability avail, List<Product> lacking, String note) =>
-      _w('setMyStatus', () => inner.setMyStatus(avail, lacking, note));
+  Future<void> setMyStatus(Availability avail, List<Product> lacking, String note, {int? freePlaces}) =>
+      _w('setMyStatus', () => inner.setMyStatus(avail, lacking, note, freePlaces: freePlaces));
   @override
   Future<void> reportNeed({
     required Product product,

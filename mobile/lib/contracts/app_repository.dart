@@ -15,7 +15,7 @@ abstract class AppRepository {
   // ── placówka ──
   Stream<SiteVM?> get mySite;
   Stream<List<NeedVM>> get myNeeds;
-  Future<void> setMyStatus(Availability avail, List<Product> lacking, String note);
+  Future<void> setMyStatus(Availability avail, List<Product> lacking, String note, {int? freePlaces});
   Future<void> reportNeed({
     required Product product,
     required int qty,

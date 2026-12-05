@@ -192,12 +192,14 @@ fn event_defs() -> Vec<(&'static str, Actor, u32, Payload)> {
             avail: pb::Availability::Limited as i32,
             lacking: vec![pb::Product::Water as i32, pb::Product::Meds as i32],
             note: "brak miejsc na OIOM".into(),
+            free_places: None,
         })),
         ("site_status_hq", HQ, 0, Payload::SiteStatus(pb::SiteStatusSet {
             site_id: 2,
             avail: pb::Availability::Closed as i32,
             lacking: vec![],
             note: String::new(),
+            free_places: None,
         })),
         ("need_life_threat", FAC, 0, need(1, true, 600, "")),
         ("need_lasts_120", FAC, 0, need(1, false, 120, "zostało na 2 h")),
@@ -388,7 +390,7 @@ fn cases() -> Vec<Case> {
     };
     let stock = |site| Payload::StockSet(pb::StockSet { site_id: site, product: pb::Product::Water as i32, qty: 5 });
     let status = |site| {
-        Payload::SiteStatus(pb::SiteStatusSet { site_id: site, avail: pb::Availability::Open as i32, lacking: vec![], note: String::new() })
+        Payload::SiteStatus(pb::SiteStatusSet { site_id: site, avail: pb::Availability::Open as i32, lacking: vec![], note: String::new(), free_places: None })
     };
     let answered = |a: pb::OfferAnswer| Payload::OfferAnswered(pb::OfferAnswered { offer_id: 5, answer: a as i32 });
     let offer = Payload::OfferIssued(pb::OfferIssued { offer_id: 5, order_id: 7, carrier_id: 1, vehicle_id: 1, from_site: 4, timeout_s: 120 });

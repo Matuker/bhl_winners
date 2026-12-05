@@ -404,7 +404,7 @@ pub fn signed_sample(n: usize) -> Vec<Verified> {
         let t = T0 + 60_000 + i * 2_300;
         let v = match i % 6 {
             0 => nd.emit(&fac, Payload::Need(pb::NeedReported { site_id: 1, product: 1 + (i % 6) as i32, qty: 3 + (i % 4) as u32, lasts_min: 120 + i as u32, life_threat: false, rate_per_h: 0, note: if i % 4 == 0 { "Brak wody pitnej".into() } else { String::new() }, supersedes_seq: 0 }), t),
-            1 => nd.emit(&fac, Payload::SiteStatus(pb::SiteStatusSet { site_id: 1, avail: 1 + (i % 4) as i32, lacking: vec![1, 3], note: "Brak miejsc".into() }), t),
+            1 => nd.emit(&fac, Payload::SiteStatus(pb::SiteStatusSet { site_id: 1, avail: 1 + (i % 4) as i32, lacking: vec![1, 3], note: "Brak miejsc".into(), free_places: None }), t),
             2 => nd.emit(&drv, Payload::Obstruction(pb::ObstructionObs { edge_id: 1200 + i as u32, kind: 1 + (i % 3) as i32, passable: false, lat_e5: 5_222_600 + i as i32 * 37, lon_e5: 2_100_300 - i as i32 * 21 }), t),
             3 => nd.emit(&hq, Payload::Order(pb::OrderSet { order_id: 1 + i as u32 / 6, version: 1, status: 1, need_author: fac.author_id().to_vec(), need_seq: 1 + i / 6, product: 1, qty: 4, from_site: 10, to_site: 1, deadline_s: 1_780_003_600, critical: false }), t),
             4 => nd.emit(&drv, Payload::ProposalAnswer(pb::ProposalAnswer { proposal_id: 1 + i as u32 / 6, accept: true }), t),

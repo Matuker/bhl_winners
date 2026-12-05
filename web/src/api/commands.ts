@@ -69,7 +69,7 @@ export const duplicateOrder = (id: Id) => command(`/api/orders/${id}/duplicate`)
 export const answerOffer = (id: Id, accept: boolean) => command(`/api/offers/${id}/answer`, { accept });
 export const setVehicleAvailability = (id: Id, available: boolean) =>
   command(`/api/vehicles/${id}/availability`, { available });
-export const setSiteStatus = (id: Id, s: { avail: 'open' | 'limited' | 'full' | 'closed'; lacking: Product[]; note: string }) =>
+export const setSiteStatus = (id: Id, s: { avail: 'open' | 'limited' | 'full' | 'closed'; lacking: Product[]; note: string; free_places?: number }) =>
   command(`/api/sites/${id}/status`, s);
 export const setStock = (site_id: Id, product: Product, qty: number) => command('/api/stock', { site_id, product, qty });
 export const reportObstruction = (o: {

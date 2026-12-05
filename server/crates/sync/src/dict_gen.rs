@@ -134,6 +134,7 @@ pub fn build_dict_v1() -> Vec<u8> {
             avail: *a as i32,
             lacking: vec![Product::Water as i32, Product::Meds as i32],
             note: "Brak miejsc".to_string(),
+            free_places: None,
         });
         parts.push(enveloped(body(5 + i as u64, 0, ss)));
     }

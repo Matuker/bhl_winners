@@ -91,6 +91,7 @@ class SiteVM {
   final Availability? avail; // null = brak informacji
   final List<Product> lacking;
   final String note;
+  final int? freePlaces; // liczba wolnych miejsc podana przez punkt; null = nie podano
   final InfoVM? info; // wiek i źródło statusu
   final double? distanceM; // od bieżącej pozycji, jeśli znana
   const SiteVM({
@@ -102,6 +103,7 @@ class SiteVM {
     this.avail,
     this.lacking = const [],
     this.note = '',
+    this.freePlaces,
     this.info,
     this.distanceM,
   });
@@ -163,6 +165,8 @@ class NeedVM {
   final String note;
   final List<NeedStepVM> steps;
   final InfoVM info;
+  final DateTime? eta; // szacowana godzina dostawy liczona na telefonie z grafu; null = nie da się oszacować
+  final DateTime? etaAsOf; // z kiedy pochodzi pozycja pojazdu, na której oparto szacunek
   const NeedVM({
     required this.id,
     required this.product,
@@ -176,6 +180,8 @@ class NeedVM {
     this.note = '',
     this.steps = const [],
     required this.info,
+    this.eta,
+    this.etaAsOf,
   });
 }
 

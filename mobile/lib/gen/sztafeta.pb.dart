@@ -794,6 +794,7 @@ class SiteStatusSet extends $pb.GeneratedMessage {
     Availability? avail,
     $core.Iterable<Product>? lacking,
     $core.String? note,
+    $core.int? freePlaces,
   }) {
     final $result = create();
     if (siteId != null) {
@@ -808,6 +809,9 @@ class SiteStatusSet extends $pb.GeneratedMessage {
     if (note != null) {
       $result.note = note;
     }
+    if (freePlaces != null) {
+      $result.freePlaces = freePlaces;
+    }
     return $result;
   }
   SiteStatusSet._() : super();
@@ -819,6 +823,7 @@ class SiteStatusSet extends $pb.GeneratedMessage {
     ..e<Availability>(2, _omitFieldNames ? '' : 'avail', $pb.PbFieldType.OE, defaultOrMaker: Availability.AVAILABILITY_UNSPECIFIED, valueOf: Availability.valueOf, enumValues: Availability.values)
     ..pc<Product>(3, _omitFieldNames ? '' : 'lacking', $pb.PbFieldType.KE, valueOf: Product.valueOf, enumValues: Product.values, defaultEnumValue: Product.PRODUCT_UNSPECIFIED)
     ..aOS(4, _omitFieldNames ? '' : 'note')
+    ..a<$core.int>(5, _omitFieldNames ? '' : 'freePlaces', $pb.PbFieldType.OU3)
     ..hasRequiredFields = false
   ;
 
@@ -872,6 +877,15 @@ class SiteStatusSet extends $pb.GeneratedMessage {
   $core.bool hasNote() => $_has(3);
   @$pb.TagNumber(4)
   void clearNote() => clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get freePlaces => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set freePlaces($core.int v) { $_setUnsignedInt32(4, v); }
+  @$pb.TagNumber(5)
+  $core.bool hasFreePlaces() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearFreePlaces() => clearField(5);
 }
 
 class NeedReported extends $pb.GeneratedMessage {

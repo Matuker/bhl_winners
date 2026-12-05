@@ -32,7 +32,7 @@ fn ta_sama_paczka_trzy_razy_nie_zmienia_stanu_ani_licznikow() {
     let mut fac = Dev::new(Role::Facility, 1, hq, "P1");
     let mut drv = Dev::new(Role::Driver, 5, hq, "K5");
     fac.emit(Payload::Need(pb::NeedReported { site_id: 1, product: pb::Product::Food as i32, qty: 3, lasts_min: 300, life_threat: false, rate_per_h: 0, note: "x".into(), supersedes_seq: 0 }));
-    fac.emit(Payload::SiteStatus(pb::SiteStatusSet { site_id: 1, avail: pb::Availability::Limited as i32, lacking: vec![pb::Product::Food as i32], note: "mało".into() }));
+    fac.emit(Payload::SiteStatus(pb::SiteStatusSet { site_id: 1, avail: pb::Availability::Limited as i32, lacking: vec![pb::Product::Food as i32], note: "mało".into(), free_places: None }));
     drv.emit(Payload::Beacon(pb::PositionBeacon { vehicle_id: 5, lat_e5: 5_222_000, lon_e5: 2_101_000, battery_pct: 50 }));
     let raws: Vec<_> = fac.sent.iter().chain(drv.sent.iter()).map(|v| v.raw.clone()).collect();
     let n0 = events_total(&state(&a));

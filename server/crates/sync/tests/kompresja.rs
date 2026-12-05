@@ -46,6 +46,7 @@ fn realistic(cast: &mut Cast, n: usize) -> Vec<Verified> {
                     avail: 1 + i as i32 % 4,
                     lacking: vec![1, 3],
                     note: "Brak miejsc".into(),
+                    free_places: None,
                 }))
             }
             2 => cast.drivers[d].sign(t, 7_200, Payload::Obstruction(pb::ObstructionObs {

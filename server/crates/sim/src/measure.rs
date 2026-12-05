@@ -111,6 +111,7 @@ pub fn sixty_events(sc: &Scenario) -> Vec<(Role, u32, Payload)> {
                 avail: [pb::Availability::Open, pb::Availability::Limited, pb::Availability::Full][(i % 3) as usize] as i32,
                 lacking: vec![products[(i % 6) as usize] as i32],
                 note: String::new(),
+                free_places: None,
             }),
         ));
     }

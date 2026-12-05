@@ -30,9 +30,9 @@ class _SpyRepo extends MockRepository {
   }
 
   @override
-  Future<void> setMyStatus(Availability avail, List<Product> lacking, String note) {
+  Future<void> setMyStatus(Availability avail, List<Product> lacking, String note, {int? freePlaces}) {
     statuses.add(avail);
-    return super.setMyStatus(avail, lacking, note);
+    return super.setMyStatus(avail, lacking, note, freePlaces: freePlaces);
   }
 
   @override

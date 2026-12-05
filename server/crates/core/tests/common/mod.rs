@@ -99,6 +99,7 @@ pub fn p_status(site: u32) -> Payload {
         avail: pb::Availability::Full as i32,
         lacking: vec![pb::Product::Water as i32],
         note: "brak miejsc".into(),
+        free_places: None,
     })
 }
 

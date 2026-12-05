@@ -525,7 +525,7 @@ class MockRepository implements AppRepository {
   Stream<List<NeedVM>> get myNeeds => _needs.stream;
 
   @override
-  Future<void> setMyStatus(Availability avail, List<Product> lacking, String note) async {
+  Future<void> setMyStatus(Availability avail, List<Product> lacking, String note, {int? freePlaces}) async {
     final updated = _site(
       _mySiteId,
       avail: avail,

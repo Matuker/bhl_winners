@@ -508,7 +508,7 @@ class LiveRepository implements AppRepository {
   }
 
   @override
-  Future<void> setMyStatus(Availability avail, List<Product> lacking, String note) async {
+  Future<void> setMyStatus(Availability avail, List<Product> lacking, String note, {int? freePlaces}) async {
     final v = _require(Role.facility, 'Ustawienie statusu placówki');
     await _emit((b) => b.siteStatus = pb.SiteStatusSet(
           siteId: v.subject,

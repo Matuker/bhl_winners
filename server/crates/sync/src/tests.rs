@@ -84,7 +84,7 @@ fn insert_jest_idempotentny() {
 
 fn zestaw() -> Vec<Verified> {
     vec![
-        ev(A1, 1, 100, 0, 3, Payload::SiteStatus(pb::SiteStatusSet { site_id: 1, avail: 1, lacking: vec![], note: String::new() })),
+        ev(A1, 1, 100, 0, 3, Payload::SiteStatus(pb::SiteStatusSet { site_id: 1, avail: 1, lacking: vec![], note: String::new(), free_places: None })),
         ev(A1, 2, 200, 0, 5, Payload::Beacon(pb::PositionBeacon { vehicle_id: 1, lat_e5: 1, lon_e5: 2, battery_pct: 50 })),
         ev(A2, 1, 300, 0, 0, Payload::KeyGrant(pb::KeyGrant { pubkey: vec![7; 32], role: 3, subject_id: 1, name: "K1".into() })),
         ev(A2, 2, 310, 0, 0, Payload::KeyRevoked(pb::KeyRevoked { author: A3.to_vec(), last_valid_seq: 4 })),
@@ -207,7 +207,7 @@ pub fn sample_events(n: usize) -> Vec<Verified> {
         let t = 60_000 + (i as u64) * 2_300;
         let e = match i % 6 {
             0 => ev(authors[a], seq, t, 0, 1, need_payload(1 + (i as u32 % 6), Product::Water, 3 + i as u32 % 4, 120 + i as u32, if i % 4 == 0 { "Brak wody pitnej" } else { "" })),
-            1 => ev(authors[a], seq, t, 0, 3, Payload::SiteStatus(pb::SiteStatusSet { site_id: 1 + i as u32 % 8, avail: 1 + i as i32 % 4, lacking: vec![1, 3], note: "Brak miejsc".into() })),
+            1 => ev(authors[a], seq, t, 0, 3, Payload::SiteStatus(pb::SiteStatusSet { site_id: 1 + i as u32 % 8, avail: 1 + i as i32 % 4, lacking: vec![1, 3], note: "Brak miejsc".into(), free_places: None })),
             2 => ev(authors[a], seq, t, 7200, 2, Payload::Obstruction(pb::ObstructionObs { edge_id: 1200 + i as u32, kind: 1 + i as i32 % 3, passable: false, lat_e5: 5_222_600 + i as i32 * 37, lon_e5: 2_100_300 - i as i32 * 21 })),
             3 => ev(authors[a], seq, t, 0, 1, Payload::Order(pb::OrderSet { order_id: 1 + i as u32 / 6, version: 1, status: 1, need_author: A1.to_vec(), need_seq: 1 + i as u64 / 6, product: 1, qty: 4, from_site: 10, to_site: 1 + i as u32 % 6, deadline_s: 1_796_003_600, critical: false })),
             4 => ev(authors[a], seq, t, 0, 1, Payload::ProposalAnswer(pb::ProposalAnswer { proposal_id: 1 + i as u32 / 6, accept: true })),

@@ -33,6 +33,8 @@ pub fn spec_from_why(w: &pb::Why) -> Option<WhySpec> {
         pb::WhyCode::Fastest => WhyKind::Fastest,
         pb::WhyCode::OnlyCapacity => WhyKind::OnlyCapacity,
         pb::WhyCode::AfterRefusal => WhyKind::AfterRefusal,
+        // Tymczasowo: planista nie ma jeszcze osobnego rodzaju dla wygasłej oferty.
+        pb::WhyCode::AfterExpiry => WhyKind::AfterRefusal,
         pb::WhyCode::Unchanged => WhyKind::Unchanged,
         pb::WhyCode::OnlyAvailable => WhyKind::OnlyAvailable,
         pb::WhyCode::WhyUnspecified => return None,
@@ -78,6 +80,9 @@ pub fn why_sentence(w: &pb::Why, vehicle_id: u32, n: &Names) -> String {
         pb::WhyCode::OnlyCapacity => format!("{veh}: jedyny pojazd z wolną pojemnością {} j.ł.", w.free_units),
         pb::WhyCode::AfterRefusal => {
             format!("{carrier}: {} odmówił; zaakceptowane trasy bez zmian", n.carrier(w.refused_carrier_id))
+        }
+        pb::WhyCode::AfterExpiry => {
+            format!("{carrier}: {} nie odpowiedział w terminie; zaakceptowane trasy bez zmian", n.carrier(w.refused_carrier_id))
         }
         pb::WhyCode::Unchanged => format!("{veh}: bez zmian względem poprzedniego planu"),
         // Kod istnieje w proto, ale spec 04 §6 nie podaje dla niego szablonu — szablon własny (do potwierdzenia).

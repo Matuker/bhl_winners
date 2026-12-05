@@ -207,6 +207,7 @@ impl Cast {
                     avail: 1 + rng.below(4) as i32,
                     lacking: vec![1, 3],
                     note: "Brak miejsc".into(),
+                    free_places: None,
                 })), 0)
             }
             6 => (self.drivers[d].sign(wall_ms, 7_200, Payload::Obstruction(pb::ObstructionObs {

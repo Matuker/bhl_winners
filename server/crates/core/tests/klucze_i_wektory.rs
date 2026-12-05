@@ -136,6 +136,7 @@ fn payload_from_json(ty: &str, p: &Value) -> Payload {
             avail: i("avail"),
             lacking: get("lacking").as_array().unwrap().iter().map(|x| x.as_i64().unwrap() as i32).collect(),
             note: s("note"),
+            free_places: None,
         }),
         "need" => Payload::Need(pb::NeedReported {
             site_id: u("site_id"),

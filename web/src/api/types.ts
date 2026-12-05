@@ -24,7 +24,7 @@ export type Enrollment = { code: string; label: string; author: string; requeste
 
 export type Site = { id: Id; kind: 'hospital' | 'aid_point' | 'shelter' | 'water_point' | 'warehouse';
   name: string; lat: number; lon: number; contact?: string;
-  status?: { avail: 'open' | 'limited' | 'full' | 'closed'; lacking: Product[]; note?: string; info: Info } };
+  status?: { avail: 'open' | 'limited' | 'full' | 'closed'; lacking: Product[]; note?: string; free_places?: number; info: Info } };
 
 export type Need = { id: string; site_id: Id; product: Product; qty: number; lasts_min: number; life_threat: boolean;
   depletes_at_ms: number; urgency: Urgency; state: 'open' | 'ordered' | 'delivered' | 'superseded';

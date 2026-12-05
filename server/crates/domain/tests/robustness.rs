@@ -63,7 +63,7 @@ fn rand_payload(r: &mut Rng) -> (Role, u32, Payload) {
         11 => (Role::Facility, id(r, 6).wrapping_add(1) % 6 + 0, Payload::DeliveryConfirmed(pb::DeliveryConfirmed { order_id: id(r, 6).saturating_add(1), qty_received: qty(r), lasts_min: id(r, 500) })),
         12 => (Role::Driver, id(r, 6).wrapping_add(1) % 6 + 0, Payload::Obstruction(pb::ObstructionObs { edge_id: id(r, 4), kind: en(r, 5), passable: r.below(3) == 0, lat_e5: (r.next() % 10_000_000) as i32 - 5_000_000, lon_e5: i32::MAX })),
         13 => (Role::Warehouse, 10 + id(r, 3) % 3, Payload::StockSet(pb::StockSet { site_id: id(r, 13), product: en(r, 6), qty: qty(r) })),
-        14 => (Role::Facility, id(r, 6).wrapping_add(1) % 6 + 0, Payload::SiteStatus(pb::SiteStatusSet { site_id: id(r, 13), avail: en(r, 4), lacking: vec![en(r, 6)], note: String::new() })),
+        14 => (Role::Facility, id(r, 6).wrapping_add(1) % 6 + 0, Payload::SiteStatus(pb::SiteStatusSet { site_id: id(r, 13), avail: en(r, 4), lacking: vec![en(r, 6)], note: String::new(), free_places: None })),
         _ => (Role::Dispatcher, id(r, 3).wrapping_add(1) % 3 + 0, Payload::VehicleAvail(pb::VehicleAvailability { vehicle_id: id(r, 8), available: r.below(2) == 0 })),
     }
 }

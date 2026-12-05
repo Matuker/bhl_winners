@@ -417,7 +417,7 @@ fn site_status(core: &mut Core, req: &PanelReq) -> ApiResult<Value> {
     if note.chars().count() > 80 {
         return Err(bad("Uwaga może mieć najwyżej 80 znaków."));
     }
-    core.emit_hq(Payload::SiteStatus(pb::SiteStatusSet { site_id: id, avail: avail as i32, lacking, note }));
+    core.emit_hq(Payload::SiteStatus(pb::SiteStatusSet { site_id: id, avail: avail as i32, lacking, note, free_places: None }));
     Ok(Value::Null)
 }
 

@@ -177,6 +177,7 @@ const WhyCode$json = {
     {'1': 'AFTER_REFUSAL', '2': 3},
     {'1': 'UNCHANGED', '2': 4},
     {'1': 'ONLY_AVAILABLE', '2': 5},
+    {'1': 'AFTER_EXPIRY', '2': 6},
   ],
 };
 
@@ -184,7 +185,7 @@ const WhyCode$json = {
 final $typed_data.Uint8List whyCodeDescriptor = $convert.base64Decode(
     'CgdXaHlDb2RlEhMKD1dIWV9VTlNQRUNJRklFRBAAEgsKB0ZBU1RFU1QQARIRCg1PTkxZX0NBUE'
     'FDSVRZEAISEQoNQUZURVJfUkVGVVNBTBADEg0KCVVOQ0hBTkdFRBAEEhIKDk9OTFlfQVZBSUxB'
-    'QkxFEAU=');
+    'QkxFEAUSEAoMQUZURVJfRVhQSVJZEAY=');
 
 @$core.Deprecated('Use transportDescriptor instead')
 const Transport$json = {
@@ -346,6 +347,10 @@ const SiteStatusSet$json = {
     {'1': 'avail', '3': 2, '4': 1, '5': 14, '6': '.sztafeta.v1.Availability', '10': 'avail'},
     {'1': 'lacking', '3': 3, '4': 3, '5': 14, '6': '.sztafeta.v1.Product', '10': 'lacking'},
     {'1': 'note', '3': 4, '4': 1, '5': 9, '10': 'note'},
+    {'1': 'free_places', '3': 5, '4': 1, '5': 13, '9': 0, '10': 'freePlaces', '17': true},
+  ],
+  '8': [
+    {'1': '_free_places'},
   ],
 };
 
@@ -353,7 +358,8 @@ const SiteStatusSet$json = {
 final $typed_data.Uint8List siteStatusSetDescriptor = $convert.base64Decode(
     'Cg1TaXRlU3RhdHVzU2V0EhcKB3NpdGVfaWQYASABKA1SBnNpdGVJZBIvCgVhdmFpbBgCIAEoDj'
     'IZLnN6dGFmZXRhLnYxLkF2YWlsYWJpbGl0eVIFYXZhaWwSLgoHbGFja2luZxgDIAMoDjIULnN6'
-    'dGFmZXRhLnYxLlByb2R1Y3RSB2xhY2tpbmcSEgoEbm90ZRgEIAEoCVIEbm90ZQ==');
+    'dGFmZXRhLnYxLlByb2R1Y3RSB2xhY2tpbmcSEgoEbm90ZRgEIAEoCVIEbm90ZRIkCgtmcmVlX3'
+    'BsYWNlcxgFIAEoDUgAUgpmcmVlUGxhY2VziAEBQg4KDF9mcmVlX3BsYWNlcw==');
 
 @$core.Deprecated('Use needReportedDescriptor instead')
 const NeedReported$json = {

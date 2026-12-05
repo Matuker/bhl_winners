@@ -120,6 +120,7 @@ enum WhyCode {
   AFTER_REFUSAL = 3;
   UNCHANGED = 4;
   ONLY_AVAILABLE = 5;
+  AFTER_EXPIRY = 6; // poprzedni przewoźnik nie odpowiedział w terminie (pola jak przy AFTER_REFUSAL)
 }
 
 enum Transport {
@@ -164,6 +165,7 @@ message SiteStatusSet {
   Availability avail = 2;
   repeated Product lacking = 3;
   string note = 4; // do 80 znaków
+  optional uint32 free_places = 5; // liczba wolnych miejsc (np. schronienie); brak pola = nie podano
 }
 
 message NeedReported {

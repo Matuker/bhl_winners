@@ -180,7 +180,7 @@ pub fn stock_set(site: u32, product: pb::Product, qty: u32) -> Payload {
 }
 
 pub fn status(site: u32, avail: pb::Availability) -> Payload {
-    Payload::SiteStatus(pb::SiteStatusSet { site_id: site, avail: avail as i32, lacking: vec![], note: String::new() })
+    Payload::SiteStatus(pb::SiteStatusSet { site_id: site, avail: avail as i32, lacking: vec![], note: String::new(), free_places: None })
 }
 
 /// Termin bezwzględny `min` minut po `T0` (sekundy unixowe, jak `OrderSet.deadline_s`).
