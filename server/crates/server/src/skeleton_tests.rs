@@ -29,7 +29,6 @@ fn repo_data() -> PathBuf {
 
 /// Start w procesie na losowym porcie z bazą tymczasową: bootstrap i pełny stan.
 #[tokio::test]
-#[ignore = "wymaga scalonych R1–R3"]
 async fn start_serwera_bootstrap_i_stan() {
     let dir = std::env::temp_dir().join(format!("sz-skeleton-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
