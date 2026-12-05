@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../contracts/models.dart';
 import '../../ui/ui.dart';
-import 'resident_map_surface.dart';
+import '../../map/sztafeta_map.dart' show SztafetaMap;
 import 'resident_sites.dart';
 import 'site_detail_screen.dart';
 
@@ -29,6 +29,7 @@ class _ResidentHomeState extends ConsumerState<ResidentHome> {
   Widget build(BuildContext context) {
     final sitesAsync = ref.watch(sitesProvider);
     final me = ref.watch(myPositionProvider).value;
+    final graph = ref.watch(roadGraphProvider);
     final all = sitesAsync.value ?? const <SiteVM>[];
     final visible = visibleSites(all, me, _filter);
     final noPublicSites = all.every((s) => s.kind == SiteKind.warehouse);
@@ -87,11 +88,20 @@ class _ResidentHomeState extends ConsumerState<ResidentHome> {
                       : _showMap
                           ? Padding(
                               padding: const EdgeInsets.fromLTRB(SzSpace.s16, 0, SzSpace.s16, SzSpace.s16),
-                              child: ResidentMapSurface(
-                                sites: [for (final v in visible) v.site],
-                                myPosition: me,
-                                onSelect: _open,
-                              ),
+                              child: graph == null
+                                  ? const _Empty(
+                                      title: 'Mapa offline niedostępna',
+                                      text: 'W aplikacji brakuje grafu drogowego. Lista punktów działa w widoku „Lista”.',
+                                    )
+                                  : ClipRRect(
+                                      borderRadius: SzRadius.normalAll,
+                                      child: SztafetaMap(
+                                        graph: graph,
+                                        sites: [for (final v in visible) v.site],
+                                        myPosition: me,
+                                        onSiteTap: _open,
+                                      ),
+                                    ),
                             )
                           : _SiteList(sites: visible, onOpen: _open, byDistance: sortedByDistance(visible)),
         ),

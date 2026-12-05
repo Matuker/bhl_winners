@@ -10,12 +10,16 @@ import '../contracts/app_repository.dart';
 import '../contracts/identity_service.dart';
 import '../contracts/models.dart';
 import '../mock/mock_repository.dart';
+import '../routing/road_graph.dart' show RoadGraph;
 import '../transport/nearby/radio_channel.dart';
 import 'app_stack.dart';
 
 /// Stos produkcyjny (węzeł, silnik synchronizacji, źródło pozycji); `null` w trybie wzorcowym
 /// (`MOCK=true`) i w testach ekranów.
 final appStackProvider = Provider<AppStack?>((ref) => null);
+
+/// Graf drogowy offline (podkład mapy ekranów); `null` = brak grafu (mapa pokazuje komunikat).
+final roadGraphProvider = Provider<RoadGraph?>((ref) => null);
 
 final identityServiceProvider = Provider<IdentityService>((ref) => MockIdentityService());
 
