@@ -19,7 +19,7 @@ class BeaconEmitter {
     required this.position,
     required this.mode,
     int Function()? nowMs,
-    this.minMoveM = 25,
+    this.minMoveM,
   }) : _nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch) {
     _sub = position.changes.listen((p) {
       if (p != null) unawaited(_maybeEmit(p));
@@ -31,7 +31,8 @@ class BeaconEmitter {
   final DeviceIdentityService identity;
   final PositionSource position;
   final SyncMode Function() mode;
-  final double minMoveM;
+  /// Próg ruchu w metrach; `null` = wg trybu: 25 m (demo, normalny), 100 m (oszczędny), spec 07 §4.
+  final double? minMoveM;
   final int Function() _nowMs;
 
   StreamSubscription<GeoPoint?>? _sub;
@@ -45,13 +46,15 @@ class BeaconEmitter {
         SyncMode.saver => const Duration(minutes: 2),
       };
 
+  static double _minMove(SyncMode m) => m == SyncMode.saver ? 100 : 25;
+
   Future<void> _maybeEmit(GeoPoint p) async {
     final id = identity.current;
     if (_busy || id.role != Role.driver || id.subjectId <= 0) return;
     final now = _nowMs();
     if (now - _lastMs < _every(mode()).inMilliseconds) return;
     final last = _last;
-    if (last != null && distanceM(last, p) < minMoveM) return;
+    if (last != null && distanceM(last, p) < (minMoveM ?? _minMove(mode()))) return;
     _busy = true;
     try {
       await node.emit(

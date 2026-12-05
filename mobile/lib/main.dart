@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
 import 'app/boot.dart';
+import 'app/boot_error.dart';
 import 'contracts/models.dart';
 
 /// `--dart-define=GALLERY=true`: wzornik komponentów zamiast powłoki.
@@ -17,12 +18,23 @@ Future<void> main() async {
 
   final role = Role.values.where((r) => r.name == _demoRole).firstOrNull;
   // Wzornik nie potrzebuje węzła ani sieci: zawsze dane wzorcowe.
-  final boot = await bootApp(mock: kMock || _gallery, mockRole: role);
+  await launchApp(() => bootApp(mock: kMock || _gallery, mockRole: role), gallery: _gallery);
+}
 
+/// Uruchamia aplikację po starcie [boot]; gdy start rzuci wyjątek (uszkodzona baza,
+/// `path_provider`), pokazuje ekran z komunikatem zamiast białego ekranu.
+Future<void> launchApp(Future<AppBoot> Function() boot, {bool gallery = false}) async {
+  final AppBoot started;
+  try {
+    started = await boot();
+  } catch (e) {
+    runApp(BootErrorApp(error: e));
+    return;
+  }
   runApp(
     ProviderScope(
-      overrides: boot.overrides,
-      child: const SztafetaApp(gallery: _gallery),
+      overrides: started.overrides,
+      child: SztafetaApp(gallery: gallery),
     ),
   );
 }

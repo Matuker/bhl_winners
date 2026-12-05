@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:protobuf/protobuf.dart' show InvalidProtocolBufferException;
 
 import '../contracts/models.dart';
 import '../contracts/peer_link.dart';
@@ -140,7 +141,7 @@ class SyncEngine implements SyncControl {
   // serwer
   ServerClient? _server;
   String _serverAddress = '';
-  SyncClient _client = SyncClient();
+  late SyncClient _client = SyncClient(hopTelemetry: _mode == SyncMode.demo);
   bool _needBootstrap = true;
   bool _serverBusy = false;
   bool _serverRerun = false;
@@ -241,6 +242,7 @@ class SyncEngine implements SyncControl {
     if (mode == _mode) return;
     _mode = mode;
     node.demo = mode == SyncMode.demo;
+    _client.hopTelemetry = mode == SyncMode.demo;
     _settings.set(kSettingMode, mode.name);
     _scheduler.setMode(sch.SyncMode.values.byName(mode.name));
     _flushStatus();
@@ -324,7 +326,7 @@ class SyncEngine implements SyncControl {
       if (persist) _settings.set(kSettingServer, _serverAddress);
     }
     // Inny serwer: zaczynamy znajomość od nowa.
-    _client = SyncClient();
+    _client = SyncClient(hopTelemetry: _mode == SyncMode.demo);
     _serverSnap = _Snap();
     _serverHave = null;
     _acks.clear();
@@ -344,18 +346,21 @@ class SyncEngine implements SyncControl {
     try {
       do {
         _serverRerun = false;
-        await _serverRound();
+        // Limit rund osiągnięty, a serwer ma jeszcze dane: kolejny kontakt od razu, nie w następnym oknie.
+        if (await _serverRound()) _serverRerun = true;
       } while (_serverRerun && !_disposed);
     } finally {
       _serverBusy = false;
     }
   }
 
-  Future<void> _serverRound() async {
+  /// Zwraca true, gdy po osiągnięciu [_maxRounds] serwer ma jeszcze dane do wymiany.
+  Future<bool> _serverRound() async {
+    var more = false;
     final server = _server;
     if (server == null || _cut) {
       _markStatus();
-      return;
+      return false;
     }
     try {
       if (_needBootstrap) await _bootstrap(server);
@@ -378,7 +383,11 @@ class SyncEngine implements SyncControl {
           }
         }
         _lastContact = DateTime.fromMillisecondsSinceEpoch(_nowMs());
-        if (!again || ++rounds >= _maxRounds) break;
+        if (!again) break;
+        if (++rounds >= _maxRounds) {
+          more = true;
+          break;
+        }
       }
       lastError = null;
     } on ServerUnreachable catch (e) {
@@ -388,11 +397,14 @@ class SyncEngine implements SyncControl {
       lastError = e.toString();
     } on FormatException catch (e) {
       lastError = 'Odpowiedź serwera nieczytelna: ${e.message}';
+    } on InvalidProtocolBufferException catch (e) {
+      lastError = 'Odpowiedź serwera nieczytelna: ${e.message}';
     } finally {
       _absorbServerStats();
       _pendingAtMs = 0;
       _flushStatus();
     }
+    return more;
   }
 
   Future<void> _bootstrap(ServerClient server) async {
@@ -493,7 +505,7 @@ class SyncEngine implements SyncControl {
   Future<void> _beginSession(_LinkCtx ctx, {required bool initiator}) async {
     if (initiator) ctx.beginPending = false;
     _absorb(ctx);
-    final s = Session();
+    final s = Session(hopTelemetry: _mode == SyncMode.demo);
     ctx.session = s;
     ctx.expectReply = initiator;
     ctx.helloSeen = false;
@@ -529,7 +541,7 @@ class SyncEngine implements SyncControl {
     if (cur == null || cur.isDone) {
       // Ramka poza sesją: przyjmujemy tylko paczkę (np. fałszywkę wysłaną do sąsiadów); resztę pomijamy.
       if (kind != pb.Frame_Kind.batch) return;
-      s = Session();
+      s = Session(hopTelemetry: _mode == SyncMode.demo);
       snap = _Snap();
       stray = true;
     } else {
