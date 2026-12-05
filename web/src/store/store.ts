@@ -74,7 +74,7 @@ export function now(): number {
   return Date.now() + useStore.getState().clockOffset;
 }
 
-function applyState(state: State) {
+export function applyState(state: State) {
   const received = Date.now();
   useStore.setState({ state, receivedAt: received, clockOffset: state.now_ms - received });
   try {
@@ -88,7 +88,7 @@ function pushHop(hop: Hop) {
   useStore.setState((s) => ({ hops: [...s.hops, hop].slice(-MAX_HOPS) }));
 }
 
-function handleMsg(msg: WsMsg) {
+export function handleMsg(msg: WsMsg) {
   if (msg.t === 'state') applyState(msg.state);
   else if (msg.t === 'hop') pushHop(msg.hop);
   else if (msg.t === 'rejected')
@@ -127,7 +127,8 @@ function startMock() {
   }, 900);
 }
 
-function startLive() {
+/** Połączenie WebSocket z wznawianiem (odstęp rośnie od 1 s do 8 s). Zwraca funkcję zatrzymującą. */
+export function startLive(): () => void {
   const cached = loadPersisted();
   if (cached) {
     // Ostatni znany stan: odświeżenie strony nie daje pustego ekranu. Zegar liczony od czasu odbioru.
@@ -138,26 +139,38 @@ function startLive() {
     });
   }
   let delay = 1000;
+  let stopped = false;
+  let current: WebSocket | null = null;
+  let timer: number | undefined;
   const connect = () => {
+    if (stopped) return;
     const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${proto}://${window.location.host}/api/ws`);
-    ws.onopen = () => {
+    const sock = new WebSocket(`${proto}://${window.location.host}/api/ws`);
+    current = sock;
+    sock.onopen = () => {
       delay = 1000;
       useStore.setState({ conn: 'online' });
     };
-    ws.onmessage = (ev) => {
+    sock.onmessage = (ev) => {
       try {
         handleMsg(JSON.parse(String(ev.data)) as WsMsg);
       } catch {
         /* wiadomość uszkodzona: pomijamy */
       }
     };
-    ws.onclose = () => {
+    sock.onclose = () => {
+      if (current === sock) current = null;
+      if (stopped) return;
       useStore.setState({ conn: 'offline' });
-      window.setTimeout(connect, delay);
+      timer = window.setTimeout(connect, delay);
       delay = Math.min(delay * 1.7, 8000);
     };
-    ws.onerror = () => ws.close();
+    sock.onerror = () => sock.close();
   };
   connect();
+  return () => {
+    stopped = true;
+    window.clearTimeout(timer);
+    current?.close();
+  };
 }
