@@ -29,6 +29,7 @@ fn magazyn(qty: f64, reserved: f64, last60: f64) -> WarehouseInput {
         reserved,
         pickups_last_60min: last60,
         planned_pickups: vec![],
+        reserved_pickups: vec![],
         open_demand: 0.0,
         alternatives: vec![
             Alternative { site_id: 7, name: "W7".into(), available: 50.0, travel_s: 1500 },
@@ -314,7 +315,8 @@ fn magazyn_odbiory_z_przeszlosci_nie_obnizaja_krzywej_ani_tempa() {
 fn magazyn_rezerwacja_z_planu_nie_jest_odejmowana_drugi_raz() {
     // stan 100, zarezerwowane 30 (dostępne 70); plan: ta rezerwacja (30 o +30 min) i 20 o +2 h
     let mut m = magazyn(100.0, 30.0, 0.0);
-    m.planned_pickups = vec![(NOW + 30 * MIN, 30.0), (NOW + 2 * H, 20.0)];
+    m.reserved_pickups = vec![(NOW + 30 * MIN, 30.0)];
+    m.planned_pickups = vec![(NOW + 2 * H, 20.0)];
     let f = forecast_warehouse(&m, NOW);
     assert!((f.series[0].1 - 70.0).abs() < 1e-9, "punkt 0: {}", f.series[0].1);
     // odbiór zarezerwowanych 30 nie zmienia „dostępne” (rezerwacja zwalnia się razem z odbiorem)
@@ -323,4 +325,19 @@ fn magazyn_rezerwacja_z_planu_nie_jest_odejmowana_drugi_raz() {
     assert!((f.series[2].1 - 50.0).abs() < 1e-9, "punkt 2: {}", f.series[2].1);
     // rezerwacja z odbiorem w ciągu 60 min wchodzi do tempa (spec 04 §9)
     assert_eq!(f.rate_per_h, 30.0);
+}
+
+#[test]
+fn magazyn_rezerwacja_spoznionego_zlecenia_nie_chowa_przyszlej_potrzeby() {
+    // stan 100, zarezerwowane 50 przez spóźnione zlecenie (ETA w przeszłości, poza `reserved_pickups`
+    // po filtrze albo w ogóle poza planem); przyszła niezarezerwowana potrzeba 30 o +90 min
+    let mut m = magazyn(100.0, 50.0, 0.0);
+    m.planned_pickups = vec![(NOW + 90 * MIN, 30.0)];
+    for spoznione in [vec![], vec![(NOW - 20 * MIN, 50.0)]] {
+        m.reserved_pickups = spoznione;
+        let f = forecast_warehouse(&m, NOW);
+        assert!((f.series[0].1 - 50.0).abs() < 1e-9, "punkt 0: {}", f.series[0].1);
+        assert!((f.series[1].1 - 50.0).abs() < 1e-9, "punkt 1: {}", f.series[1].1);
+        assert!((f.series[2].1 - 20.0).abs() < 1e-9, "punkt 2 po odbiorze 30: {}", f.series[2].1);
+    }
 }

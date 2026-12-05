@@ -64,8 +64,11 @@ pub struct WarehouseInput {
     pub reserved: f64,
     /// Suma odbiorów z ostatnich 60 minut (j.ł.).
     pub pickups_last_60min: f64,
-    /// Planowane odbiory z bieżącego planu: (eta_ms, ilość).
+    /// Planowane odbiory z bieżącego planu, jeszcze niezarezerwowane: (eta_ms, ilość).
     pub planned_pickups: Vec<(u64, f64)>,
+    /// Planowane odbiory już zarezerwowane (zamrożone pozycje planu): (eta_ms, ilość). Ich ilość
+    /// siedzi w `reserved`, więc nie obniża „dostępne”, ale wchodzi do tempa.
+    pub reserved_pickups: Vec<(u64, f64)>,
     /// Otwarte potrzeby na ten produkt (j.ł.).
     pub open_demand: f64,
     pub alternatives: Vec<Alternative>,
@@ -92,9 +95,9 @@ pub fn forecast(w: &World, plan: Option<&Plan>, now_ms: u64) -> Vec<Forecast> {
 /// To samo co `forecast`, z podanym czasem przejazdu `(z_magazynu, do_magazynu)` w sekundach
 /// (`u32::MAX` = brak przejazdu).
 ///
-/// Do `planned_pickups` trafiają wszystkie planowane odbiory z bieżącego planu (także
-/// zamrożone, czyli już zarezerwowane); `forecast_warehouse` sam nie liczy rezerwacji drugi raz
-/// i pomija odbiory z ETA w przeszłości.
+/// Planowane odbiory z planu dzielą się wg `frozen`: zamrożone (już zarezerwowane, odjęte od
+/// „dostępne”) trafiają do `reserved_pickups`, reszta do `planned_pickups`. Odbiory z ETA
+/// w przeszłości pomija `forecast_warehouse`.
 pub fn forecast_with_travel(w: &World, plan: Option<&Plan>, now_ms: u64, travel: &dyn Fn(u32, u32) -> u32) -> Vec<Forecast> {
     use crate::dto::OrderState;
     let facilities: Vec<FacilityInput> = w
@@ -123,8 +126,8 @@ pub fn forecast_with_travel(w: &World, plan: Option<&Plan>, now_ms: u64, travel:
         })
         .collect();
 
-    // planowane odbiory: (magazyn, produkt) -> [(eta_ms, ilość)]
-    let mut planned: std::collections::BTreeMap<(u32, Product), Vec<(u64, f64)>> = Default::default();
+    // planowane odbiory: (magazyn, produkt) -> [(eta_ms, ilość, zarezerwowane)]
+    let mut planned: std::collections::BTreeMap<(u32, Product), Vec<(u64, f64, bool)>> = Default::default();
     if let Some(p) = plan {
         for i in &p.items {
             let Some(key) = crate::parse_key(&i.order_key) else { continue };
@@ -146,7 +149,7 @@ pub fn forecast_with_travel(w: &World, plan: Option<&Plan>, now_ms: u64, travel:
                 },
             };
             let eta_ms = u64::try_from(i.eta_pickup_s).unwrap_or(0) * 1000;
-            planned.entry((i.source_site, product)).or_default().push((eta_ms, f64::from(qty)));
+            planned.entry((i.source_site, product)).or_default().push((eta_ms, f64::from(qty), i.frozen));
         }
     }
 
@@ -162,7 +165,8 @@ pub fn forecast_with_travel(w: &World, plan: Option<&Plan>, now_ms: u64, travel:
                 qty: f64::from(m.qty),
                 reserved: f64::from(m.reserved),
                 pickups_last_60min: f64::from(m.picked_last_60min),
-                planned_pickups: mine,
+                planned_pickups: mine.iter().filter(|(_, _, r)| !*r).map(|(e, q, _)| (*e, *q)).collect(),
+                reserved_pickups: mine.iter().filter(|(_, _, r)| *r).map(|(e, q, _)| (*e, *q)).collect(),
                 open_demand: f64::from(m.open_needs_qty),
                 alternatives: facts
                     .iter()
@@ -250,17 +254,21 @@ pub fn forecast_facility(f: &FacilityInput, now_ms: u64) -> Forecast {
 /// Prognoza magazynu: tempo = odbiory z ostatnich 60 min + planowane w najbliższych 60 min;
 /// czas do zera = dostępne / tempo; alert wg progów albo gdy potrzeby przekraczają dostępne.
 ///
-/// `planned_pickups` to wszystkie odbiory z planu, także te już zarezerwowane. Odbiory z ETA
-/// w przeszłości są pomijane (już ujęte w stanie i w odbiorach z ostatnich 60 min).
-/// „Dostępne” ma odjęte rezerwacje, więc krzywa nie odejmuje ich drugi raz: odbiór
-/// zarezerwowanej ilości zwalnia rezerwację razem ze spadkiem stanu i nie zmienia „dostępne”;
-/// obniża je dopiero skumulowany odbiór ponad `reserved`. Do tempa wchodzą wszystkie odbiory
-/// planowane w ciągu 60 min (spec 04 §9: także rezerwacje).
+/// Odbiory z ETA w przeszłości są pomijane (już ujęte w stanie i w odbiorach z ostatnich 60 min).
+/// „Dostępne” ma odjęte rezerwacje, więc krzywa nie odejmuje ich drugi raz: obniżają ją tylko
+/// przyszłe odbiory niezarezerwowane (`planned_pickups`), a `reserved_pickups` nie. Do tempa
+/// wchodzą oba rodzaje odbiorów z najbliższych 60 min (spec 04 §9: także rezerwacje).
 pub fn forecast_warehouse(m: &WarehouseInput, now_ms: u64) -> Forecast {
     let available = (m.qty - m.reserved).max(0.0);
-    let reserved = m.reserved.max(0.0);
-    let future: Vec<(u64, f64)> = m.planned_pickups.iter().copied().filter(|(eta, _)| *eta >= now_ms).collect();
-    let planned_1h: f64 = future.iter().filter(|(eta, _)| *eta <= now_ms + HOUR_MS).map(|(_, q)| *q).sum();
+    let future = |v: &[(u64, f64)]| -> Vec<(u64, f64)> { v.iter().copied().filter(|(eta, _)| *eta >= now_ms).collect() };
+    let future_free = future(&m.planned_pickups);
+    let future_reserved = future(&m.reserved_pickups);
+    let planned_1h: f64 = future_free
+        .iter()
+        .chain(&future_reserved)
+        .filter(|(eta, _)| *eta <= now_ms + HOUR_MS)
+        .map(|(_, q)| *q)
+        .sum();
     let rate = m.pickups_last_60min.max(0.0) + planned_1h;
     let hours_left = if rate > 0.0 { Some(available / rate) } else { None };
     let depletes = hours_left.map(|h| now_ms + (h * HOUR_MS as f64).round() as u64);
@@ -272,14 +280,13 @@ pub fn forecast_warehouse(m: &WarehouseInput, now_ms: u64) -> Forecast {
     };
 
     // Krzywa: spadki w planowanych czasach odbioru, dalej linia wg tempa od ostatniego odbioru.
-    let last_eta = future.iter().map(|(e, _)| *e).max().unwrap_or(0).max(now_ms);
+    let last_eta = future_free.iter().chain(&future_reserved).map(|(e, _)| *e).max().unwrap_or(0).max(now_ms);
     let series = (0..SERIES_POINTS as u64)
         .map(|i| {
             let t = now_ms + i * HOUR_MS;
-            let planned: f64 = future.iter().filter(|(e, _)| *e <= t).map(|(_, q)| *q).sum();
-            let beyond_reserved = (planned - reserved).max(0.0);
+            let planned: f64 = future_free.iter().filter(|(e, _)| *e <= t).map(|(_, q)| *q).sum();
             let decline = rate * (t.saturating_sub(last_eta)) as f64 / HOUR_MS as f64;
-            (t as f64, (available - beyond_reserved - decline).max(0.0))
+            (t as f64, (available - planned - decline).max(0.0))
         })
         .collect();
 
@@ -350,6 +357,7 @@ mod tests {
             reserved,
             pickups_last_60min: last60,
             planned_pickups: vec![],
+            reserved_pickups: vec![],
             open_demand: 0.0,
             alternatives: vec![
                 Alternative { site_id: 7, name: "W7".into(), available: 50.0, travel_s: 1500 },
