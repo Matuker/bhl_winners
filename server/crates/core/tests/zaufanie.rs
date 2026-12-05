@@ -347,6 +347,8 @@ fn wygasanie_przed_terminem_przechodzi_po_terminie_expired() {
     for o in [Origin::Local, Origin::Mesh] {
         assert!(t.verify(&e, T0, o).is_ok());
         assert!(t.verify(&e, T0 + 599_999, o).is_ok());
+        // 03 §6 (po poprawce na master): wygasłe, gdy teraz_ms ≥ hlc_ms + ttl_s·1000 — granica wygasa.
+        assert_eq!(t.verify(&e, T0 + 600_000, o).err(), Some(Reject::Expired), "granica");
         assert_eq!(t.verify(&e, T0 + 600_001, o).err(), Some(Reject::Expired));
         assert_eq!(t.verify(&e, T0 + 86_400_000, o).err(), Some(Reject::Expired));
     }

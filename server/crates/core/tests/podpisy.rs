@@ -185,6 +185,19 @@ fn smieci_zamiast_protobuf_sa_malformed() {
     }
 }
 
+/// proto3: pole `string` musi być poprawnym UTF-8, więc takie bajty to błąd dekodowania (03 §3 krok 1),
+/// nawet gdy autor poprawnie je podpisał. (Dart musi dać to samo — patrz uwagi w raporcie recenzji.)
+#[test]
+fn niepoprawne_utf8_w_polu_tekstowym_jest_malformed() {
+    let t = trust_all();
+    let p = Payload::Need(pb::NeedReported { site_id: 1, product: 1, qty: 1, lasts_min: 500, note: "Ż".into(), ..Default::default() });
+    let mut b = body(FAC.id().to_vec(), 4, 0, p);
+    let pos = b.windows(2).position(|w| w == [0xC5, 0xBB]).expect("„Ż” w UTF-8");
+    b[pos + 1] = 0x41; // 0xC5 0x41: niedokończona sekwencja UTF-8
+    let e = SignedEvent { sig: raw_sign(FAC, &b), body: b };
+    assert_eq!(t.verify(&e, NOW, Origin::Mesh).err(), Some(Reject::Malformed));
+}
+
 #[test]
 fn zdarzenie_bez_ladunku_jest_malformed() {
     let t = trust_all();
