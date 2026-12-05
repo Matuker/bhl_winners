@@ -348,15 +348,27 @@ class _DemoSection extends ConsumerWidget {
               ),
             ),
             const Divider(),
-            const Padding(
-              padding: EdgeInsets.all(SzSpace.s16),
+            Padding(
+              padding: const EdgeInsets.all(SzSpace.s16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Brak metod w kontrakcie AppRepository: pola nieaktywne (prośba o zmianę kontraktu).
-                  _DisabledField(label: 'Adres serwera', hint: 'np. http://192.168.0.10:8080'),
-                  SizedBox(height: SzSpace.s16),
-                  _DisabledField(label: 'Ręczny adres sąsiada (LAN)', hint: 'np. 192.168.0.23:47475'),
+                  _AddressField(
+                    label: 'Adres serwera',
+                    hint: 'np. http://192.168.0.10:8080',
+                    helper: 'Puste pole wyłącza serwer. Adres jest zapamiętany.',
+                    initial: status.serverAddress,
+                    onSubmit: repo.setServerAddress,
+                  ),
+                  const SizedBox(height: SzSpace.s16),
+                  _AddressField(
+                    label: 'Ręczny adres sąsiada (LAN)',
+                    hint: 'np. 192.168.0.23:47475',
+                    helper: 'Gdy sieć blokuje rozgłoszenia: host:port sąsiada.',
+                    initial: '',
+                    clearOnSubmit: true,
+                    onSubmit: repo.addManualLanPeer,
+                  ),
                 ],
               ),
             ),
@@ -416,21 +428,88 @@ class _DemoSection extends ConsumerWidget {
   }
 }
 
-class _DisabledField extends StatelessWidget {
-  const _DisabledField({required this.label, required this.hint});
+/// Pole adresu z przyciskiem „Zapisz”. Błąd adresu (`FormatException`) pokazuje pod polem.
+class _AddressField extends StatefulWidget {
+  const _AddressField({
+    required this.label,
+    required this.hint,
+    required this.helper,
+    required this.initial,
+    required this.onSubmit,
+    this.clearOnSubmit = false,
+  });
 
   final String label;
   final String hint;
+  final String helper;
+
+  /// Wartość z zapamiętanego stanu; pole ją przejmuje, dopóki użytkownik niczego nie wpisał.
+  final String initial;
+  final Future<void> Function(String) onSubmit;
+  final bool clearOnSubmit;
+
+  @override
+  State<_AddressField> createState() => _AddressFieldState();
+}
+
+class _AddressFieldState extends State<_AddressField> {
+  late final TextEditingController _c = TextEditingController(text: widget.initial);
+  bool _edited = false;
+  String? _error;
+  String? _done;
+
+  @override
+  void didUpdateWidget(_AddressField old) {
+    super.didUpdateWidget(old);
+    if (!_edited && widget.initial != old.initial) _c.text = widget.initial;
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final text = _c.text.trim();
+    try {
+      await widget.onSubmit(text);
+      if (!mounted) return;
+      setState(() {
+        _error = null;
+        _done = widget.clearOnSubmit ? 'Dodano: $text' : (text.isEmpty ? 'Serwer wyłączony' : 'Zapisano');
+        _edited = false;
+        if (widget.clearOnSubmit) _c.clear();
+      });
+    } on FormatException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return TextField(
-      enabled: false,
+      controller: _c,
       style: SzText.body,
+      keyboardType: TextInputType.url,
+      autocorrect: false,
+      onChanged: (_) => setState(() {
+        _edited = true;
+        _error = null;
+        _done = null;
+      }),
+      onSubmitted: (_) => _submit(),
       decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        helperText: 'w przygotowaniu',
+        labelText: widget.label,
+        hintText: widget.hint,
+        helperText: _done ?? widget.helper,
+        errorText: _error,
+        suffixIcon: IconButton(
+          tooltip: 'Zapisz: ${widget.label}',
+          constraints: const BoxConstraints(minWidth: SzSize.touch, minHeight: SzSize.touch),
+          icon: const Icon(Icons.check),
+          onPressed: _submit,
+        ),
       ),
     );
   }
