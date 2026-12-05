@@ -18,6 +18,7 @@ import '../transport/lan/lan_transport.dart';
 import '../transport/nearby/nearby_transport.dart';
 import 'app_stack.dart';
 import 'gps_source.dart';
+import 'platform.dart';
 import 'providers.dart';
 
 /// `--dart-define=MOCK=true`: dane wzorcowe zamiast węzła i synchronizacji.
@@ -39,7 +40,7 @@ class AppBoot {
 /// Mieszkaniec to ustawienie domyślne; [mockRole] ma znaczenie tylko w trybie wzorcowym.
 ///
 /// [dir] `null` i [inMemory] `false`: katalog danych aplikacji (path_provider). [inMemory] = wszystko
-/// w pamięci (testy). [transports] domyślnie: Nearby + LAN na Androidzie, LAN na pozostałych.
+/// w pamięci (testy). [transports] domyślnie: Nearby + LAN na telefonach, LAN na pozostałych.
 Future<AppBoot> bootApp({
   bool mock = kMock,
   Role? mockRole,
@@ -71,7 +72,7 @@ Future<AppBoot> bootApp({
     serverUrl: serverUrl,
     httpClient: httpClient,
     startEngine: startEngine,
-    gps: useGps && !kIsWeb && Platform.isAndroid ? geolocatorPositions : null,
+    gps: useGps && isPhonePlatform ? geolocatorPositions : null,
     nowMs: nowMs,
     repositoryTick: repositoryTick,
   );
@@ -91,8 +92,8 @@ Future<RoadGraph?> _loadGraph() async {
   }
 }
 
-/// Nearby (tylko Android) i LAN (wszędzie, gdzie jest `dart:io`).
+/// Nearby (Android i iOS) i LAN (wszędzie, gdzie jest `dart:io`).
 List<MeshTransport> defaultTransports(Uint8List device, String label) => [
-      if (!kIsWeb && Platform.isAndroid) NearbyTransport(),
+      if (isPhonePlatform) NearbyTransport(),
       LanTransport(deviceId: hexOf(device), label: label),
     ];

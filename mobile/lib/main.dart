@@ -1,12 +1,10 @@
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
 import 'app/boot.dart';
 import 'app/boot_error.dart';
+import 'app/platform.dart';
 import 'contracts/models.dart';
 
 /// `--dart-define=GALLERY=true`: wzornik komponentów zamiast powłoki.
@@ -39,8 +37,8 @@ Future<void> launchApp(Future<AppBoot> Function() boot, {bool gallery = false}) 
       overrides: started.overrides,
       child: SztafetaApp(
         gallery: gallery,
-        // Ekran uprawnień tylko przy prawdziwym starcie na Androidzie (nie we wzorniku, nie na danych wzorcowych).
-        permissionGate: !gallery && !kMock && !kIsWeb && Platform.isAndroid,
+        // Ekran uprawnień tylko przy prawdziwym starcie na telefonie (nie we wzorniku, nie na danych wzorcowych).
+        permissionGate: !gallery && !kMock && isPhonePlatform,
       ),
     ),
   );

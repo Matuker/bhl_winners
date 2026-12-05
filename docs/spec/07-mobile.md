@@ -1,6 +1,6 @@
 # 07 — Aplikacja mobilna (Flutter)
 
-Jedna aplikacja, cztery role: **kierowca**, **placówka**, **magazynier**, **mieszkaniec**. **Rola nie jest wybierana w aplikacji: nadaje ją sztab** (rozdz. 05, sekcja 9), a urządzenie bez nadania jest mieszkańcem. Android jest celem demo. Aplikacja musi też uruchamiać się na Windows (weryfikacja przez agentów, zapasowe urządzenie w demo) — bez Nearby, z transportem LAN.
+Jedna aplikacja, cztery role: **kierowca**, **placówka**, **magazynier**, **mieszkaniec**. **Rola nie jest wybierana w aplikacji: nadaje ją sztab** (rozdz. 05, sekcja 9), a urządzenie bez nadania jest mieszkańcem. Android jest celem demo. iOS ma Nearby przez bibliotekę Google dla iOS (sekcja 4, „Nearby na iOS”) — status R&D, współpraca z Androidem do potwierdzenia na telefonach. Aplikacja musi też uruchamiać się na Windows (weryfikacja przez agentów, zapasowe urządzenie w demo) — bez Nearby, z transportem LAN.
 
 ## 1. Warstwy
 
@@ -131,6 +131,10 @@ Pełne definicje modeli widoków (`SiteVM`, `NeedVM`, `QueueItemVM`, `ProposalVM
 **Transport LAN:** rozgłoszenie UDP na porcie 47474 co 2 s (`SZ1|<device hex>|<port tcp>`), połączenie TCP inicjuje urządzenie o niższym identyfikatorze, ramki z 4-bajtową długością. Ekran łączności pozwala wpisać adres sąsiada ręcznie, gdy sieć blokuje rozgłoszenia.
 
 **Uprawnienia Androida:** `BLUETOOTH_SCAN`, `BLUETOOTH_ADVERTISE`, `BLUETOOTH_CONNECT`, `NEARBY_WIFI_DEVICES`, `ACCESS_FINE_LOCATION`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE`, `INTERNET`. Prosimy o nie raz, na ekranie startowym, z jednym przyciskiem „Włącz łączność awaryjną” i listą braków, jeśli użytkownik odmówi.
+
+**Nearby na iOS:** wtyczka `nearby_connections` 4.3.0 ma tylko Androida. Na iOS ten sam kanał (`nearby_connections`, `nearby_connections/events`) obsługuje `ios/Runner/NearbyConnectionsBridge.swift` na pakiecie Swift `NearbyConnections` (github.com/google/nearby, przypięty do rewizji w `project.pbxproj`), więc `NearbyTransport` jest wspólny. Biblioteka iOS używa BLE (GATT/L2CAP), Wi-Fi LAN (Bonjour) i AWDL; Bluetooth klasycznego na iOS nie ma, więc z Androidem w trybie samolotowym zostaje tylko BLE (niesprawdzone na telefonach). Typy Bonjour w `Info.plist` (`NSBonjourServices`) to `"_" + HEX(SHA-256(serviceId)[0:6]) + "._tcp"` dla `pl.sztafeta.mesh` i `pl.sztafeta.mesh_UPGRADE` — zmiana identyfikatora usługi wymaga ich przeliczenia. Uprawnienia iOS: ekran startowy wymaga tylko Bluetooth (Nearby) i przy okazji prosi o lokalizację (GPS) — jej odmowa nie wyłącza Nearby; zgodę na sieć lokalną system pyta sam przy pierwszym użyciu. Kanał radia na iOS (`RadioBridge.swift`) zgłasza tylko Bluetooth: trybu samolotowego nie da się odczytać, a lokalizacja nie jest potrzebna do Nearby. Rozgłoszenie UDP transportu LAN wymaga na iPhonie uprawnienia `com.apple.developer.networking.multicast` (wniosek do Apple), więc LAN działa tam tylko z ręcznym adresem sąsiada.
+
+**Budowanie iOS (Flutter 3.35.6, Xcode 27):** minimum iOS 15 (Xcode 27 nie przyjmuje niższego; `Podfile` podnosi też pody). Aplikacja używa cyklu życia UIScene (`FlutterSceneDelegate` + storyboard sceny w `Info.plist`, wtyczki rejestruje `pluginRegistrant` w `AppDelegate`) — bez tego iOS 27 zamyka ją przy starcie. `flutter build ios --simulator` pada na `lipo -verify_arch` z Xcode 27 (dwie architektury naraz); działa `flutter run -d <symulator>` albo `xcodebuild` z konkretnym symulatorem. Dwa symulatory na jednym Macu nie połączą się przez Nearby: biblioteka iOS ignoruje Bonjour z interfejsu loopback; do prób potrzebny co najmniej jeden fizyczny iPhone.
 
 ## 5. Zasady wizualne (wspólne z panelem)
 
