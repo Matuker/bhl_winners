@@ -7,7 +7,7 @@ Maszyna 3. Zakres: `web/`, `docker/`, `docker-compose.yml`, README, skrypty uruc
 | Etap | Stan |
 |---|---|
 | 1. W4 do końca | **zablokowane: brak Rusta na maszynie** (`cargo`, `rustc`, `rustup` nieobecne, sprawdzone `which`). Scalone: centrowanie mapy (`easeTo`), znacznik klikniętego miejsca (`SpotMarker`), ukrywanie kolizji etykiet, `maxBounds` = dane + 25%, etykieta lotu w topologii odsunięta od podpisu węzła, układ bez przewijania 1920×1080 i 1536×730 — wszystko tylko na `?mock=1`. Nie sprawdzone: 20 poleceń + `stock/sources`, ścieżka sztabu i spedytora, feeder, utrata połączenia |
-| 2. Kontenery | w toku (agent B, drzewo robocze) |
+| 2. Kontenery | **zablokowane: obrazy bazowe z Docker Hub schodzą 20–100 KB/s** (`rust:1-bookworm` 17/224 MB po 13 min; szacunek 2–3 h). Scalone: `sim` = `scenario demo --server http://server:8080 --pace demo --loop --data /app/data` (flagi sprawdzone w `server/crates/sim/src/main.rs`). Do zrobienia: `test-web` — `npm ci` na wolumenie w `/work/web/node_modules` prawdopodobnie EBUSY; polecenie ma kończyć się `npm test` (teraz `--if-present`). `docker compose build server` i `test-web` zostawione w tle (warstwy w cache). Pomiar orkiestratora: HTTPS poza Dockerem ok. 450–560 KB/s |
 | 3. Testy panelu (`npm test`, `test-web`) | czeka |
 | 4. Recenzja panelu | czeka |
 | 5. X1: README, skrypty pokazu | czeka |
@@ -27,7 +27,7 @@ Maszyna 3. Zakres: `web/`, `docker/`, `docker-compose.yml`, README, skrypty uruc
 
 ## Usterki serwera do przekazania maszynie 2
 
-(brak na razie)
+- Usługa `e2e` nie przekazuje `--restart-cmd`, więc krok 11 (restart serwera) `sz-sim` raportuje jako niesprawdzony; sprawdza go tylko `tests/e2e/run.sh`.
 
 ## Następny krok
 
