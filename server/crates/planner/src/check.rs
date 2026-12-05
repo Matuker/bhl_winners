@@ -29,12 +29,61 @@ pub fn check_plan(p: &Problem, plan: &Plan) -> Result<(), String> {
             .filter(|s| s.kind == StopKind::Dropoff && !picked.contains(s.order_key.as_str()))
             .map(|s| ord.get(s.order_key.as_str()).map_or(0, |o| o.qty))
             .sum();
-        let mut have: HashSet<&str> = HashSet::new();
-        let mut prev_eta = i64::MIN;
+        let dropped: HashSet<&str> = r
+            .stops
+            .iter()
+            .filter(|s| s.kind == StopKind::Dropoff)
+            .map(|s| s.order_key.as_str())
+            .collect();
         for s in &r.stops {
             let o = ord
                 .get(s.order_key.as_str())
                 .ok_or_else(|| format!("nieznane zlecenie {}", s.order_key))?;
+            let only_drop_ok = o.onboard
+                || veh.committed.iter().any(|c| c.order_key == s.order_key && c.kind == StopKind::Dropoff)
+                    && !veh.committed.iter().any(|c| c.order_key == s.order_key && matches!(c.kind, StopKind::Pickup { .. }));
+            if s.kind == StopKind::Dropoff && !picked.contains(s.order_key.as_str()) && !only_drop_ok {
+                return Err(format!("rozładunek {} bez odbioru (zlecenie nie jest onboard)", s.order_key));
+            }
+            if matches!(s.kind, StopKind::Pickup { .. }) && !dropped.contains(s.order_key.as_str()) {
+                return Err(format!("odbiór {} bez rozładunku w tym samym pojeździe", s.order_key));
+            }
+        }
+        let frozen_stops: HashSet<(&str, bool)> = veh
+            .committed
+            .iter()
+            .map(|c| (c.order_key.as_str(), matches!(c.kind, StopKind::Pickup { .. })))
+            .collect();
+        let mut have: HashSet<&str> = HashSet::new();
+        let mut prev_eta = i64::MIN;
+        let mut prev_loc = veh.start;
+        for s in &r.stops {
+            let o = ord
+                .get(s.order_key.as_str())
+                .ok_or_else(|| format!("nieznane zlecenie {}", s.order_key))?;
+            let leg = p
+                .travel_s
+                .get(prev_loc)
+                .and_then(|row| row.get(s.loc))
+                .ok_or_else(|| format!("niepoprawna lokalizacja na trasie pojazdu {}", veh.id))?;
+            let is_frozen_stop = frozen_stops.contains(&(s.order_key.as_str(), matches!(s.kind, StopKind::Pickup { .. })));
+            if *leg == u32::MAX && !is_frozen_stop {
+                return Err(format!("użyty brak przejazdu na trasie pojazdu {}", veh.id));
+            }
+            prev_loc = s.loc;
+            match s.kind {
+                StopKind::Dropoff if s.loc != o.dest => {
+                    return Err(format!("rozładunek {} poza celem zlecenia", s.order_key));
+                }
+                StopKind::Pickup { source_site } => {
+                    match p.sources.iter().find(|x| x.site_id == source_site && x.product == o.product) {
+                        Some(x) if x.loc == s.loc => {}
+                        Some(_) => return Err(format!("odbiór {} w złej lokalizacji magazynu", s.order_key)),
+                        None => return Err(format!("odbiór {} z magazynu bez produktu", s.order_key)),
+                    }
+                }
+                _ => {}
+            }
             if s.eta_s < prev_eta {
                 return Err(format!("ETA maleje na trasie pojazdu {}", veh.id));
             }
