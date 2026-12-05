@@ -390,3 +390,184 @@ fn sciezka_od_potrzeby_do_zamkniecia() {
     assert_eq!(normalized(st3), before);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+fn tmp_db(tag: &str) -> (PathBuf, PathBuf) {
+    let dir = std::env::temp_dir().join(format!("sz-e2e-{tag}-{}-{}", std::process::id(), now_ms()));
+    std::fs::create_dir_all(&dir).unwrap();
+    (dir.clone(), dir.join("sz.db"))
+}
+
+fn hq_pub_of(addr: &str) -> [u8; 32] {
+    let (_, boot) = json_req(addr, "GET", "/v1/bootstrap", "hq", Value::Null);
+    let mut k = [0u8; 32];
+    k.copy_from_slice(&hex::decode(boot["hq_pubkey"].as_str().unwrap()).unwrap());
+    k
+}
+
+/// Polecenia poza główną ścieżką: źródła towaru, utrudnienia, zlecenie ręczne i przesunięcie,
+/// anulowanie, role, unieważnienie klucza, komunikaty, dostępność, reset.
+#[test]
+fn polecenia_panelu_poza_glowna_sciezka() {
+    let (dir, db) = tmp_db("cmd");
+    let srv = Srv::start(&db);
+    let a = srv.addr.clone();
+
+    // stock/sources: tylko magazyny z towarem, posortowane czasem dojazdu, jeden `suggested`.
+    let (st, v) = json_req(&a, "GET", "/api/stock/sources?product=water&to_site=1&qty=6", "hq", Value::Null);
+    assert_eq!(st, 200, "{v}");
+    let list = v.as_array().expect("tablica StockSource[]");
+    assert!(!list.is_empty() && list.iter().all(|s| s["site_id"] != 11), "W2 nie ma wody: {v}");
+    assert!(list.windows(2).all(|w| w[0]["travel_s"].as_u64() <= w[1]["travel_s"].as_u64()));
+    assert_eq!(list.iter().filter(|s| s["suggested"] == true).count(), 1);
+    assert_eq!(list[0]["suggested"], true);
+
+    // Utrudnienie przyciągane do odcinka grafu; blokuje routing; ma geometrię.
+    let o = post_ok(&a, "/api/obstructions", "hq", json!({"lat": 52.2400, "lon": 21.0300, "kind": "bridge_out", "passable": false}));
+    assert!(o["edge_id"].is_u64());
+    let st = poll("utrudnienie", 5, || {
+        let s = state(&a);
+        (!s["obstructions"].as_array().unwrap().is_empty()).then_some(s)
+    });
+    let ob = &st["obstructions"][0];
+    assert_eq!(ob["blocks_routing"], true);
+    assert!(ob["line"].as_array().unwrap().len() >= 2);
+
+    // Przesunięcie do W2 bez wskazanego źródła: serwer wybiera magazyn ≠ cel; potem plan i oferta.
+    let r = post_ok(&a, "/api/orders", "hq", json!({"to_site": 11, "product": "water", "qty": 5, "deadline_min": 600, "critical": false}));
+    let oid = r["order_id"].as_u64().unwrap();
+    assert_ne!(r["from_site"].as_u64(), Some(11));
+    let key = format!("order:{oid}");
+    poll("pozycja planu dla zlecenia ręcznego", 8, || {
+        let s = state(&a);
+        s["plan"]["items"].as_array().is_some_and(|i| i.iter().any(|x| x["key"] == key.as_str())).then_some(())
+    });
+    post_ok(&a, "/api/plan/approve", "hq", json!({"keys": [key]}));
+    let st = state(&a);
+    assert_eq!(order_json(&st, oid)["kind"], "transfer");
+    assert_eq!(order_json(&st, oid)["state"], "offered");
+    // Anulowanie zwalnia rezerwację; powtórzenie jest idempotentne.
+    post_ok(&a, &format!("/api/orders/{oid}/cancel"), "hq", Value::Null);
+    post_ok(&a, &format!("/api/orders/{oid}/cancel"), "hq", Value::Null);
+    let st = state(&a);
+    assert_eq!(order_json(&st, oid)["state"], "cancelled");
+    assert!(st["stock"].as_array().unwrap().iter().all(|r| r["reserved"] == 0));
+
+    // Komunikat, status punktu, korekta stanu, dostępność pojazdu (cudza firma: 403).
+    post_ok(&a, "/api/announcements", "hq", json!({"text": "Test komunikatu", "alarm": false}));
+    post_ok(&a, "/api/sites/1/status", "hq", json!({"avail": "limited", "lacking": ["water"], "note": "tylko woda"}));
+    post_ok(&a, "/api/stock", "hq", json!({"site_id": 11, "product": "water", "qty": 20}));
+    post_ok(&a, "/api/vehicles/1/availability", "carrier:1", json!({"available": false}));
+    let (code, _) = json_req(&a, "POST", "/api/vehicles/1/availability", "carrier:2", json!({"available": true}));
+    assert_eq!(code, 403);
+    let st = state(&a);
+    assert_eq!(st["sites"].as_array().unwrap().iter().find(|s| s["id"] == 1).unwrap()["status"]["avail"], "limited");
+    assert_eq!(stock_row(&st, 11, "water")["qty"], 20);
+    assert_eq!(st["vehicles"].as_array().unwrap().iter().find(|v| v["id"] == 1).unwrap()["available"], false);
+
+    // Rejestracja urządzenia: prośba, nadanie roli, odrzucenie.
+    let kp = Keypair::from_seed([9u8; 32]);
+    let (code, resp) = http(&a, "POST", "/v1/enroll", None, "application/json", json!({"pubkey": hex::encode(kp.public()), "label": "Nowy telefon"}).to_string().as_bytes());
+    assert_eq!(code, 200);
+    let code_str = serde_json::from_slice::<Value>(&resp).unwrap()["code"].as_str().unwrap().to_string();
+    assert_eq!(state(&a)["enrollments"].as_array().unwrap().len(), 1);
+    post_ok(&a, &format!("/api/enrollments/{code_str}/grant"), "hq", json!({"role": "driver", "subject_id": 6, "name": "K6 zapasowy"}));
+    assert_eq!(state(&a)["enrollments"].as_array().unwrap().len(), 0);
+    let kp2 = Keypair::from_seed([10u8; 32]);
+    let (_, resp) = http(&a, "POST", "/v1/enroll", None, "application/json", json!({"pubkey": hex::encode(kp2.public()), "label": "Drugi"}).to_string().as_bytes());
+    let c2 = serde_json::from_slice::<Value>(&resp).unwrap()["code"].as_str().unwrap().to_string();
+    post_ok(&a, &format!("/api/enrollments/{c2}/reject"), "hq", Value::Null);
+    assert_eq!(state(&a)["enrollments"].as_array().unwrap().len(), 0);
+
+    // Unieważnienie klucza kierowcy 5: kolejne zdarzenia tego autora są odrzucone jako `revoked`.
+    let mut d5 = Dev::new(Role::Driver, 5, hq_pub_of(&a), "Telefon K5");
+    d5.sync(&a);
+    let author = hex::encode(d5.kp.author_id());
+    post_ok(&a, "/api/keys/revoke", "hq", json!({"author": author}));
+    d5.emit(Payload::Beacon(pb::PositionBeacon { vehicle_id: 5, lat_e5: 5_222_000, lon_e5: 2_101_000, battery_pct: 50 }));
+    d5.sync(&a);
+    assert_eq!(state(&a)["stats"]["rejected"]["revoked"], 1);
+
+    // Reset demo: dziennik od nowa.
+    post_ok(&a, "/api/demo/reset", "hq", Value::Null);
+    let st = state(&a);
+    assert!(st["orders"].as_array().unwrap().is_empty());
+    assert_eq!(st["vehicles"].as_array().unwrap().iter().find(|v| v["id"] == 1).unwrap()["available"], true);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Brak kontaktu z kierowcą (demo: 60 s dla krytycznej): `can_duplicate`, wpis alertu, druga propozycja
+/// dla innego pojazdu tej firmy i `Proposal{CANCEL}` dla przegranego po drugiej akceptacji.
+#[test]
+#[ignore = "trwa ok. 70 s (próg braku kontaktu w demo: 60 s)"]
+fn dublowanie_po_braku_kontaktu_z_kierowca() {
+    let (dir, db) = tmp_db("dup");
+    let srv = Srv::start(&db);
+    let a = srv.addr.clone();
+    let hq = hq_pub_of(&a);
+    let mut fac = Dev::new(Role::Facility, 1, hq, "Telefon placówki");
+    fac.sync(&a);
+    fac.emit(Payload::Need(pb::NeedReported { site_id: 1, product: pb::Product::Water as i32, qty: 6, lasts_min: 90, life_threat: true, rate_per_h: 0, note: String::new(), supersedes_seq: 0 }));
+    fac.sync(&a);
+    poll("plan", 8, || state(&a)["plan"]["items"].as_array().is_some_and(|i| !i.is_empty()).then_some(()));
+    post_ok(&a, "/api/plan/approve", "hq", json!({"all": true}));
+    let offer = state(&a)["offers"][0].clone();
+    let (carrier, vid) = (offer["carrier_id"].as_u64().unwrap(), offer["vehicle_id"].as_u64().unwrap());
+    post_ok(&a, &format!("/api/offers/{}/answer", offer["id"]), &format!("carrier:{carrier}"), json!({"accept": true}));
+    let oid = state(&a)["orders"][0]["id"].as_u64().unwrap();
+    // Za wcześnie na zdublowanie.
+    let (code, _) = json_req(&a, "POST", &format!("/api/orders/{oid}/duplicate"), "hq", Value::Null);
+    assert_eq!(code, 409);
+    poll("can_duplicate", 100, || (order_json(&state(&a), oid)["can_duplicate"] == true).then_some(()));
+    poll("wpis alertu dla krytycznego", 5, || {
+        state(&a)["feed"].as_array().unwrap().iter().any(|f| f["level"] == "alert" && f["text"].as_str().unwrap().contains("nie potwierdził")).then_some(())
+    });
+    post_ok(&a, &format!("/api/orders/{oid}/duplicate"), "hq", Value::Null);
+    post_ok(&a, &format!("/api/orders/{oid}/duplicate"), "hq", Value::Null); // idempotentne
+    let st = state(&a);
+    assert_eq!(order_json(&st, oid)["duplicate_pending"], true);
+    let second = st["vehicles"].as_array().unwrap().iter().find(|v| v["pending"] == json!([oid]) && v["id"] != vid).expect("druga propozycja").clone();
+    assert_eq!(second["carrier_id"].as_u64().unwrap(), carrier);
+    // Drugi kierowca akceptuje pierwszy: przegrany (pierwszy) dostaje CANCEL.
+    let mut d2 = Dev::new(Role::Driver, second["id"].as_u64().unwrap() as u32, hq, "K drugi");
+    d2.sync(&a);
+    let p = d2.proposals().into_iter().find(|p| p.order_id as u64 == oid && p.kind == pb::ProposalKind::Add as i32 && p.vehicle_id as u64 == second["id"].as_u64().unwrap()).unwrap();
+    d2.emit(Payload::ProposalAnswer(pb::ProposalAnswer { proposal_id: p.proposal_id, accept: true }));
+    d2.sync(&a);
+    poll("wpis o prośbie anulowania", 5, || {
+        state(&a)["feed"].as_array().unwrap().iter().any(|f| f["text"].as_str().unwrap().contains("prośba o anulowanie")).then_some(())
+    });
+    let mut d1 = Dev::new(Role::Driver, vid as u32, hq, "K pierwszy");
+    poll("CANCEL dla przegranego", 10, || {
+        d1.sync(&a);
+        d1.proposals().iter().any(|p| p.order_id as u64 == oid && p.kind == pb::ProposalKind::Cancel as i32).then_some(())
+    });
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Wygaśnięcie oferty (demo: 45 s dla krytycznej): `OfferAnswered{EXPIRED}` dokładnie raz,
+/// wykluczenie przewoźnika, nowa oferta dla innej firmy i wpis w kanale. Trwa ok. minuty.
+#[test]
+#[ignore = "trwa ok. minuty (czas oferty w demo: 45 s)"]
+fn oferta_wygasa_i_idzie_do_kolejnej_firmy() {
+    let (dir, db) = tmp_db("exp");
+    let srv = Srv::start(&db);
+    let a = srv.addr.clone();
+    let mut fac = Dev::new(Role::Facility, 1, hq_pub_of(&a), "Telefon placówki");
+    fac.sync(&a);
+    fac.emit(Payload::Need(pb::NeedReported { site_id: 1, product: pb::Product::Water as i32, qty: 6, lasts_min: 90, life_threat: true, rate_per_h: 0, note: String::new(), supersedes_seq: 0 }));
+    fac.sync(&a);
+    poll("plan", 8, || state(&a)["plan"]["items"].as_array().is_some_and(|i| !i.is_empty()).then_some(()));
+    post_ok(&a, "/api/plan/approve", "hq", json!({"all": true}));
+    let c1 = state(&a)["offers"][0]["carrier_id"].as_u64().unwrap();
+    let st = poll("wygaśnięcie i nowa oferta", 90, || {
+        let s = state(&a);
+        let offers = s["offers"].as_array().unwrap();
+        (offers.len() == 2 && offers.iter().any(|o| o["state"] == "expired") && offers.iter().any(|o| o["state"] == "pending")).then_some(s)
+    });
+    let pending = st["offers"].as_array().unwrap().iter().find(|o| o["state"] == "pending").unwrap();
+    assert_ne!(pending["carrier_id"].as_u64().unwrap(), c1);
+    assert!(st["feed"].as_array().unwrap().iter().any(|f| f["text"].as_str().unwrap().contains("nie odpowiedział")));
+    std::thread::sleep(Duration::from_secs(3));
+    assert_eq!(state(&a)["offers"].as_array().unwrap().iter().filter(|o| o["state"] == "expired").count(), 1, "EXPIRED zapisane raz");
+    let _ = std::fs::remove_dir_all(&dir);
+}

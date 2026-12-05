@@ -4,7 +4,6 @@
 // dotyka `Node`, `World` ani dziennika. Reszta serwera rozmawia z nim przez `AppHandle`.
 
 // Część publicznego API jest przeznaczona dla paczki R7 i nie jest jeszcze używana.
-#![allow(dead_code)]
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -186,17 +185,6 @@ pub struct Core {
     /// Własny nadawca do aktora (dla zadań R7, np. wynik z `spawn_blocking`).
     pub tx: mpsc::Sender<Cmd>,
     ws: broadcast::Sender<Arc<str>>,
-}
-
-pub fn via_to_dto(v: SyncVia) -> dto::Via {
-    match v {
-        SyncVia::Local => dto::Via::Local,
-        SyncVia::Server => dto::Via::Server,
-        SyncVia::Nearby => dto::Via::Nearby,
-        SyncVia::Lan => dto::Via::Lan,
-        SyncVia::Sim => dto::Via::Sim,
-        SyncVia::Http => dto::Via::Http,
-    }
 }
 
 /// Nazwa przyczyny odrzucenia, taka jak pole w `Stats.rejected`.
@@ -387,6 +375,7 @@ impl Core {
     pub fn reset_journal(&mut self) -> anyhow::Result<()> {
         // Zwolnienie uchwytu do pliku (Windows nie pozwala usunąć otwartego pliku).
         self.node.store = Box::new(sz_sync::MemStore::new());
+        self.enrollments = EnrollStore::open_in_memory()?;
         for suffix in ["", "-wal", "-shm"] {
             let mut p = self.cfg.db.clone().into_os_string();
             p.push(suffix);
@@ -397,6 +386,7 @@ impl Core {
         }
         self.node.store = Box::new(SqliteStore::open(&self.cfg.db)?);
         self.node.clock = Default::default();
+        self.enrollments = EnrollStore::open(&self.cfg.db)?;
         self.enrollments.clear()?;
         self.plan = None;
         self.plan_approved.clear();

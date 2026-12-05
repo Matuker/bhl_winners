@@ -1,7 +1,6 @@
 // Własność: powłoka serwera (paczka R6). Czasy przejazdu dla `World::planning_problem` nad `sz_routing::Graph`.
 
 // Część publicznego API jest przeznaczona dla paczki R7 i nie jest jeszcze używana.
-#![allow(dead_code)]
 
 use std::collections::HashSet;
 use std::sync::Arc;
