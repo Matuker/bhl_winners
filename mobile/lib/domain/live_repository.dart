@@ -33,13 +33,15 @@ class LiveRepository implements AppRepository {
     this.position = const NoPosition(),
     this.graph,
     RerouteSource? reroute,
-    this.deviceCode = '',
+    String deviceCode = '',
+    String Function()? deviceCodeSource,
     this.vehicleCarrier = const {},
     int Function()? nowMs,
     Duration? tick = const Duration(seconds: 30),
     Duration pollEvery = const Duration(seconds: 1),
     Duration debounce = const Duration(milliseconds: 50),
   })  : _nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
+        _deviceCodeSource = deviceCodeSource ?? (() => deviceCode),
         _debounce = debounce,
         _reroute = reroute {
     final n = node;
@@ -74,7 +76,8 @@ class LiveRepository implements AppRepository {
   final StreamController<void> _rerouteSwitch = StreamController<void>.broadcast(sync: true);
 
   /// Kod urządzenia do rejestracji (`Identity.deviceCode`).
-  final String deviceCode;
+  String get deviceCode => _deviceCodeSource();
+  final String Function() _deviceCodeSource;
 
   /// Tabela pojazd -> przewoźnik (z nadań jej nie da się odczytać); do zdań `Why` i `orgName`.
   final Map<int, int> vehicleCarrier;

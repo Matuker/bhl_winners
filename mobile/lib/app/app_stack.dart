@@ -130,7 +130,7 @@ class AppStack {
       sync: engine,
       position: position,
       graph: graph,
-      deviceCode: identity.deviceCode,
+      deviceCodeSource: () => identity.deviceCode,
       vehicleCarrier: kVehicleCarrier,
       nowMs: nowMs,
       tick: repositoryTick,
