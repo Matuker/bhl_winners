@@ -8,14 +8,14 @@ export function StateSteps({ state }: { state: OrderState }) {
   const done = ORDER_STEPS_DONE[state];
   const cancelled = state === 'cancelled';
   return (
-    <div className="flex items-center" role="img" aria-label={ORDER_STATE_LABEL[state]}>
+    <div className="flex w-full items-start" role="img" aria-label={ORDER_STATE_LABEL[state]}>
       {ORDER_STEPS.map((label, i) => {
         const isDone = !cancelled && i < done;
         const isCurrent = !cancelled && i === done;
         return (
-          <div key={label} className="flex items-center">
-            {i > 0 && <span className={`h-px w-4 ${isDone || isCurrent ? 'bg-accent' : 'bg-line'}`} />}
-            <div className="flex flex-col items-center gap-1">
+          <div key={label} className={`flex items-start ${i > 0 ? 'flex-1' : ''}`}>
+            {i > 0 && <span className={`mt-2 h-px min-w-1 flex-1 ${isDone || isCurrent ? 'bg-accent' : 'bg-line'}`} />}
+            <div className="flex w-[56px] flex-col items-center gap-1">
               <span
                 className={`flex size-4 items-center justify-center rounded-full border ${
                   isDone ? 'border-accent bg-accent text-primary-text'

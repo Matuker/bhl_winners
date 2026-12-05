@@ -7,7 +7,7 @@ import { useNow } from '../../store';
 import {
   AgeTag, AVAIL_LABEL, Badge, Button, ConnectionBanner, Countdown, CountdownBar, CredibilityBar, Icon,
   NEED_STATE_LABEL, OBSTRUCTION_ICON, OBSTRUCTION_KIND_LABEL, ORDER_STATE_LABEL, Panel, PRODUCT_LABEL, PRODUCTS,
-  SITE_ICON, SITE_KIND_LABEL, Sparkline, StateSteps, UrgencyTag, URGENCY_LABEL, AVAIL_COLOR, fmtDuration,
+  SITE_ICON, SITE_KIND_LABEL, Sparkline, StateSteps, UrgencyTag, URGENCY_LABEL, AVAIL_COLOR,
 } from '../../ui';
 
 const S = mockState as unknown as State;
@@ -184,8 +184,8 @@ export function WzornikView() {
         <Sec title="StateSteps: oś stanów zlecenia">
           <div className="flex flex-col gap-2">
             {STATES.map((s) => (
-              <div key={s} className="flex items-center gap-3">
-                <div className="w-28 shrink-0 text-xs text-muted">{ORDER_STATE_LABEL[s]}</div>
+              <div key={s}>
+                <div className="text-xs text-muted">{ORDER_STATE_LABEL[s]}</div>
                 <StateSteps state={s} />
               </div>
             ))}
@@ -208,7 +208,7 @@ export function WzornikView() {
               {(Object.keys(SITE_ICON) as (keyof typeof SITE_ICON)[]).map((k) => (
                 <div key={k} className="flex items-center gap-2 py-0.5 text-[13px]"><Icon icon={SITE_ICON[k]} size={16} />{SITE_KIND_LABEL[k]}</div>
               ))}
-              <div className="mt-1.5 flex gap-3">
+              <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
                 {(Object.keys(AVAIL_LABEL) as (keyof typeof AVAIL_LABEL)[]).map((a) => (
                   <span key={a} className="flex items-center gap-1 text-xs"><span className="inline-block size-2 rounded-full" style={{ background: AVAIL_COLOR[a] }} />{AVAIL_LABEL[a]}</span>
                 ))}
@@ -218,7 +218,7 @@ export function WzornikView() {
               {(Object.keys(OBSTRUCTION_ICON) as (keyof typeof OBSTRUCTION_ICON)[]).map((k) => (
                 <div key={k} className="flex items-center gap-2 py-0.5 text-[13px]"><Icon icon={OBSTRUCTION_ICON[k]} size={16} />{OBSTRUCTION_KIND_LABEL[k]}</div>
               ))}
-              <div className="mt-1.5 text-xs text-muted">Produkty: {PRODUCTS.map((p) => PRODUCT_LABEL[p]).join(', ')}</div>
+              <div className="mt-2 text-xs text-muted">Produkty: {PRODUCTS.map((p) => PRODUCT_LABEL[p]).join(', ')}</div>
             </div>
           </div>
         </Sec>
@@ -249,20 +249,17 @@ export function WzornikView() {
           </div>
         </Sec>
 
-        <Panel title="MapView: dane wzorcowe" className="h-[470px]" bodyClassName="relative p-0">
-          <MapView
-            className="absolute inset-0 !rounded-none !border-0"
-            sites={S.sites}
-            vehicles={S.vehicles}
-            routes={routes}
-            obstructions={S.obstructions}
-            bbox={S.scenario.bbox}
-          />
-        </Panel>
-        <div className="text-xs text-muted">
-          Czas trwania: {fmtDuration(95 * 60000)} · wzornik nie wymaga serwera ani trybu ?mock=1
-        </div>
       </div>
+      <Panel title="MapView: dane wzorcowe" className="col-span-3 h-[640px]" bodyClassName="relative p-0">
+        <MapView
+          className="absolute inset-0 !rounded-none !border-0"
+          sites={S.sites}
+          vehicles={S.vehicles}
+          routes={routes}
+          obstructions={S.obstructions}
+          bbox={S.scenario.bbox}
+        />
+      </Panel>
     </div>
   );
 }

@@ -82,7 +82,12 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+    const fit = () => map.fitBounds(bbox ? [[bbox[1], bbox[0]], [bbox[3], bbox[2]]] : [[20.94, 52.185], [21.09, 52.275]], { padding: 48, animate: false });
+    const ro = new ResizeObserver(() => map.resize());
+    ro.observe(box.current);
     map.on('load', () => {
+      map.resize();
+      fit();
       const empty = lineCollection([]);
       map.addSource('routes', { type: 'geojson', data: empty });
       map.addSource('obstructions', { type: 'geojson', data: empty });
@@ -101,6 +106,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
     return () => {
       ents.forEach((en) => en.marker.remove());
       ents.clear();
+      ro.disconnect();
       map.remove();
       mapRef.current = null;
       setReady(false);
@@ -113,10 +119,10 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    (map.getSource('routes') as GeoJSONSource).setData(lineCollection(routes.map((r) => ({
+    (map.getSource('routes') as GeoJSONSource | undefined)?.setData(lineCollection(routes.map((r) => ({
       type: 'Feature', properties: { kind: r.kind, id: r.id }, geometry: { type: 'LineString', coordinates: toLngLat(r.line) },
     }))));
-    (map.getSource('obstructions') as GeoJSONSource).setData(lineCollection(obstructions.map((o) => ({
+    (map.getSource('obstructions') as GeoJSONSource | undefined)?.setData(lineCollection(obstructions.map((o) => ({
       type: 'Feature',
       properties: { color: o.blocks_routing ? '#ff5a4f' : '#ffb020' },
       geometry: { type: 'LineString', coordinates: toLngLat(o.line) },
@@ -168,8 +174,8 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
   }
 
   return (
-    <div className={`relative overflow-hidden rounded-lg border border-line bg-bg ${className}`}>
-      <div ref={box} className="absolute inset-0" />
+    <div className={`overflow-hidden rounded-lg border border-line bg-bg ${className || "relative"}`}>
+      <div className="absolute inset-0"><div ref={box} className="h-full w-full" /></div>
       {portals}
       {tiles === 'missing' && (
         <div className="absolute top-3 left-3 z-10 flex max-w-sm items-start gap-2 rounded-md border border-warn/60 bg-surface px-3 py-2 text-[13px]">

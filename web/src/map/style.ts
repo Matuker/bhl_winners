@@ -32,7 +32,8 @@ export function buildStyle(origin: string): StyleSpecification {
 /** Styl przejściowy: gdy pliku kafli nie ma, rysujemy same warstwy na ciemnym tle. */
 export function buildBlankStyle(origin: string): StyleSpecification {
   return {
-    ...common(origin),
+    version: 8,
+    glyphs: `${origin}${GLYPHS_PATH}`,
     sources: {},
     layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#0b0d10' } }],
   };

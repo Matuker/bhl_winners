@@ -13,5 +13,6 @@ export default defineConfig({
       '/data': { target, changeOrigin: true },
     },
   },
+  optimizeDeps: { exclude: ['maplibre-gl'] },
   build: { outDir: 'dist', chunkSizeWarningLimit: 1500 },
 });
