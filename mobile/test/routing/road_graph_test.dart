@@ -73,7 +73,10 @@ void main() {
     });
 
     test('blokada odcinka daje objazd, w obu kierunkach', () {
-      expect(g.route(0, 1, blocked: {0})!.seconds, 25); // 0-3 (10), 3->2 jednokierunkowo (5), 2-1 (10); przez 4 byłoby 60
+      expect(
+        g.route(0, 1, blocked: {0})!.seconds,
+        25,
+      ); // 0-3 (10), 3->2 jednokierunkowo (5), 2-1 (10); przez 4 byłoby 60
       expect(g.route(1, 0, blocked: {0})!.seconds, 30);
       final obj = g.route(0, 1, blocked: {0})!;
       expect(obj.edgeIds, isNot(contains(0)));
@@ -138,7 +141,8 @@ void main() {
       final sw = Stopwatch()..start();
       final g = RoadGraph.load(bytes);
       final loadMs = sw.elapsedMilliseconds;
-      final vec = jsonDecode(await File('../testdata/vectors/routing_pairs.json').readAsString()) as Map<String, dynamic>;
+      final vec =
+          jsonDecode(await File('../testdata/vectors/routing_pairs.json').readAsString()) as Map<String, dynamic>;
       final pairs = (vec['pairs'] as List).cast<Map<String, dynamic>>();
       expect(pairs, isNotEmpty);
 
@@ -150,7 +154,9 @@ void main() {
         final blocked = {for (final b in (p['blocked'] as List)) (b as num).toInt()};
         final from = pt(p['from'] as Map<String, dynamic>), to = pt(p['to'] as Map<String, dynamic>);
         final fn = g.nearestNode(from), tn = g.nearestNode(to);
-        if (p['from_node'] != null && fn != p['from_node']) failures.add('#$i nearestNode(from) $fn != ${p['from_node']}');
+        if (p['from_node'] != null && fn != p['from_node']) {
+          failures.add('#$i nearestNode(from) $fn != ${p['from_node']}');
+        }
         if (p['to_node'] != null && tn != p['to_node']) failures.add('#$i nearestNode(to) $tn != ${p['to_node']}');
         final t = Stopwatch()..start();
         final r = g.routeBetween(from, to, blocked: blocked);
@@ -175,9 +181,11 @@ void main() {
         }
       }
       // ignore: avoid_print
-      print('graf: ${g.nodeCount} węzłów, ${g.edgeCount} odcinków; wczytanie $loadMs ms; '
-          'pary: ${pairs.length}, zgodne: $ok, brak trasy: $nulls, z blokadami: $withBlocked, '
-          'najdłuższa trasa: $maxRouteMs ms');
+      print(
+        'graf: ${g.nodeCount} węzłów, ${g.edgeCount} odcinków; wczytanie $loadMs ms; '
+        'pary: ${pairs.length}, zgodne: $ok, brak trasy: $nulls, z blokadami: $withBlocked, '
+        'najdłuższa trasa: $maxRouteMs ms',
+      );
       expect(failures, isEmpty);
     });
 
@@ -193,8 +201,10 @@ void main() {
       final r = g.routeBetween(praga, wola);
       final routeMs = sw.elapsedMicroseconds / 1000;
       // ignore: avoid_print
-      print('wczytanie w izolacie: $isoMs ms; trasa przez Wisłę: ${routeMs.toStringAsFixed(1)} ms, '
-          '${r?.seconds} s, ${r?.meters} m');
+      print(
+        'wczytanie w izolacie: $isoMs ms; trasa przez Wisłę: ${routeMs.toStringAsFixed(1)} ms, '
+        '${r?.seconds} s, ${r?.meters} m',
+      );
       expect(r, isNotNull);
       expect(r!.line.length, greaterThan(10));
     });
