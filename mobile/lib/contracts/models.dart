@@ -179,6 +179,13 @@ class NeedVM {
   });
 }
 
+/// Wpis historii zadania (np. "Sztab utworzył zlecenie", "Przyjąłeś propozycję").
+class HistoryEntryVM {
+  final String text;
+  final InfoVM info;
+  const HistoryEntryVM({required this.text, required this.info});
+}
+
 class QueueItemVM {
   final int orderId;
   final Product product;
@@ -190,6 +197,7 @@ class QueueItemVM {
   final QueueStage stage;
   final String contact;
   final int? cancelProposalId; // != null: sztab prosi o anulowanie
+  final List<HistoryEntryVM> history;
   final InfoVM info;
   const QueueItemVM({
     required this.orderId,
@@ -202,6 +210,7 @@ class QueueItemVM {
     required this.stage,
     this.contact = '',
     this.cancelProposalId,
+    this.history = const [],
     required this.info,
   });
 }
@@ -279,6 +288,7 @@ class PickupVM {
   final String vehicleName;
   final SiteRef to;
   final PickupState state;
+  final DateTime? eta; // przewidywany przyjazd pojazdu po odbiór; null = nieznany
   final InfoVM info;
   const PickupVM({
     required this.orderId,
@@ -287,6 +297,7 @@ class PickupVM {
     required this.vehicleName,
     required this.to,
     required this.state,
+    this.eta,
     required this.info,
   });
 }
