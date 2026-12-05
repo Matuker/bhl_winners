@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:protobuf/protobuf.dart' show InvalidProtocolBufferException;
 
 import '../contracts/models.dart';
 import '../contracts/peer_link.dart';
@@ -388,6 +389,8 @@ class SyncEngine implements SyncControl {
     } on ServerHttpError catch (e) {
       lastError = e.toString();
     } on FormatException catch (e) {
+      lastError = 'Odpowiedź serwera nieczytelna: ${e.message}';
+    } on InvalidProtocolBufferException catch (e) {
       lastError = 'Odpowiedź serwera nieczytelna: ${e.message}';
     } finally {
       _absorbServerStats();
