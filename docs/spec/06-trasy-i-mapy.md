@@ -21,7 +21,7 @@ Binarny, little endian.
 
 - `flags`: bit 0 = jednokierunkowa (a→b); bity 1–3 = klasa drogi (0 autostrada … 6 lokalna); bit 4 = most.
 - **`edge_id` to indeks odcinka w pliku.** Zdarzenie `ObstructionObs` odwołuje się do niego. Blokada dotyczy obu kierunków.
-- Czas przejazdu odcinka: `len_m / speed_kmh`, w sekundach, zaokrąglony w górę.
+- Czas przejazdu odcinka w sekundach: `len_m · 3,6 / speed_kmh`, zaokrąglony w górę.
 - Zachowujemy wszystkie węzły geometrii (bez ściągania węzłów stopnia 2), żeby linia trasy wyglądała jak ulica.
 - Zgodność wersji: `GET /v1/bootstrap` zwraca `graph_sha256`. W MVP jest jedna wersja pliku, wbudowana w aplikację.
 
@@ -71,7 +71,7 @@ Progi: `< 0,5` nie blokuje tras; `≥ 0,5` blokuje; `≥ 0,75` prawdopodobne; `�
 
 1. Zmienia się zbiór odcinków blokujących (nowe zdarzenie z meshu albo wygaśnięcie).
 2. Jeśli bieżąca trasa przechodzi przez zablokowany odcinek, aplikacja liczy nową.
-3. Kierowca widzi propozycję: „Objazd: +4 min, omija most Poniatowskiego (zgłoszenie 2 kierowców, sprzed 3 min)” z przyciskami **Jadę objazdem** i **Zostaję**.
+3. Kierowca widzi propozycję: „Objazd: +4 min, omija most Śląsko-Dąbrowski (zgłoszenie 2 kierowców, sprzed 3 min)” z przyciskami **Jadę objazdem** i **Zostaję**.
 4. Trasa zmienia się dopiero po dotknięciu. To ta sama zasada co przy kolejce.
 
 **Na serwerze:** zmiana zbioru blokad wyzwala przeliczenie macierzy i planisty. Zamrożone przydziały zostają, zmieniają się ich czasy dojazdu i ewentualnie podpowiedzi dla zleceń wolnych. Panel pokazuje nowe linie tras i spóźnienia.

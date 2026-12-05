@@ -14,11 +14,11 @@
     { "id": 1, "kind": "hospital", "name": "Szpital Praski", "lat": 52.2519, "lon": 21.0326, "contact": "dyżurny 22 555 01 01" },
     { "id": 2, "kind": "hospital", "name": "Szpital Dzieciątka Jezus", "lat": 52.2262, "lon": 21.0030, "contact": "dyżurny 22 555 01 02" },
     { "id": 3, "kind": "hospital", "name": "Szpital Czerniakowski", "lat": 52.2079, "lon": 21.0453, "contact": "dyżurny 22 555 01 03" },
-    { "id": 4, "kind": "aid_point", "name": "Punkt pomocy Plac Defilad", "lat": 52.2318, "lon": 21.0067, "contact": "koordynator 22 555 02 01" },
+    { "id": 4, "kind": "aid_point", "name": "Punkt pomocy Plac Defilad", "lat": 52.2308, "lon": 21.0043, "contact": "koordynator 22 555 02 01" },
     { "id": 5, "kind": "aid_point", "name": "Punkt pomocy Politechnika", "lat": 52.2204, "lon": 21.0102, "contact": "koordynator 22 555 02 02" },
     { "id": 6, "kind": "shelter", "name": "Schronienie Torwar", "lat": 52.2226, "lon": 21.0447, "contact": "kierownik 22 555 03 01" },
     { "id": 7, "kind": "water_point", "name": "Punkt wody Plac Wileński", "lat": 52.2553, "lon": 21.0345, "contact": "" },
-    { "id": 8, "kind": "water_point", "name": "Punkt wody Pole Mokotowskie", "lat": 52.2130, "lon": 21.0010, "contact": "" },
+    { "id": 8, "kind": "water_point", "name": "Punkt wody Pole Mokotowskie", "lat": 52.2152, "lon": 21.0003, "contact": "" },
     { "id": 10, "kind": "warehouse", "name": "W1 Odolany", "lat": 52.2215, "lon": 20.9560, "contact": "magazyn 22 555 10 01" },
     { "id": 11, "kind": "warehouse", "name": "W2 Port Praski", "lat": 52.2505, "lon": 21.0250, "contact": "magazyn 22 555 10 02" },
     { "id": 12, "kind": "warehouse", "name": "W3 Siekierki", "lat": 52.1950, "lon": 21.0760, "contact": "magazyn 22 555 10 03" }

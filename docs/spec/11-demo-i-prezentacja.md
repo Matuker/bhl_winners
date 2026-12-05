@@ -15,7 +15,7 @@ Plik `data/scenario/warszawa.json`. Obsada wystarczająca do demo i nieprzytłac
 | Pojazdy z kierowcami | 6 | K1–K6, po dwa na firmę, pojemność 6–12 j.ł. |
 | Produkty | 6 | woda, żywność, leki, paliwo, koce, agregaty |
 
-Układ jest dobrany pod blokadę mostu: szpital po prawej stronie Wisły, najlepiej zaopatrzony magazyn po lewej. Zablokowanie mostu Poniatowskiego wymusza objazd innym mostem i jest widoczne na mapie z daleka. Współrzędne weryfikuje paczka S4 względem grafu.
+Układ jest dobrany pod blokadę mostu: szpital po prawej stronie Wisły, najlepiej zaopatrzony magazyn po lewej. Zablokowanie mostu Śląsko-Dąbrowskiego wymusza objazd innym mostem i jest widoczne na mapie z daleka. Współrzędne weryfikuje paczka S4 względem grafu.
 
 ## 2. Urządzenia w demo
 
@@ -42,7 +42,7 @@ Układ jest dobrany pod blokadę mostu: szpital po prawej stronie Wisły, najlep
 | 4 | Sztab: „Zatwierdź wszystkie” (1 kliknięcie) | System wie, gdzie jest towar: widok Magazyny pokazuje wodę w W2 i W1. Podpowiedź z wyjaśnieniem: „K3 (SpedPol): 12 min szybciej niż K5, zlecenie krytyczne, towar z W2”. Rezerwacja w magazynie. | I, P, D |
 | 5 | Spedytor jednej firmy: „Odrzuć” | Po 2–3 s nowa oferta dla innej firmy z wyjaśnieniem; zaakceptowane trasy się nie ruszają. | I |
 | 6 | Kierowca C: propozycja → „Przyjmij” | Panel: „oczekuje na potwierdzenie” zmienia się w „potwierdzone”. Wcześniej kolejka kierowcy była pusta. | P, O |
-| 7 | Symulowany kierowca i sztab zgłaszają blokadę mostu | Wiarygodność rośnie 1/3 → 3/3. Telefon C: „Objazd: +6 min, omija most Poniatowskiego” → „Jadę objazdem”. | I |
+| 7 | Symulowany kierowca i sztab zgłaszają blokadę mostu | Wiarygodność rośnie 1/3 → 3/3. Telefon C: „Objazd: +6 min, omija most Śląsko-Dąbrowski” → „Jadę objazdem”. | I |
 | 8 | Telefon B: „Wyślij fałszywkę” | Telefony: „Odrzucono 1 komunikat: nieważny podpis”. Topologia: czerwony komunikat odbija się. | I, O |
 | 9 | Kierowca: Odebrano → Dostarczono. Placówka: „Potwierdź odbiór” | Zlecenie zamknięte; status punktu na telefonie mieszkańca zmienia się z wiekiem „przed chwilą · mesh”; prognoza magazynu: „W2: woda za ok. 9 h”. | P, K |
 | 10 | (jeśli zostanie 15 s) zabicie serwera i start | Panel wraca z tym samym stanem. | K |
