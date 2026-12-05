@@ -5,11 +5,14 @@ use crate::*;
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use std::collections::HashMap;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-/// Czas „przejazdu” traktowany jako kara przy brakującym połączeniu w trasie już istniejącej (zamrożonej).
-const BIG_S: u64 = 10_000_000;
 const NO_TARGET: usize = usize::MAX;
+/// Stała „kara minut” za dostawę po zablokowanym odcinku zamrożonej trasy (zamiast ETA z `u32::MAX`).
+const BLOCKED_LATE_MIN: f64 = 1440.0;
+const BLOCKED_REASON: &str = "Brak przejazdu na zamrożonej trasie";
+/// Pętla ALNS kończy się po tym ułamku limitu czasu; reszta zostaje na zbudowanie wyniku.
+const TIME_FRACTION: f64 = 0.85;
 
 #[derive(Clone, Copy, Debug)]
 struct Node {
@@ -38,11 +41,12 @@ struct Ord_ {
     onboard: bool,
     fixed_v: Option<usize>,
     fixed_src: Option<Src>,
-    /// Nie może być usunięte w operatorach usuwania.
+    /// Może być usunięte w operatorach usuwania.
     movable: bool,
     dead: Option<&'static str>,
     has_prev: bool,
     prev_v: Option<usize>,
+    prev_site: Option<u32>,
     prev_carrier: Option<u32>,
     banned: Vec<bool>,
     pools: Vec<usize>,
@@ -54,6 +58,10 @@ struct Ctx<'a> {
     committed: Vec<Vec<Node>>,
     onboard_load: Vec<u32>,
     t0: Vec<i64>,
+    /// Pojazd z niepoprawną lokalizacją startu (nie bierze udziału w planowaniu).
+    vbad: Vec<bool>,
+    /// Przystanki nieznanych zleceń w `committed`.
+    extras: Vec<UnassignedOut>,
 }
 
 #[derive(Clone)]
@@ -66,11 +74,18 @@ struct Sol {
     used: Vec<u32>,
 }
 
-struct Ev {
+/// Stan symulacji trasy.
+#[derive(Clone)]
+struct St {
+    t: i64,
+    loc: usize,
+    load: u32,
+    peak: u32,
+    drive: u64,
     cost: f64,
     eta: i64,
-    peak: u32,
     bad: bool,
+    blocked: bool,
 }
 
 #[derive(PartialEq)]
@@ -94,19 +109,41 @@ impl<'a> Ctx<'a> {
     fn new(p: &'a Problem) -> Ctx<'a> {
         let m = p.vehicles.len();
         let n = p.orders.len();
+        let nloc = p.travel_s.iter().map(|r| r.len()).min().unwrap_or(0).min(p.travel_s.len());
         let mut key_idx: HashMap<&str, usize> = HashMap::new();
+        let mut dup = vec![false; n];
         for (i, o) in p.orders.iter().enumerate() {
-            key_idx.entry(o.key.as_str()).or_insert(i);
+            if key_idx.contains_key(o.key.as_str()) {
+                dup[i] = true;
+            } else {
+                key_idx.insert(o.key.as_str(), i);
+            }
         }
         let vidx = |id: u32| p.vehicles.iter().position(|v| v.id == id);
+        let vbad: Vec<bool> = p.vehicles.iter().map(|v| v.start >= nloc).collect();
+        let mut forced: Vec<Option<&'static str>> = vec![None; n];
+        let mut extras: Vec<UnassignedOut> = Vec::new();
         let mut comm_v: Vec<Option<usize>> = vec![None; n];
         let mut comm_pick: Vec<Option<(u32, usize)>> = vec![None; n];
         let mut comm_drop = vec![false; n];
         let mut committed: Vec<Vec<Node>> = vec![Vec::new(); m];
         for (vi, veh) in p.vehicles.iter().enumerate() {
             for st in &veh.committed {
-                let Some(&o) = key_idx.get(st.order_key.as_str()) else { continue };
+                let Some(&o) = key_idx.get(st.order_key.as_str()) else {
+                    if !extras.iter().any(|u| u.order_key == st.order_key) {
+                        extras.push(UnassignedOut {
+                            order_key: st.order_key.clone(),
+                            reason: format!("Przystanek nieznanego zlecenia w trasie zamrożonej pojazdu {}", veh.id),
+                        });
+                    }
+                    continue;
+                };
+                if vbad[vi] {
+                    forced[o].get_or_insert("Pojazd zamrożonego zlecenia ma niepoprawną lokalizację startu");
+                    continue;
+                }
                 if matches!(comm_v[o], Some(cv) if cv != vi) {
+                    forced[o].get_or_insert("Zlecenie w trasach zamrożonych więcej niż jednego pojazdu");
                     continue;
                 }
                 match st.kind {
@@ -138,45 +175,60 @@ impl<'a> Ctx<'a> {
             }
         }
 
-        let mut onboard_load = vec![0u32; m];
         let mut ords = Vec::with_capacity(n);
         for (i, od) in p.orders.iter().enumerate() {
             let pools: Vec<usize> = p
                 .sources
                 .iter()
                 .enumerate()
-                .filter(|(_, s)| s.product == od.product)
+                .filter(|(_, s)| s.product == od.product && s.loc < nloc)
                 .map(|(k, _)| k)
                 .collect();
             let find_src = |site: u32, stop_loc: Option<usize>| -> Option<Src> {
                 if let Some(&k) = pools.iter().find(|&&k| p.sources[k].site_id == site) {
                     Some(Src { pool: Some(k), site, loc: p.sources[k].loc })
                 } else {
-                    stop_loc.map(|loc| Src { pool: None, site, loc })
+                    stop_loc.filter(|&l| l < nloc).map(|loc| Src { pool: None, site, loc })
                 }
             };
             let onboard = od.onboard || (comm_drop[i] && comm_pick[i].is_none());
             let mut frozen = od.frozen.is_some() || onboard || comm_v[i].is_some();
             let mut fixed_v = None;
             let mut fixed_src = None;
-            let mut dead = None;
-            if let Some(cv) = comm_v[i] {
-                fixed_v = Some(cv);
-                if let Some((site, loc)) = comm_pick[i] {
-                    fixed_src = find_src(site, Some(loc));
-                } else if let Some(f) = od.frozen {
-                    fixed_src = Some(Src { pool: None, site: f.source_site, loc: 0 });
-                }
-            } else if let Some(f) = od.frozen {
-                match vidx(f.vehicle_id) {
-                    Some(v) => {
-                        fixed_v = Some(v);
-                        fixed_src = find_src(f.source_site, None);
-                        if onboard && fixed_src.is_none() {
-                            fixed_src = Some(Src { pool: None, site: f.source_site, loc: 0 });
+            let mut dead: Option<&'static str> = None;
+            if dup[i] {
+                dead = Some("Zduplikowany klucz zlecenia");
+            } else if let Some(r) = forced[i] {
+                dead = Some(r);
+            } else if od.dest >= nloc {
+                dead = Some("Niepoprawna lokalizacja celu zlecenia");
+            }
+            if dead.is_none() {
+                if let Some(cv) = comm_v[i] {
+                    if let Some(f) = od.frozen {
+                        let site_conflict = !onboard && comm_pick[i].map_or(false, |(s, _)| s != f.source_site);
+                        if p.vehicles[cv].id != f.vehicle_id || site_conflict {
+                            dead = Some("Zamrożenie sprzeczne z trasą zamrożoną pojazdu");
                         }
                     }
-                    None => dead = Some("Zamrożony pojazd nie istnieje w problemie"),
+                    fixed_v = Some(cv);
+                    if let Some((site, loc)) = comm_pick[i] {
+                        fixed_src = find_src(site, Some(loc));
+                    } else if let Some(f) = od.frozen {
+                        fixed_src = Some(Src { pool: None, site: f.source_site, loc: 0 });
+                    }
+                } else if let Some(f) = od.frozen {
+                    match vidx(f.vehicle_id) {
+                        Some(v) if vbad[v] => dead = Some("Pojazd zamrożonego zlecenia ma niepoprawną lokalizację startu"),
+                        Some(v) => {
+                            fixed_v = Some(v);
+                            fixed_src = find_src(f.source_site, None);
+                            if onboard && fixed_src.is_none() {
+                                fixed_src = Some(Src { pool: None, site: f.source_site, loc: 0 });
+                            }
+                        }
+                        None => dead = Some("Zamrożony pojazd nie istnieje w problemie"),
+                    }
                 }
             }
             if dead.is_none() && onboard && fixed_v.is_none() {
@@ -187,11 +239,7 @@ impl<'a> Ctx<'a> {
             }
             if dead.is_some() {
                 frozen = od.frozen.is_some();
-            }
-            if onboard && dead.is_none() {
-                if let Some(v) = fixed_v {
-                    onboard_load[v] += od.qty;
-                }
+                fixed_v = None;
             }
             let prev_v = od.prev.and_then(|f| vidx(f.vehicle_id));
             ords.push(Ord_ {
@@ -207,6 +255,7 @@ impl<'a> Ctx<'a> {
                 dead,
                 has_prev: od.prev.is_some(),
                 prev_v,
+                prev_site: od.prev.map(|f| f.source_site),
                 prev_carrier: prev_v.map(|v| p.vehicles[v].carrier_id),
                 banned: p
                     .vehicles
@@ -218,8 +267,19 @@ impl<'a> Ctx<'a> {
                 pools,
             });
         }
+        for r in committed.iter_mut() {
+            r.retain(|nd| ords[nd.ord as usize].dead.is_none());
+        }
+        let mut onboard_load = vec![0u32; m];
+        for od in &ords {
+            if od.onboard && od.dead.is_none() {
+                if let Some(v) = od.fixed_v {
+                    onboard_load[v] += od.qty;
+                }
+            }
+        }
         let t0 = p.vehicles.iter().map(|v| p.now_s.max(v.ready_s)).collect();
-        Ctx { p, o: ords, committed, onboard_load, t0 }
+        Ctx { p, o: ords, committed, onboard_load, t0, vbad, extras }
     }
 
     /// Kara za zmianę planu (γ, γ₂) dla zlecenia niezamrożonego z `prev`.
@@ -238,91 +298,108 @@ impl<'a> Ctx<'a> {
         c
     }
 
-    /// Koszt trasy (jazda + składniki per zlecenie). W trybie `lenient` nie przerywa przy naruszeniach.
-    fn eval(
+    fn st_start(&self, v: usize) -> St {
+        let veh = &self.p.vehicles[v];
+        let load = self.onboard_load[v];
+        St {
+            t: self.t0[v],
+            loc: veh.start,
+            load,
+            peak: load,
+            drive: 0,
+            cost: 0.0,
+            eta: 0,
+            bad: load > veh.capacity,
+            blocked: false,
+        }
+    }
+
+    /// Dolna granica kosztu trasy dla stanu częściowego (koszty tylko rosną).
+    fn lb(&self, st: &St) -> f64 {
+        st.cost + self.p.params.beta * st.drive as f64 / 60.0
+    }
+
+    /// Jeden krok symulacji. W trybie ścisłym zwraca błąd przy naruszeniu; w `lenient` oznacza trasę
+    /// jako złą, a brakujący odcinek ma czas 0 i stały koszt (zamiast ETA z `u32::MAX`).
+    #[allow(clippy::too_many_arguments)]
+    fn step(
         &self,
         v: usize,
-        nodes: &[Node],
+        st: &mut St,
+        n: Node,
         src: &[Src],
         ov: (usize, usize),
         target: usize,
         lenient: bool,
-    ) -> Result<Ev, Fail> {
+    ) -> Result<(), Fail> {
         let p = self.p;
         let pr = &p.params;
-        let veh = &p.vehicles[v];
-        let cap = veh.capacity;
-        let mut t = self.t0[v];
-        let mut loc = veh.start;
-        let mut load = self.onboard_load[v];
-        let mut peak = load;
-        let mut bad = false;
-        if load > cap {
+        let cap = p.vehicles[v].capacity;
+        let o = n.ord as usize;
+        let od = &self.o[o];
+        let l = if n.pick {
+            if o == ov.0 {
+                ov.1
+            } else {
+                src[o].loc
+            }
+        } else {
+            od.dest
+        };
+        let tr = p.travel_s[st.loc][l];
+        if tr == u32::MAX {
             if !lenient {
-                return Err(Fail::Capacity);
+                return Err(Fail::NoPath);
             }
-            bad = true;
+            st.bad = true;
+            st.blocked = true;
+        } else {
+            st.t += tr as i64;
+            st.drive += tr as u64;
         }
-        let mut drive: u64 = 0;
-        let mut cost = 0.0;
-        let mut eta_t = 0;
-        for n in nodes {
-            let o = n.ord as usize;
-            let od = &self.o[o];
-            let l = if n.pick {
-                if o == ov.0 {
-                    ov.1
-                } else {
-                    src[o].loc
-                }
-            } else {
-                od.dest
-            };
-            let tr = p.travel_s[loc][l];
-            let tr = if tr == u32::MAX {
+        if n.pick {
+            st.load += od.qty;
+            if st.load > cap {
                 if !lenient {
-                    return Err(Fail::NoPath);
+                    return Err(Fail::Capacity);
                 }
-                bad = true;
-                BIG_S
-            } else {
-                tr as u64
-            };
-            t += tr as i64;
-            drive += tr;
-            if n.pick {
-                load += od.qty;
-                if load > cap {
-                    if !lenient {
-                        return Err(Fail::Capacity);
-                    }
-                    bad = true;
-                }
-                peak = peak.max(load);
-                t += pr.pickup_service_s as i64;
-            } else {
-                load = load.saturating_sub(od.qty);
-                let late = ((t - od.deadline).max(0)) as f64 / 60.0;
-                let dm = ((t - p.now_s).max(0)) as f64 / 60.0;
-                cost += od.weight * late + pr.alpha * od.weight * dm;
-                if o == target {
-                    eta_t = t;
-                }
-                t += pr.dropoff_service_s as i64;
+                st.bad = true;
             }
-            loc = l;
+            st.peak = st.peak.max(st.load);
+            st.t += pr.pickup_service_s as i64;
+        } else {
+            st.load = st.load.saturating_sub(od.qty);
+            let late = if st.blocked { BLOCKED_LATE_MIN } else { ((st.t - od.deadline).max(0)) as f64 / 60.0 };
+            let dm = ((st.t - p.now_s).max(0)) as f64 / 60.0;
+            st.cost += od.weight * late + pr.alpha * od.weight * dm;
+            if o == target {
+                st.eta = st.t;
+            }
+            st.t += pr.dropoff_service_s as i64;
         }
-        cost += pr.beta * drive as f64 / 60.0;
-        Ok(Ev { cost, eta: eta_t, peak, bad })
+        st.loc = l;
+        Ok(())
+    }
+
+    /// Pełna (łagodna) ocena trasy.
+    fn eval_lenient(&self, v: usize, nodes: &[Node], src: &[Src], ov: (usize, usize), target: usize) -> (St, f64) {
+        let mut st = self.st_start(v);
+        for n in nodes {
+            let _ = self.step(v, &mut st, *n, src, ov, target, true);
+        }
+        let c = self.lb(&st);
+        (st, c)
     }
 
     fn refresh(&self, sol: &mut Sol, v: usize) {
-        let ev = self
-            .eval(v, &sol.routes[v], &sol.src, (NO_TARGET, 0), NO_TARGET, true)
-            .ok()
-            .expect("tryb lenient nie zwraca błędu");
-        sol.rcost[v] = ev.cost;
-        sol.rbad[v] = ev.bad;
+        if self.vbad[v] {
+            sol.rcost[v] = 0.0;
+            sol.rbad[v] = true;
+            return;
+        }
+        let (st, c) = self.eval_lenient(v, &sol.routes[v], &sol.src, (NO_TARGET, 0), NO_TARGET);
+        sol.rcost[v] = c;
+        sol.rbad[v] = st.bad;
     }
 
     fn total(&self, sol: &Sol) -> f64 {
@@ -342,9 +419,11 @@ impl<'a> Ctx<'a> {
     }
 
     /// Najlepsze wstawienie zlecenia do pojazdu (pozycje odbioru i rozładunku oraz magazyn).
+    /// Ocena przyrostowa: stan początku trasy jest zapamiętany, pozycje po przekroczeniu pojemności
+    /// są ucinane, a kandydaci o koszcie częściowym nie mniejszym niż najlepszy są odrzucani.
     fn best_in_vehicle(
         &self,
-        sc: &mut Vec<Node>,
+        _sc: &mut Vec<Node>,
         sol: &Sol,
         o: usize,
         v: usize,
@@ -360,7 +439,7 @@ impl<'a> Ctx<'a> {
                 }
             }
         }
-        if sol.rbad[v] {
+        if sol.rbad[v] || self.vbad[v] {
             return None;
         }
         let route = &sol.routes[v];
@@ -377,30 +456,84 @@ impl<'a> Ctx<'a> {
                 .map(|&k| Src { pool: Some(k), site: self.p.sources[k].site_id, loc: self.p.sources[k].loc })
                 .collect()
         };
+        // Stany przed każdą pozycją trasy (nie zależą od wstawianego zlecenia).
+        let mut pre: Vec<St> = Vec::with_capacity(l + 1);
+        let mut st = self.st_start(v);
+        pre.push(st.clone());
+        for nd in route {
+            let _ = self.step(v, &mut st, *nd, &sol.src, (NO_TARGET, 0), NO_TARGET, true);
+            pre.push(st.clone());
+        }
+        let pn = Node { ord: o as u32, pick: true };
+        let dn = Node { ord: o as u32, pick: false };
         let mut best: Option<Cand> = None;
+        let mut best_cost = f64::INFINITY;
         for s in opts {
+            let ov = (o, s.loc);
             let i_max = if od.onboard { 0 } else { l };
             for i in 0..=i_max {
-                for j in i..=l {
-                    sc.clear();
-                    if od.onboard {
-                        sc.extend_from_slice(&route[..j]);
-                    } else {
-                        sc.extend_from_slice(&route[..i]);
-                        sc.push(Node { ord: o as u32, pick: true });
-                        sc.extend_from_slice(&route[i..j]);
+                let mut run = pre[i].clone();
+                if !od.onboard {
+                    match self.step(v, &mut run, pn, &sol.src, ov, o, false) {
+                        Ok(()) => {}
+                        Err(Fail::Capacity) => {
+                            *cap_seen = true;
+                            continue;
+                        }
+                        Err(Fail::NoPath) => continue,
                     }
-                    sc.push(Node { ord: o as u32, pick: false });
-                    sc.extend_from_slice(&route[j..]);
-                    match self.eval(v, sc, &sol.src, (o, s.loc), o, false) {
-                        Ok(ev) => {
-                            let delta = ev.cost - sol.rcost[v] + chg;
-                            if best.as_ref().map_or(true, |b| delta < b.delta) {
-                                best = Some(Cand { delta, new_cost: ev.cost, v, src: s, i, j, eta: ev.eta });
+                }
+                for j in i..=l {
+                    if self.lb(&run) >= best_cost {
+                        break;
+                    }
+                    // Rozładunek przed route[j], potem reszta trasy.
+                    let mut e = run.clone();
+                    let mut ok = self.step(v, &mut e, dn, &sol.src, ov, o, false).is_ok();
+                    if ok {
+                        for nd in &route[j..] {
+                            if self.lb(&e) >= best_cost {
+                                ok = false;
+                                break;
+                            }
+                            match self.step(v, &mut e, *nd, &sol.src, ov, o, false) {
+                                Ok(()) => {}
+                                Err(Fail::Capacity) => {
+                                    *cap_seen = true;
+                                    ok = false;
+                                    break;
+                                }
+                                Err(Fail::NoPath) => {
+                                    ok = false;
+                                    break;
+                                }
                             }
                         }
-                        Err(Fail::Capacity) => *cap_seen = true,
-                        Err(Fail::NoPath) => {}
+                    }
+                    if ok {
+                        let new_cost = self.lb(&e);
+                        if new_cost < best_cost {
+                            best_cost = new_cost;
+                            best = Some(Cand {
+                                delta: new_cost - sol.rcost[v] + chg,
+                                new_cost,
+                                v,
+                                src: s,
+                                i,
+                                j,
+                                eta: e.eta,
+                            });
+                        }
+                    }
+                    if j < l {
+                        match self.step(v, &mut run, route[j], &sol.src, ov, o, false) {
+                            Ok(()) => {}
+                            Err(Fail::Capacity) => {
+                                *cap_seen = true;
+                                break;
+                            }
+                            Err(Fail::NoPath) => break,
+                        }
                     }
                 }
             }
@@ -446,13 +579,15 @@ impl<'a> Ctx<'a> {
             src: vec![NO_SRC; n],
             used: vec![0; self.p.sources.len()],
         };
+        for o in 0..n {
+            if let Some(s) = self.o[o].fixed_src {
+                sol.src[o] = s;
+            }
+        }
         for v in 0..m {
             for nd in &self.committed[v] {
                 let o = nd.ord as usize;
                 sol.assign[o] = Some(v);
-                if let Some(s) = self.o[o].fixed_src {
-                    sol.src[o] = s;
-                }
                 if nd.pick {
                     if let Some(k) = sol.src[o].pool {
                         sol.used[k] += self.o[o].qty;
@@ -526,10 +661,7 @@ impl<'a> Ctx<'a> {
             let v = sol.assign[o].unwrap();
             tmp.clear();
             tmp.extend(sol.routes[v].iter().filter(|n| n.ord as usize != o));
-            let without = self
-                .eval(v, &tmp, &sol.src, (NO_TARGET, 0), NO_TARGET, true)
-                .ok()
-                .map_or(0.0, |e| e.cost);
+            let (_, without) = self.eval_lenient(v, &tmp, &sol.src, (NO_TARGET, 0), NO_TARGET);
             contrib.push((sol.rcost[v] - without + self.chg(o, v), o));
         }
         contrib.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
@@ -543,21 +675,29 @@ impl<'a> Ctx<'a> {
 
     // ---- operatory wstawiania ----
 
-    fn repair(&self, sol: &mut Sol, regret: bool, sc: &mut Vec<Node>) {
+    /// Zwraca `false`, gdy przerwano z powodu terminu (rozwiązanie częściowe do odrzucenia).
+    fn repair(&self, sol: &mut Sol, regret: bool, sc: &mut Vec<Node>, deadline: Option<Instant>) -> bool {
         let m = self.p.vehicles.len();
         let pending: Vec<usize> = (0..self.o.len())
             .filter(|&o| sol.assign[o].is_none() && self.o[o].dead.is_none())
             .collect();
         if pending.is_empty() {
-            return;
+            return true;
         }
+        let late = || deadline.map_or(false, |d| Instant::now() >= d);
         let mut cs = false;
-        let mut cache: Vec<Vec<Option<Cand>>> = pending
-            .iter()
-            .map(|&o| (0..m).map(|v| self.best_in_vehicle(sc, sol, o, v, &mut cs)).collect())
-            .collect();
+        let mut cache: Vec<Vec<Option<Cand>>> = Vec::with_capacity(pending.len());
+        for &o in &pending {
+            if late() {
+                return false;
+            }
+            cache.push((0..m).map(|v| self.best_in_vehicle(sc, sol, o, v, &mut cs)).collect());
+        }
         let mut alive = vec![true; pending.len()];
         loop {
+            if late() {
+                return false;
+            }
             let mut pick: Option<(usize, Cand, f64, f64)> = None; // (idx, cand, klucz, delta)
             for (k, row) in cache.iter().enumerate() {
                 if !alive[k] {
@@ -623,33 +763,47 @@ impl<'a> Ctx<'a> {
                 }
             }
         }
+        true
     }
 
     // ---- wyjście ----
 
-    fn schedule(&self, sol: &Sol, v: usize) -> Vec<Stop> {
+    /// Przystanki z ETA oraz zlecenia, których rozładunek leży za zablokowanym odcinkiem trasy zamrożonej.
+    fn schedule(&self, sol: &Sol, v: usize) -> (Vec<Stop>, Vec<usize>) {
         let p = self.p;
         let pr = &p.params;
         let veh = &p.vehicles[v];
+        let mut out = Vec::with_capacity(sol.routes[v].len());
+        let mut blocked_ords = Vec::new();
+        if self.vbad[v] {
+            return (out, blocked_ords);
+        }
         let mut t = self.t0[v];
         let mut loc = veh.start;
-        let mut out = Vec::with_capacity(sol.routes[v].len());
+        let mut blocked = false;
         for n in &sol.routes[v] {
             let o = n.ord as usize;
             let l = if n.pick { sol.src[o].loc } else { self.o[o].dest };
             let tr = p.travel_s[loc][l];
-            t += if tr == u32::MAX { BIG_S as i64 } else { tr as i64 };
+            if tr == u32::MAX {
+                blocked = true;
+            } else {
+                t += tr as i64;
+            }
             let key = p.orders[o].key.clone();
             if n.pick {
                 out.push(Stop { order_key: key, kind: StopKind::Pickup { source_site: sol.src[o].site }, loc: l, eta_s: t });
                 t += pr.pickup_service_s as i64;
             } else {
+                if blocked {
+                    blocked_ords.push(o);
+                }
                 out.push(Stop { order_key: key, kind: StopKind::Dropoff, loc: l, eta_s: t });
                 t += pr.dropoff_service_s as i64;
             }
             loc = l;
         }
-        out
+        (out, blocked_ords)
     }
 
     fn explain(&self, sol: &Sol, o: usize, sc: &mut Vec<Node>) -> WhySpec {
@@ -657,10 +811,7 @@ impl<'a> Ctx<'a> {
         let od = &self.o[o];
         let v = sol.assign[o].expect("przydzielone");
         let src = sol.src[o];
-        let ev = self
-            .eval(v, &sol.routes[v], &sol.src, (o, src.loc), o, true)
-            .ok()
-            .expect("lenient");
+        let (ev, _) = self.eval_lenient(v, &sol.routes[v], &sol.src, (o, src.loc), o);
         let free = p.vehicles[v].capacity.saturating_sub(ev.peak);
         // Magazyn dalszy: najbliższy (do celu) magazyn z produktem nie miał towaru dla tego zlecenia.
         let nearest = od
@@ -668,10 +819,15 @@ impl<'a> Ctx<'a> {
             .iter()
             .copied()
             .min_by_key(|&k| p.travel_s[p.sources[k].loc][od.dest]);
-        let far = match (nearest, src.pool) {
+        let mut far = match (nearest, src.pool) {
             (Some(nk), Some(ck)) if nk != ck => self.pool_room(sol, nk) < od.qty,
             _ => false,
         };
+        let same_vehicle = od.has_prev && od.prev_v == Some(v);
+        let source_changed = same_vehicle && od.prev_site.map_or(false, |s| s != src.site);
+        if source_changed {
+            far = true; // dopisek „towar z {magazyn}”
+        }
         let mut spec = WhySpec {
             code: WhyKind::Unchanged,
             alt_vehicle_id: 0,
@@ -682,12 +838,16 @@ impl<'a> Ctx<'a> {
             far_source: far,
             critical: od.weight >= 100.0,
         };
-        if od.frozen || (od.has_prev && od.prev_v == Some(v)) {
+        if od.frozen || (same_vehicle && !source_changed) {
             return spec;
         }
-        if let Some(&c) = p.orders[o].banned_carriers.first() {
+        if let Some(&c) = p.orders[o].banned_carriers.last() {
             spec.code = WhyKind::AfterRefusal;
             spec.refused_carrier_id = c;
+            return spec;
+        }
+        if same_vehicle {
+            // Ten sam pojazd, inny magazyn: zdanie jak przy utrzymanym przydziale, z dopiskiem o magazynie.
             return spec;
         }
         let mut s2 = sol.clone();
@@ -750,8 +910,15 @@ impl<'a> Ctx<'a> {
     fn build_plan(&self, sol: &Sol, cost: f64, iterations: u32, elapsed_ms: u32) -> Plan {
         let p = self.p;
         let mut sc = Vec::new();
+        let mut blocked_all: Vec<bool> = vec![false; self.o.len()];
         let routes: Vec<RouteOut> = (0..p.vehicles.len())
-            .map(|v| RouteOut { vehicle_id: p.vehicles[v].id, stops: self.schedule(sol, v) })
+            .map(|v| {
+                let (stops, blocked) = self.schedule(sol, v);
+                for o in blocked {
+                    blocked_all[o] = true;
+                }
+                RouteOut { vehicle_id: p.vehicles[v].id, stops }
+            })
             .collect();
         let mut eta_pick: HashMap<&str, i64> = HashMap::new();
         let mut eta_drop: HashMap<&str, i64> = HashMap::new();
@@ -793,6 +960,12 @@ impl<'a> Ctx<'a> {
                 refused_carrier: carrier_name(spec.refused_carrier_id),
                 source: src_name,
             };
+            let mut late_min = ((eta_d - od.deadline).max(0)) as f64 / 60.0;
+            let mut why = render_why(&spec, &names);
+            if blocked_all[o] {
+                late_min = late_min.max(BLOCKED_LATE_MIN);
+                why = format!("{} ({}): {}", veh.name, veh.carrier_name, BLOCKED_REASON).chars().take(120).collect();
+            }
             items.push(ItemOut {
                 order_key: key.to_string(),
                 vehicle_id: veh.id,
@@ -800,13 +973,14 @@ impl<'a> Ctx<'a> {
                 source_site: spec.source_site,
                 eta_pickup_s: eta_p,
                 eta_delivery_s: eta_d,
-                late_min: ((eta_d - od.deadline).max(0)) as f64 / 60.0,
-                why: render_why(&spec, &names),
+                late_min,
+                why,
                 why_spec: spec,
                 change,
                 frozen: od.frozen,
             });
         }
+        unassigned.extend(self.extras.iter().cloned());
         Plan { routes, items, unassigned, cost, iterations, elapsed_ms }
     }
 }
@@ -835,16 +1009,22 @@ pub(crate) fn solve(p: &Problem) -> Plan {
     let mut cur = init;
     let mut jcur = j0;
 
-    // Temperatura: rozwiązanie o 5% gorsze (bez stałej kary za nieprzydzielone) przyjmowane z p = 0,5.
+    // Temperatura: rozwiązanie o 5% gorsze przyjmowane z p = 0,5. Z kosztu wyłączamy stałe składniki:
+    // karę za nieprzydzielone i trasy z zablokowanym odcinkiem zamrożonym.
     let pen: f64 = (0..ctx.o.len())
         .filter(|&o| cur.assign[o].is_none())
         .map(|o| p.params.unassigned_penalty * ctx.o[o].weight)
         .sum();
-    let t0 = 0.05 * (j0 - pen).max(1.0) / std::f64::consts::LN_2;
+    let bad_cost: f64 = (0..cur.routes.len()).filter(|&v| cur.rbad[v]).map(|v| cur.rcost[v]).sum();
+    let t0 = 0.05 * (j0 - pen - bad_cost).max(1.0) / std::f64::consts::LN_2;
 
-    let has_work = ctx.o.iter().any(|o| o.movable);
+    // Nic do usunięcia: ewentualne wstawienia zostały już wyczerpane w rozwiązaniu początkowym.
+    let has_work = !ctx.removable(&cur).is_empty() && p.params.time_limit_ms > 0; // 0 ms = tylko rozwiązanie początkowe
     let max_iters = p.params.max_iters;
-    let limit_ms = p.params.time_limit_ms as u128;
+    // Zegar obowiązuje tylko bez limitu iteracji (determinizm przy `max_iters > 0`).
+    let soft_ms = p.params.time_limit_ms as f64 * TIME_FRACTION;
+    let soft_deadline = start + Duration::from_secs_f64(soft_ms / 1000.0);
+    let deadline = if max_iters == 0 { Some(soft_deadline) } else { None };
     let mut dw = [1.0f64; 2];
     let mut rw = [1.0f64; 2];
     let mut dscore = [0.0f64; 2];
@@ -856,14 +1036,14 @@ pub(crate) fn solve(p: &Problem) -> Plan {
         if max_iters > 0 && it >= max_iters {
             break;
         }
-        let el = start.elapsed();
-        if el.as_millis() >= limit_ms {
+        let now = Instant::now();
+        if deadline.map_or(false, |d| now >= d) {
             break;
         }
         let frac = if max_iters > 0 {
             it as f64 / max_iters as f64
         } else {
-            el.as_secs_f64() * 1000.0 / limit_ms.max(1) as f64
+            (now - start).as_secs_f64() * 1000.0 / soft_ms.max(1.0)
         };
         let temp = (t0 * (1.0 - frac)).max(1e-9);
         let d = roulette(&mut rng, &dw);
@@ -876,7 +1056,9 @@ pub(crate) fn solve(p: &Problem) -> Plan {
         } else {
             ctx.destroy_worst(&mut cand, &mut rng);
         }
-        ctx.repair(&mut cand, r == 1, &mut sc);
+        if !ctx.repair(&mut cand, r == 1, &mut sc, deadline) {
+            break; // termin w trakcie naprawy: odrzucamy rozwiązanie częściowe
+        }
         let jc = ctx.total(&cand);
         let mut reward = 0.0;
         if jc < jbest - 1e-9 {

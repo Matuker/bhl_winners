@@ -46,7 +46,7 @@ pub fn render_why(s: &WhySpec, n: &WhyNames) -> String {
     if s.critical && matches!(s.code, WhyKind::Fastest | WhyKind::OnlyCapacity | WhyKind::OnlyAvailable) {
         out.push_str(", zlecenie krytyczne");
     }
-    if s.far_source && s.code != WhyKind::Unchanged {
+    if s.far_source {
         out.push_str(&format!(", towar z {}", n.source));
     }
     if out.chars().count() > WHY_MAX_CHARS {
