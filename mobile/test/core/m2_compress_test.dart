@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sztafeta/core/compress.dart';
 import 'package:sztafeta/core/dict_v1.dart';
 import 'package:sztafeta/gen/sztafeta.pb.dart';
-import 'package:sztafeta/gen/sztafeta.pbenum.dart';
 
 Uint8List hex(String s) => Uint8List.fromList([
       for (var i = 0; i < s.length; i += 2) int.parse(s.substring(i, i + 2), radix: 16),
@@ -32,7 +31,7 @@ void main() {
     final file = File('../proto/dict-v1.bin').readAsBytesSync();
     expect(dictV1, file);
     expect(dictV1.length, vec['dict_len']);
-    final h = DartSha256().hashSync(dictV1).bytes;
+    final h = const DartSha256().hashSync(dictV1).bytes;
     expect(h.map((b) => b.toRadixString(16).padLeft(2, '0')).join(), vec['dict_sha256_hex']);
     expect(dictVersion, vec['dict_version']);
   });

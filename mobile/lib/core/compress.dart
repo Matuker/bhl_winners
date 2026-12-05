@@ -5,7 +5,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../gen/sztafeta.pb.dart';
-import '../gen/sztafeta.pbenum.dart';
 import 'dict_v1.dart';
 
 /// Limit rozmiaru `Batch.data` po kompresji (spec 03 §5).
