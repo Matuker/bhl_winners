@@ -1,0 +1,87 @@
+import { useMemo, useState } from 'react';
+import { TriangleAlert, X } from 'lucide-react';
+import type { Id, Product, State } from '../../api/types';
+import { reportObstruction } from '../../api/commands';
+import { MapView, type MapRoute } from '../../map/MapView';
+import { Button, OBSTRUCTION_KIND_LABEL } from '../../ui';
+import { useNow } from '../../store';
+import { Empty, Select } from './controls';
+import { run } from './notice';
+import { StockTable } from './StockTable';
+
+type Tab = 'map' | 'stock';
+type Kind = keyof typeof OBSTRUCTION_KIND_LABEL;
+
+export function MapPanel({ state, canCmd, selectedSite, onSelect, onEdit, onTransport }: {
+  state: State | null; canCmd: boolean; selectedSite: Id | null; onSelect: (id: Id) => void;
+  onEdit: (site: Id, product: Product) => void; onTransport: (p?: { product: Product }) => void;
+}) {
+  const [tab, setTab] = useState<Tab>('map');
+  const [spot, setSpot] = useState<{ lat: number; lon: number } | null>(null);
+  const [kind, setKind] = useState<Kind>('blocked');
+  const now = useNow(5000);
+
+  const routes = useMemo<MapRoute[]>(() => {
+    if (!state) return [];
+    const cur: MapRoute[] = state.vehicles.filter((v) => v.route && v.route.length > 1)
+      .map((v) => ({ id: `v${v.id}`, line: v.route ?? [], kind: 'current' as const }));
+    const prop: MapRoute[] = (state.plan?.routes ?? []).filter((r) => r.line.length > 1)
+      .map((r) => ({ id: `p${r.vehicle_id}`, line: r.line, kind: 'proposal' as const }));
+    return [...cur, ...prop];
+  }, [state]);
+  const obstructions = useMemo(() => (state ? state.obstructions.filter((o) => o.expires_at_ms > now) : []), [state, now]);
+
+  const tabCls = (t: Tab) =>
+    `flex h-full items-center border-b-2 px-3 text-sm font-medium transition-colors duration-150 ${
+      tab === t ? 'border-accent text-text' : 'border-transparent text-muted hover:text-text'}`;
+
+  return (
+    <section className="flex h-full min-h-0 flex-col rounded-lg border border-line bg-surface">
+      <header className="flex h-10 shrink-0 items-stretch gap-1 border-b border-line px-2" role="tablist">
+        <button role="tab" aria-selected={tab === 'map'} className={tabCls('map')} onClick={() => setTab('map')}>Mapa</button>
+        <button role="tab" aria-selected={tab === 'stock'} className={tabCls('stock')} onClick={() => setTab('stock')}>Magazyny</button>
+        {tab === 'map' && (
+          <span className="ml-auto flex items-center text-xs text-muted">Kliknij w mapę, aby zgłosić utrudnienie</span>
+        )}
+      </header>
+      <div className="relative min-h-0 flex-1">
+        {!state ? <Empty>Czekam na pierwszy stan z serwera.</Empty> : tab === 'map' ? (
+          <>
+            <MapView
+              className="absolute inset-0 rounded-none border-0"
+              sites={state.sites}
+              vehicles={state.vehicles}
+              routes={routes}
+              obstructions={obstructions}
+              bbox={state.scenario.bbox}
+              selectedSiteId={selectedSite}
+              onSiteClick={(s) => onSelect(s.id)}
+              onMapClick={(lat, lon) => setSpot({ lat, lon })}
+            />
+            {spot && (
+              <div className="absolute bottom-3 left-3 z-10 flex flex-col gap-2 rounded-md border border-line bg-surface p-3 text-[13px]">
+                <div className="flex items-center justify-between gap-6">
+                  <span className="font-semibold">Zgłoś utrudnienie tutaj</span>
+                  <Button size="sm" icon={X} aria-label="Zamknij" className="border-transparent" onClick={() => setSpot(null)} />
+                </div>
+                <span className="text-muted">{spot.lat.toFixed(5)}, {spot.lon.toFixed(5)} · zostanie przyciągnięte do najbliższego odcinka</span>
+                <div className="flex items-center gap-2">
+                  <Select value={kind} onChange={(e) => setKind(e.target.value as Kind)} aria-label="Rodzaj utrudnienia">
+                    {(Object.keys(OBSTRUCTION_KIND_LABEL) as Kind[]).map((k) => <option key={k} value={k}>{OBSTRUCTION_KIND_LABEL[k]}</option>)}
+                  </Select>
+                  <Button variant="primary" icon={TriangleAlert} disabled={!canCmd} title={canCmd ? undefined : 'Brak połączenia z serwerem'}
+                    onClick={() => void run(reportObstruction({ lat: spot.lat, lon: spot.lon, kind, passable: false }), 'Zgłoszono utrudnienie (nieprzejezdne)')
+                      .then((r) => { if (r.ok) setSpot(null); })}>
+                    Zgłoś utrudnienie tutaj
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="absolute inset-0"><StockTable state={state} canCmd={canCmd} onEdit={onEdit} onTransport={onTransport} /></div>
+        )}
+      </div>
+    </section>
+  );
+}
