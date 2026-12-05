@@ -3,12 +3,10 @@
 // identyfikatorze, ramki z 4-bajtową długością (big endian), ręczny adres sąsiada.
 // Sąsiad-atrapa mówi prostym protokołem z komentarza nagłówkowego transportu (uzgodnienie SZ1).
 
-import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sztafeta/contracts/peer_link.dart';
 import 'package:sztafeta/transport/lan/lan_transport.dart';
 
 const _mine = '8000000000000000';
