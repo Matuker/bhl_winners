@@ -1,13 +1,15 @@
-// Cienki most do MainActivity.kt (kanał pl.sztafeta/radio): tryb samolotowy,
-// Bluetooth, usługi lokalizacji, wersja Androida. Poza Androidem zwraca wartości domyślne.
+// Cienki most do MainActivity.kt i ios/Runner/RadioBridge.swift (kanał pl.sztafeta/radio): tryb
+// samolotowy, Bluetooth, usługi lokalizacji, wersja Androida. iOS zgłasza tylko Bluetooth (samolotu
+// nie da się odczytać, lokalizacja nie jest potrzebna do Nearby). Poza telefonami: wartości domyślne.
 
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 
-/// Surowy odczyt stanu systemu z Androida.
+import '../../app/platform.dart';
+
+/// Surowy odczyt stanu systemu z telefonu.
 class RadioSnapshot {
   final bool airplaneMode;
   final bool bluetoothOn;
@@ -36,11 +38,11 @@ class RadioChannel {
   final StreamController<void> _changes = StreamController<void>.broadcast();
   bool _handlerSet = false;
 
-  /// Tylko dla testów: wymusza obsługę kanału poza Androidem.
+  /// Tylko dla testów: wymusza obsługę kanału poza telefonem.
   @visibleForTesting
   bool? supportedOverride;
 
-  bool get supported => supportedOverride ?? Platform.isAndroid;
+  bool get supported => supportedOverride ?? isPhonePlatform;
 
   /// Sygnał z systemu: coś się zmieniło (samolot, Bluetooth, lokalizacja).
   Stream<void> get changes {
