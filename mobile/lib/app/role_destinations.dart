@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import '../contracts/models.dart';
 import '../features/driver/driver_home.dart';
 import '../features/facility/facility_home.dart';
+import '../features/resident/announcements_screen.dart';
+import '../features/resident/my_phone_screen.dart';
 import '../features/resident/resident_home.dart';
 import '../features/warehouse/warehouse_home.dart';
 import 'planned_screen.dart';
@@ -77,11 +79,11 @@ List<RoleDestination> residentDestinations() => [
       RoleDestination(
         label: 'Komunikaty',
         icon: Icons.campaign_outlined,
-        builder: (_) => const PlannedScreen('Komunikaty sztabu'),
+        builder: (_) => const AnnouncementsScreen(),
       ),
       RoleDestination(
         label: 'Mój telefon',
         icon: Icons.phone_android_outlined,
-        builder: (_) => const PlannedScreen('Twój telefon pomaga'),
+        builder: (_) => const MyPhoneScreen(),
       ),
     ];
