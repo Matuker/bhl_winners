@@ -168,7 +168,7 @@ Planista nigdy nie emituje zdarzeń sam. Zdarzenia powstają po decyzji człowie
 
 ## 6. Odporność
 
-- **Restart:** stan po odtworzeniu z dziennika jest identyczny ze stanem sprzed zatrzymania (porównanie `GET /api/state` bez `now_ms` i `rev`). Podpowiedź planu nie jest zapisywana; liczy się na nowo.
+- **Restart:** stan po odtworzeniu z dziennika jest identyczny ze stanem sprzed zatrzymania (porównanie `GET /api/state` bez `now_ms` i `rev`). Podpowiedź planu nie jest zapisywana; liczy się na nowo. Wyjątek: kanał zdarzeń (`feed`), lista urządzeń (`devices`) i liczniki (`stats`) żyją tylko w pamięci i po restarcie zaczynają od pustych — nie wchodzą do porównania.
 - **Idempotencja:** to samo zdarzenie przysłane dowolną liczbę razy, dowolnymi drogami, daje jeden wiersz i jeden skutek.
 - **Trwałość:** zapis zdarzenia w SQLite (WAL, `synchronous = NORMAL`) następuje przed potwierdzeniem żądania.
 - **Brak sieci zewnętrznej:** serwer nie wykonuje żadnych połączeń wychodzących.

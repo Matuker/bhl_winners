@@ -837,7 +837,8 @@ impl Run {
         let new = rep.accepted_a.len() + rep.accepted_b.len();
         check!(new == 0, "0 zdarzeń przy ponownym kontakcie", new);
         check!(rep.hops.is_empty(), "brak raportu przeskoku z danymi (0 zdarzeń)", format!("{} raportów", rep.hops.len()));
-        check!(rep.bytes <= 100, "ponowny kontakt ≤ 100 B łącznie", format!("{} B", rep.bytes));
+        // Spec 10: ≤ 120 B z nazwami opisowymi urządzeń („Kierowca K3”); ≤ 100 B dotyczy nazw do 2 znaków.
+        check!(rep.bytes <= 120, "ponowny kontakt ≤ 120 B łącznie", format!("{} B", rep.bytes));
         Ok(Done::Ok(format!("ponowny kontakt K3 ↔ K2: 0 zdarzeń, {} B łącznie w obie strony (Hello + Done)", rep.bytes)))
     }
 

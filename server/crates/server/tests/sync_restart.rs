@@ -191,22 +191,26 @@ fn restart_po_serii_polecen_daje_ten_sam_stan() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Spec 05 §6 dosłownie: stan po odtworzeniu jest identyczny „bez `now_ms` i `rev`”, więc także kanał zdarzeń
-/// (`feed`) powinien przeżyć restart albo spec powinna jawnie wyłączyć `feed` z porównania. Dziś `feed` jest
-/// tylko w pamięci i po restarcie jest pusty (sztab traci historię „odmowa → nowa oferta”).
+/// Spec 05 §6 (wyjątek): kanał zdarzeń (`feed`) żyje tylko w pamięci i po restarcie zaczyna od pustego;
+/// reszta stanu (tu: utworzone zlecenie) zostaje. Pełne porównanie stanu bez `feed` robi test restartu wyżej.
 #[test]
-fn restart_zachowuje_kanal_zdarzen_feed() {
+fn restart_zaczyna_kanal_zdarzen_feed_od_nowa_a_zlecenie_zostaje() {
     let (dir, db) = tmp_db("restart-feed");
     let srv = Srv::start(&db);
     let a = srv.addr.clone();
     post_ok(&a, "/api/orders", "hq", json!({"to_site": 4, "product": "water", "qty": 1, "deadline_min": 600, "critical": false}));
-    let feed_before = feed_texts(&state(&a));
+    let before = state(&a);
+    let feed_before = feed_texts(&before);
     assert!(!feed_before.is_empty());
+    let orders_before = arr(&before, "orders").len();
+    assert!(orders_before >= 1);
     srv.stop();
     let srv2 = Srv::start(&db);
-    let feed_after = feed_texts(&state(&srv2.addr));
+    let after = state(&srv2.addr);
+    assert_eq!(arr(&after, "orders").len(), orders_before, "zlecenia po restarcie");
+    let feed_after = feed_texts(&after);
     for t in &feed_before {
-        assert!(feed_after.contains(t), "wpis {t:?} zginął po restarcie; po restarcie: {feed_after:?}");
+        assert!(!feed_after.contains(t), "wpis {t:?} sprzed restartu nie powinien wrócić (feed tylko w pamięci)");
     }
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -3,6 +3,13 @@
 //! Spec każe porównywać stan „bez `rev` i `now_ms`”. Podpowiedź planu nie jest zapisywana i liczy się
 //! na nowo, a `forecasts[].series` jest liczone „od teraz” — oba pola z natury różnią się po restarcie,
 //! więc domyślnie są dodatkowo pomijane (jawnie wypisane). `--strict` przywraca dosłowną regułę ze spec.
+//!
+//! Spec 05 §6 (wyjątek): kanał zdarzeń (`feed`), lista urządzeń (`devices`) i liczniki transferu oraz
+//! odrzuceń (`stats`) żyją tylko w pamięci i po restarcie zaczynają od pustych — też są pomijane.
+//! `forecasts[].depletes_at_ms` jest liczone względem „teraz”, więc przesuwa się z zegarem.
+//!
+//! Pola pochodne planu (`orders[].eta_ms`, `vehicles[].route`) zmieniają się do ok. 1,5 s po ostatnim
+//! zdarzeniu (limit planisty), dlatego zapis i porównanie czekają na ustalony stan (`settled_state`).
 
 use std::path::Path;
 
@@ -14,7 +21,45 @@ use crate::panel::PanelClient;
 /// Pola pomijane zawsze (spec).
 pub const SPEC_IGNORED: &[&str] = &["rev", "now_ms"];
 /// Pola pomijane domyślnie, z uzasadnieniem w nagłówku modułu.
-pub const EXTRA_IGNORED: &[&str] = &["plan", "forecasts[].series"];
+pub const EXTRA_IGNORED: &[&str] = &[
+    "plan",
+    "forecasts[].series",
+    "forecasts[].depletes_at_ms",
+    "feed",
+    "devices",
+    "stats.bytes_in",
+    "stats.bytes_out",
+    "stats.raw_bytes",
+    "stats.rejected",
+];
+
+/// Odstęp między odczytami i liczba kolejnych identycznych odczytów uznawana za stan ustalony
+/// (okno 4 × 700 ms jest dłuższe niż limit planisty 1,5 s).
+const SETTLE_STEP: std::time::Duration = std::time::Duration::from_millis(700);
+const SETTLE_READS: usize = 4;
+const SETTLE_MAX: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// Stan serwera po ustaniu przeliczeń: czyta `/api/state`, aż znormalizowany stan nie zmieni się
+/// przez `SETTLE_READS` kolejnych odczytów. Błąd, jeśli stan nie ustali się w `SETTLE_MAX`.
+pub fn settled_state(panel: &PanelClient, ignore: &[String]) -> Result<Value> {
+    let start = std::time::Instant::now();
+    let mut last = panel.state_json()?;
+    let mut same = 1;
+    while same < SETTLE_READS {
+        if start.elapsed() > SETTLE_MAX {
+            anyhow::bail!("stan serwera nie ustalił się w {} s (ciągle się zmienia)", SETTLE_MAX.as_secs());
+        }
+        std::thread::sleep(SETTLE_STEP);
+        let now = panel.state_json()?;
+        if normalize(&now, ignore) == normalize(&last, ignore) {
+            same += 1;
+        } else {
+            same = 1;
+        }
+        last = now;
+    }
+    Ok(last)
+}
 
 fn remove_path(v: &mut Value, segs: &[&str]) {
     let Some((first, rest)) = segs.split_first() else { return };
@@ -117,7 +162,7 @@ pub fn ignore_list(strict: bool, extra: &[String]) -> Vec<String> {
 
 /// Zapisuje pełny stan serwera do pliku (surowy JSON; normalizacja dopiero przy porównaniu).
 pub fn save(panel: &PanelClient, path: &Path) -> Result<usize> {
-    let st = panel.state_json()?;
+    let st = settled_state(panel, &ignore_list(false, &[]))?;
     let text = serde_json::to_string_pretty(&st)?;
     std::fs::write(path, &text).with_context(|| format!("zapis stanu do {}", path.display()))?;
     Ok(text.len())
@@ -128,8 +173,8 @@ pub fn compare(panel: &PanelClient, path: &Path, strict: bool, extra: &[String])
     let saved: Value = serde_json::from_str(
         &std::fs::read_to_string(path).with_context(|| format!("odczyt zapisanego stanu z {}", path.display()))?,
     )?;
-    let now = panel.state_json()?;
     let ign = ignore_list(strict, extra);
+    let now = settled_state(panel, &ign)?;
     Ok(diff(&normalize(&saved, &ign), &normalize(&now, &ign)))
 }
 

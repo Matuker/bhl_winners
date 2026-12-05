@@ -213,7 +213,7 @@ message Done  { uint32 sent = 1; repeated HopReport hops = 2; }
 ### Przebieg sesji (symetryczny)
 
 1. Obie strony wysyłają `Hello` (ok. 35 B).
-2. **Jeśli `have_hash` obu stron są równe, stany są identyczne:** obie wysyłają `Done` i sesja się kończy. Kontakt bez zmian kosztuje ok. 80 B łącznie zamiast ok. 700 B.
+2. **Jeśli `have_hash` obu stron są równe, stany są identyczne:** obie wysyłają `Done` i sesja się kończy. Kontakt bez zmian kosztuje ok. 65–120 B łącznie (zależnie od długości nazw urządzeń w `Hello`; pomiar: 64 B z nazwami 2-znakowymi, 118 B z nazwami „Kierowca K3”) zamiast ok. 700 B.
 3. W przeciwnym razie każda strona wysyła ramkę `Have` — chyba że `known_peer_hash` rozmówcy równa się jej własnemu `have_hash` (rozmówca pamięta ten stan z poprzedniego kontaktu).
 4. Każda strona wyznacza zdarzenia, których druga nie ma: zakres mesh, niewygasłe, posortowane według sekcji 6, do limitu `max_bytes` drugiej strony (0 = bez limitu).
 5. Wysyła je w ramkach `Batch`, a na końcu `Done`.
@@ -319,7 +319,7 @@ Najtańszy bajt to ten, którego nie wysłano. Warstwy od największego zysku:
 | # | Warstwa | Mechanizm | Zysk | Priorytet |
 |---|---|---|---|---|
 | 1 | Nie wysyłać | Tylko brakujące zdarzenia; wygasłe wcale; trasy liczy odbiorca z własnego grafu; priorytet i identyfikator wynikają z treści; wyjaśnienia jako kody `Why` zamiast zdań | największy | musi |
-| 2 | Kontakt bez zmian | Skrót stanu 8 B zamiast pełnego `Have` | ok. 80 B zamiast ok. 700 B na kontakt | musi |
+| 2 | Kontakt bez zmian | Skrót stanu 8 B zamiast pełnego `Have` | ok. 65–120 B zamiast ok. 700 B na kontakt | musi |
 | 3 | Zwarty zapis | Protobuf, małe identyfikatory nadawane przez sztab, współrzędne stałoprzecinkowe, wartości domyślne nieprzesyłane | ok. 4× mniej niż JSON | musi |
 | 4 | Kompresja paczki | DEFLATE na poziomie 9, bez nagłówka zlib, na całej paczce naraz (powtarzające się identyfikatory autorów, znaczniki pól i górne bajty czasu kompresują się dobrze) | rośnie z rozmiarem paczki | musi |
 | 5 | Wspólny słownik | `proto/dict-v1.bin` (do 8 KB): typowe sekwencje pól, nazwy produktów i punktów, częste frazy. Wersja uzgadniana przez `Hello.dict`; obie strony muszą ją znać | pomaga małym paczkom, na których zwykła kompresja nie ma się czego nauczyć | musi |

@@ -66,7 +66,7 @@ Przygotowane odpowiedzi na pytania jury:
 |---|---|
 | Co, jeśli ktoś ukradnie telefon kierowcy? | Unieważnienie klucza ma najwyższy priorytet w meshu; zdarzenia po wskazanym numerze są odrzucane. |
 | Skąd aplikacja wie, kim jestem? | Roli się nie wybiera. Nadaje ją sztab podpisanym nadaniem dla klucza urządzenia; bez nadania telefon jest mieszkańcem. |
-| Ile danych to zużywa? | Liczby z pomiaru na ekranie topologii: na łączu, przed kompresją, jako JSON. Kontakt bez zmian to ok. 80 B. |
+| Ile danych to zużywa? | Liczby z pomiaru na ekranie topologii: na łączu, przed kompresją, jako JSON. Kontakt bez zmian to ok. 65–120 B (zależnie od nazw urządzeń). |
 | Skąd wiadomo, gdzie jest towar? | Magazynierzy wpisują stany w aplikacji (własny klucz, tylko własny magazyn); serwer prowadzi ewidencję: stan, rezerwacje, dostępne, prognoza. Stany idą prosto na serwer, nigdy przez cudze telefony. Firmy widzą tylko punkt odbioru swoich zleceń. |
 | Czy mieszkaniec może zaśmiecić mapę? | Nie ma klucza, więc nie może nic napisać. Jego telefon tylko przenosi komunikaty podpisane przez innych. |
 | Co z zegarami bez sieci? | Zegar hybrydowy, a tam gdzie się da, rozstrzyga numer kolejny autora, nie czas. |
