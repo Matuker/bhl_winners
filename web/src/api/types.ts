@@ -73,3 +73,14 @@ export type Hop = { from: string; to: string; from_label: string; to_label: stri
   sample: { ref: string; kind: string; bytes: number }[] };
 
 export type WsMsg = { t: 'state'; state: State } | { t: 'hop'; hop: Hop } | { t: 'rejected'; reason: string; via: Via; at_ms: number };
+
+// ── Uzupełnienia kontraktu (5.12, po fali 0) ──
+
+/**
+ * Kolejność współrzędnych we wszystkich polach `line`, `route`, `series` z punktami mapy: [lat, lon].
+ * `Obstruction.credibility` jest w skali 0..1 (progi: 0.5 blokuje trasy, 0.75 prawdopodobne, 0.85 potwierdzone).
+ */
+export type LatLon = [number, number];
+
+/** Odpowiedź `GET /api/stock/sources`: magazyny z dostępnym towarem, posortowane czasem dojazdu do celu. */
+export type StockSource = { site_id: Id; name: string; available: number; travel_s: number; suggested: boolean };
