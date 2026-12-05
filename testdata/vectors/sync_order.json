@@ -1,0 +1,200 @@
+{
+  "_opis": "Zbiór zdarzeń -> kolejność wysyłki (spec 03 §6). Zdarzenia zbudowane ręcznie (bez sz-core, podpisy nieprawdziwe); klasa, zakres i kind podane jawnie. Wygasanie: zdarzenie wygasło, gdy now_ms > (hlc>>16) + ttl_s*1000. max_bytes: ścisły prefiks wg kosztu `cost` (0 = bez limitu).",
+  "cases": [
+    {
+      "expected": [
+        "079910ee315ac26d:2",
+        "079910ee315ac26d:1",
+        "079910ee315ac26d:3",
+        "f4208b03d9661c7e:2",
+        "f4208b03d9661c7e:1",
+        "a15c3e90427bd811:1",
+        "a15c3e90427bd811:2"
+      ],
+      "include_direct": false,
+      "max_bytes": 0,
+      "name": "mesh_wszystko",
+      "peer_have": []
+    },
+    {
+      "expected": [
+        "079910ee315ac26d:3",
+        "f4208b03d9661c7e:1",
+        "a15c3e90427bd811:1",
+        "a15c3e90427bd811:2"
+      ],
+      "include_direct": false,
+      "max_bytes": 0,
+      "name": "mesh_z_roznica",
+      "peer_have": [
+        {
+          "author": "079910ee315ac26d",
+          "pairs": [
+            [
+              1,
+              2
+            ]
+          ]
+        },
+        {
+          "author": "f4208b03d9661c7e",
+          "pairs": [
+            [
+              2,
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "expected": [
+        "079910ee315ac26d:2",
+        "079910ee315ac26d:1"
+      ],
+      "include_direct": false,
+      "max_bytes": 241,
+      "name": "mesh_limit_dwa_zdarzenia",
+      "peer_have": []
+    },
+    {
+      "expected": [
+        "079910ee315ac26d:2",
+        "079910ee315ac26d:1",
+        "079910ee315ac26d:3",
+        "a15c3e90427bd811:3",
+        "f4208b03d9661c7e:2",
+        "f4208b03d9661c7e:1",
+        "a15c3e90427bd811:1",
+        "a15c3e90427bd811:2"
+      ],
+      "include_direct": true,
+      "max_bytes": 0,
+      "name": "brama_mesh_i_bezposredni",
+      "peer_have": []
+    }
+  ],
+  "events": [
+    {
+      "author": "a15c3e90427bd811",
+      "body_hex": "0a08a15c3e90427bd81110011900006428f129a2016a0408011001",
+      "class": 3,
+      "cost": 97,
+      "hlc": 117702656006553600,
+      "kind": 13,
+      "scope": "mesh",
+      "seq": 1,
+      "sig_hex": "dc3c54c3b2d69485afb1fd5e5f4daae14a3c5ac02d04e02065d5ad744604d5b4d2ed14ea7e020d707a2ef91c4e45603a727c9425728468be62ef810eab5869f5",
+      "ttl_s": 0
+    },
+    {
+      "author": "a15c3e90427bd811",
+      "body_hex": "0a08a15c3e90427bd8111002190000c828f129a201ca01080801100218042032",
+      "class": 5,
+      "cost": 102,
+      "hlc": 117702656013107200,
+      "kind": 25,
+      "scope": "mesh",
+      "seq": 2,
+      "sig_hex": "aece1a80606787eb164edda2d3f2729cceb69f039a9e7226f54e0db549e93d2ff9e28a23cf2abce11d91be6863e40c2756f94e80d1e52d28caeb7f5b6eac899b",
+      "ttl_s": 0
+    },
+    {
+      "author": "079910ee315ac26d",
+      "body_hex": "0a08079910ee315ac26d10011900002c29f129a201522a0a2007070707070707070707070707070707070707070707070707070707070707071003180122024b31",
+      "class": 0,
+      "cost": 136,
+      "hlc": 117702656019660800,
+      "kind": 10,
+      "scope": "mesh",
+      "seq": 1,
+      "sig_hex": "23e5c3bb6a65f1dd43ea29a5c69eba9bef340324580c9ec60aa6364037e18f18b469f5639acfe175930c2f6dd6be7ad8f91da17f6e21b788f63bf312fa2ce3c6",
+      "ttl_s": 0
+    },
+    {
+      "author": "079910ee315ac26d",
+      "body_hex": "0a08079910ee315ac26d10021900003629f129a2015a0c0a08f4208b03d9661c7e1004",
+      "class": 0,
+      "cost": 105,
+      "hlc": 117702656020316160,
+      "kind": 11,
+      "scope": "mesh",
+      "seq": 2,
+      "sig_hex": "950f04d48248827333612f7998b2493ad979b6ee3799cb427cc8a187fa0e556e2cae167b1d5aae351acfb56e4e11c20a613af15bd6af79f7957d5ed713dec6d5",
+      "ttl_s": 0
+    },
+    {
+      "author": "079910ee315ac26d",
+      "body_hex": "0a08079910ee315ac26d10031900004029f129a201c2011b0a1755776167613a206b6f6d756e696b617420737a746162751001",
+      "class": 0,
+      "cost": 121,
+      "hlc": 117702656020971520,
+      "kind": 24,
+      "scope": "mesh",
+      "seq": 3,
+      "sig_hex": "33ac20d324dc56a0eddd9f5ad42a8ce255793abe99296c2af29ebe71133105f4b017cfa0ab13377ff28aee81e8a1c91477ec5a946dca1e915c885bd656f10c21",
+      "ttl_s": 0
+    },
+    {
+      "author": "f4208b03d9661c7e",
+      "body_hex": "0a08f4208b03d9661c7e10011900004a29f129a2019a010408011001",
+      "class": 1,
+      "cost": 98,
+      "hlc": 117702656021626880,
+      "kind": 19,
+      "scope": "mesh",
+      "seq": 1,
+      "sig_hex": "39a37eac3f8dc74789d71820915985935a131a3d1e7a1f5c2f4ec017b6308ac52a1db91616f93de1c87be2a3b610e51605a2ebc8e3065937016f97b0c97f670d",
+      "ttl_s": 0
+    },
+    {
+      "author": "f4208b03d9661c7e",
+      "body_hex": "0a08f4208b03d9661c7e10021900005429f129a2019a010408021001",
+      "class": 1,
+      "cost": 98,
+      "hlc": 117702656022282240,
+      "kind": 19,
+      "scope": "mesh",
+      "seq": 2,
+      "sig_hex": "8192b4efa300750fa4543bd9e851f2d4a5e9b7f3459f72cd8b9c884e8947ea60dc43a24f7856855ebc1c174563d16b0e8dcdb320add488e855849e62cf47c7c4",
+      "ttl_s": 0
+    },
+    {
+      "author": "f4208b03d9661c7e",
+      "body_hex": "0a08f4208b03d9661c7e10031900005e29f129a2012001aa010408011001",
+      "class": 2,
+      "cost": 100,
+      "hlc": 117702656022937600,
+      "kind": 21,
+      "scope": "mesh",
+      "seq": 3,
+      "sig_hex": "9bfe5605447d01f9011e45047ebc570a7ffe9cee3c865c7bf602eceb7b0438f13f078defcfecf88f2ee3fb541f2e1680bd6f82d6c7de1998e714b30daa83b1c4",
+      "ttl_s": 1
+    },
+    {
+      "author": "a15c3e90427bd811",
+      "body_hex": "0a08a15c3e90427bd81110031900006829f129a201c20206080a10011803",
+      "class": 1,
+      "cost": 100,
+      "hlc": 117702656023592960,
+      "kind": 40,
+      "scope": "direct",
+      "seq": 3,
+      "sig_hex": "2040405b38767a906f15cec5bac107a9630b1ffcd9c3e8b7416701a36e24f54e17cdaa7ddc21b9aad61c452effbbc4396e801e5022df91880e8e17c72b3c30d2",
+      "ttl_s": 0
+    },
+    {
+      "author": "a15c3e90427bd811",
+      "body_hex": "0a08a15c3e90427bd81110041900007229f129a201da020408011001",
+      "class": 9,
+      "cost": 98,
+      "hlc": 117702656024248320,
+      "kind": 43,
+      "scope": "server",
+      "seq": 4,
+      "sig_hex": "ef46c260131110dfd428c25714b6e01bd9fc9bf745bcb13cb96228dd6be8e4200ff2b19bca8a7fb7639472b519039cb07d6fdca8be164b7971d55f0ed55e1739",
+      "ttl_s": 0
+    }
+  ],
+  "now_ms": 1796000005000
+}

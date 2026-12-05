@@ -1,0 +1,402 @@
+{
+  "_opis": "RangeSet: wstawienia -> pary; Have: różnica; Have -> have_hash = SHA-256(proto)[0..8]",
+  "diffs": [
+    {
+      "a": [
+        {
+          "author": "a15c3e90427bd811",
+          "pairs": [
+            [
+              1,
+              10
+            ],
+            [
+              20,
+              30
+            ]
+          ]
+        }
+      ],
+      "a_minus_b": [
+        {
+          "author": "a15c3e90427bd811",
+          "pairs": [
+            [
+              1,
+              2
+            ],
+            [
+              5,
+              7
+            ],
+            [
+              23,
+              30
+            ]
+          ]
+        }
+      ],
+      "b": [
+        {
+          "author": "a15c3e90427bd811",
+          "pairs": [
+            [
+              3,
+              4
+            ],
+            [
+              8,
+              22
+            ]
+          ]
+        }
+      ],
+      "b_minus_a": [
+        {
+          "author": "a15c3e90427bd811",
+          "pairs": [
+            [
+              11,
+              19
+            ]
+          ]
+        }
+      ],
+      "name": "jeden_autor"
+    },
+    {
+      "a": [
+        {
+          "author": "079910ee315ac26d",
+          "pairs": [
+            [
+              1,
+              2
+            ]
+          ]
+        },
+        {
+          "author": "a15c3e90427bd811",
+          "pairs": [
+            [
+              1,
+              5
+            ]
+          ]
+        }
+      ],
+      "a_minus_b": [
+        {
+          "author": "a15c3e90427bd811",
+          "pairs": [
+            [
+              1,
+              5
+            ]
+          ]
+        }
+      ],
+      "b": [
+        {
+          "author": "079910ee315ac26d",
+          "pairs": [
+            [
+              1,
+              5
+            ]
+          ]
+        },
+        {
+          "author": "f4208b03d9661c7e",
+          "pairs": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ],
+      "b_minus_a": [
+        {
+          "author": "079910ee315ac26d",
+          "pairs": [
+            [
+              3,
+              5
+            ]
+          ]
+        },
+        {
+          "author": "f4208b03d9661c7e",
+          "pairs": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ],
+      "name": "rozni_autorzy"
+    },
+    {
+      "a": [
+        {
+          "author": "a15c3e90427bd811",
+          "pairs": [
+            [
+              1,
+              5
+            ]
+          ]
+        }
+      ],
+      "a_minus_b": [],
+      "b": [
+        {
+          "author": "a15c3e90427bd811",
+          "pairs": [
+            [
+              1,
+              5
+            ]
+          ]
+        }
+      ],
+      "b_minus_a": [],
+      "name": "rowne"
+    },
+    {
+      "a": [],
+      "a_minus_b": [],
+      "b": [
+        {
+          "author": "a15c3e90427bd811",
+          "pairs": [
+            [
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "b_minus_a": [
+        {
+          "author": "a15c3e90427bd811",
+          "pairs": [
+            [
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "name": "puste"
+    }
+  ],
+  "have_hashes": [
+    {
+      "have": [],
+      "have_hash_hex": "e3b0c44298fc1c14",
+      "have_proto_hex": "",
+      "name": "pusty"
+    },
+    {
+      "have": [
+        {
+          "author": "a15c3e90427bd811",
+          "pairs": [
+            [
+              1,
+              12
+            ]
+          ]
+        }
+      ],
+      "have_hash_hex": "cfffc1c4c6592682",
+      "have_proto_hex": "0a0e0a08a15c3e90427bd8111202010c",
+      "name": "jeden_autor_1_n"
+    },
+    {
+      "have": [
+        {
+          "author": "a15c3e90427bd811",
+          "pairs": [
+            [
+              1,
+              5
+            ],
+            [
+              9,
+              10
+            ]
+          ]
+        },
+        {
+          "author": "f4208b03d9661c7e",
+          "pairs": [
+            [
+              2,
+              2
+            ]
+          ]
+        }
+      ],
+      "have_hash_hex": "6e55c56c4997861b",
+      "have_proto_hex": "0a100a08a15c3e90427bd81112040105090a0a0e0a08f4208b03d9661c7e12020202",
+      "name": "dziury"
+    },
+    {
+      "have": [
+        {
+          "author": "079910ee315ac26d",
+          "pairs": [
+            [
+              1,
+              3
+            ],
+            [
+              5,
+              8
+            ]
+          ]
+        },
+        {
+          "author": "a15c3e90427bd811",
+          "pairs": [
+            [
+              1,
+              7
+            ]
+          ]
+        },
+        {
+          "author": "f4208b03d9661c7e",
+          "pairs": [
+            [
+              1,
+              100
+            ]
+          ]
+        }
+      ],
+      "have_hash_hex": "996bdbb40918de56",
+      "have_proto_hex": "0a100a08079910ee315ac26d1204010305080a0e0a08a15c3e90427bd811120201070a0e0a08f4208b03d9661c7e12020164",
+      "name": "trzech_autorow"
+    }
+  ],
+  "inserts": [
+    {
+      "inserts": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "name": "rosnaco",
+      "pairs": [
+        [
+          1,
+          5
+        ]
+      ]
+    },
+    {
+      "inserts": [
+        5,
+        1,
+        3,
+        2,
+        9,
+        4,
+        10
+      ],
+      "name": "losowo_z_dziura",
+      "pairs": [
+        [
+          1,
+          5
+        ],
+        [
+          9,
+          10
+        ]
+      ]
+    },
+    {
+      "inserts": [
+        1,
+        3,
+        2,
+        4,
+        6,
+        5
+      ],
+      "name": "styk_zakresow",
+      "pairs": [
+        [
+          1,
+          6
+        ]
+      ]
+    },
+    {
+      "inserts": [
+        10,
+        20,
+        30,
+        11,
+        21
+      ],
+      "name": "rozlaczne",
+      "pairs": [
+        [
+          10,
+          11
+        ],
+        [
+          20,
+          21
+        ],
+        [
+          30,
+          30
+        ]
+      ]
+    },
+    {
+      "inserts": [
+        7,
+        7,
+        7,
+        8,
+        8
+      ],
+      "name": "duplikaty",
+      "pairs": [
+        [
+          7,
+          8
+        ]
+      ]
+    },
+    {
+      "inserts": [
+        1000000,
+        999999,
+        1000002
+      ],
+      "name": "duze_numery",
+      "pairs": [
+        [
+          999999,
+          1000000
+        ],
+        [
+          1000002,
+          1000002
+        ]
+      ]
+    }
+  ]
+}
