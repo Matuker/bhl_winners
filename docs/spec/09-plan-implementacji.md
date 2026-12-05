@@ -9,7 +9,7 @@ Wykonawcy: orkiestrator (Claude) i subagenci Sonnet. Człowiek akceptuje bramki 
 3. **Osobne drzewo robocze i gałąź na paczkę** (`wp/<id>`). Do `master` scala orkiestrator, po recenzji i testach. Rozłączne ścieżki oznaczają scalenia bez konfliktów.
 4. **Potok zamiast barier.** Każda paczka przechodzi swój potok niezależnie: implementacja → recenzja → testy po oddaniu → poprawki → scalenie. Nikt nie czeka na koniec fali.
 5. **Ekrany na danych wzorcowych, rdzeń na wektorach.** Interfejs powstaje na `MockRepository` i `mocks/state.json`; podłączenie do prawdziwych danych to osobna, krótka paczka.
-6. **Ciężkie budowanie tylko u orkiestratora.** Implementatorzy uruchamiają `cargo test -p <swój crate>`, `flutter analyze`, `flutter test`, `npm run build`. APK i pełny workspace buduje orkiestrator na bramkach.
+6. **Pętla implementatora natywna, bramki w kontenerach.** Implementatorzy uruchamiają natywnie `cargo test -p <swój crate>`, `flutter analyze`, `flutter test`, `npm run build`. Pełny workspace, testy w kontenerach (`docker compose`, rozdz. 12) i APK uruchamia orkiestrator na bramkach, pojedynczo — maszyna wirtualna Dockera ma ok. 8 GB RAM.
 7. **Limit:** do 12 agentów naraz (16 wątków). Paczki z kompilacją Rust startują pierwsze; paczki interfejsu są lekkie i wypełniają wolne miejsca.
 
 ## 2. Fale
@@ -21,7 +21,7 @@ gantt
   title Budowa: T = start po akceptacji specyfikacji
   section Fala 0
   K0 kontrakty (orkiestrator)        :k0, 00:00, 25m
-  S1–S4 szkielety i dane             :s, after k0, 20m
+  S1–S5 szkielety, dane, kontenery   :s, after k0, 20m
   section Fala 1
   Rdzeń Rust R1–R5                   :r, 00:45, 70m
   Rdzeń Dart M1–M3, transporty M4–M5 :m, 00:45, 70m
@@ -37,13 +37,14 @@ gantt
 
 | Paczka | Kto | Własność | Wynik |
 |---|---|---|---|
-| **K0** Kontrakty | orkiestrator | `proto/`, sygnatury w `server/crates/*/src/lib.rs`, `mobile/lib/contracts/`, `web/src/api/types.ts`, `data/scenario/warszawa.json`, `web/src/mocks/`, `mobile/lib/mock/` (dane), `.gitignore` | Schemat z rozdz. 03; sygnatury z rozdz. 05 jako `todo!()`; kontrakty Dart z rozdz. 07; typy TS; scenariusz; dane wzorcowe |
+| **K0** Kontrakty | orkiestrator | `proto/`, sygnatury w `server/crates/*/src/lib.rs`, `mobile/lib/contracts/`, `web/src/api/types.ts`, `data/scenario/warszawa.json`, `web/src/mocks/`, `mobile/lib/mock/` (dane), `.gitignore`, `.gitattributes` (`eol=lf`) | Schemat z rozdz. 03; sygnatury z rozdz. 05 jako `todo!()`; kontrakty Dart z rozdz. 07; typy TS; scenariusz; dane wzorcowe |
 | **S1** Szkielet Rust | agent | `server/Cargo.toml`, `server/crates/*/Cargo.toml`, `server/crates/*/build.rs` | Workspace się kompiluje; `prost-build` z wbudowanym `protoc`; zależności dobrane |
-| **S2** Szkielet Flutter + zestaw UI | agent | `mobile/` poza `contracts/` i paczkami fali 1: `pubspec.yaml`, `lib/gen/`, `lib/ui/`, `lib/app/shell.dart`, `lib/mock/mock_repository.dart`, `android/` | `flutter analyze` czyste; kod proto dla Dart wygenerowany i scommitowany; motyw, `AgeTag`, `CredibilityBar`, `UrgencyTag`, `BigActionButton`, pasek łączności; wybór roli; aplikacja startuje na Windows na danych wzorcowych |
+| **S2** Szkielet Flutter + zestaw UI | agent | `mobile/` poza `contracts/` i paczkami fali 1: `pubspec.yaml`, `lib/gen/`, `lib/ui/`, `lib/app/shell.dart`, `lib/mock/mock_repository.dart`, `android/` | `flutter analyze` czyste; kod proto dla Dart w `lib/gen/` (generuje go usługa `proto` z S5, uruchamia orkiestrator); motyw, `AgeTag`, `CredibilityBar`, `UrgencyTag`, `BigActionButton`, pasek łączności; wybór roli; aplikacja startuje na Windows na danych wzorcowych |
 | **S3** Szkielet web + zestaw UI | agent | `web/` poza `views/`: konfiguracja, `src/ui/`, `src/store/`, `src/map/`, `src/api/commands.ts` | `npm run build` czyste; tokeny; komponenty; magazyn stanu z trybem `?mock=1`; `MapView` z PMTiles offline; trzy puste trasy widoków |
 | **S4** Dane | agent | `server/crates/tools/`, `data/graph/`, `data/tiles/`, `data/map-assets/`, `scripts/build-data.*` | `warszawa.szg` (spójny, mosty oznaczone); `warszawa.pmtiles`; czcionki i ikony; współrzędne w scenariuszu sprawdzone względem grafu |
+| **S5** Kontenery | agent | `docker/`, `docker-compose.yml`, `.dockerignore` | Rozdz. 12. Kolejność: usługa `proto` (pierwsze 5–10 min, odblokowuje kod Dart), potem `server`, `test-rust`, `test-web`, `data`; szkielety `sim` i `e2e` |
 
-**Bramka G0:** `cargo check --workspace`, `flutter analyze`, `npm run build` zielone; pliki danych w repozytorium. Scalenie do `master`.
+**Bramka G0:** natywnie `cargo check --workspace`, `flutter analyze`, `npm run build` zielone; w kontenerach `docker compose build` i `docker compose up server` odpowiada na `/v1/bootstrap`; pliki danych w repozytorium. Scalenie do `master`.
 
 ### Fala 1 — moduły liściowe (start T+0:45)
 
@@ -70,7 +71,7 @@ gantt
 
 Kolejność startu przy limicie 12: R1, R2, R3, R4, R5, M1, M2, M3, M4, M5 (ścieżka krytyczna), potem M6–M9, W1–W3, R6 w miarę zwalniania miejsc. M7–M9 i W1–W3 czekają tylko na S2 i S3.
 
-**Bramka G1 (ok. T+2:00):** testy jednostkowe paczek R1–R5 i M1–M3 zielone; wektory zgodności Rust → Dart zielone; widoki i ekrany działają na danych wzorcowych (zrzuty obejrzane przez orkiestratora).
+**Bramka G1 (ok. T+2:00):** testy jednostkowe paczek R1–R5 i M1–M3 zielone; wektory zgodności Rust → Dart zielone; `docker compose run --rm test-rust` i `test-web` zielone; widoki i ekrany działają na danych wzorcowych (zrzuty obejrzane przez orkiestratora).
 
 ### Fala 2 — składanie (start, gdy zależności są scalone, ok. T+1:50)
 
@@ -81,10 +82,10 @@ Kolejność startu przy limicie 12: R1, R2, R3, R4, R5, M1, M2, M3, M4, M5 (ści
 | **M10** `SyncEngine` i start aplikacji | `mobile/lib/app/` (bez `shell.dart`), `mobile/lib/main.dart` | M1–M5 | Sesje na wszystkich łączach; brama; telemetria; tożsamość demo; przełączenie z `MockRepository` na `LiveRepository` |
 | **M11** objazdy na urządzeniu | `mobile/lib/features/driver/reroute/`, `mobile/lib/domain/reroute.dart` | M3, M6, M7 | Rozdz. 06, sekcja 5; symulacja jazdy |
 | **W4** panel na prawdziwym serwerze | `web/src/store/`, `web/src/api/` | R6, R7, W1–W3 | Polecenia podłączone; obsługa błędów i utraty serwera; przejście całej ścieżki w przeglądarce |
-| **X1** E2E, uruchamianie, README | `tests/e2e/`, `scripts/`, `Dockerfile`, `docker-compose.yml`, `README.md` | R7, R8 | Scenariusz z rozdz. 10; `scripts/demo.*`; README według rozdz. 11 |
+| **X1** E2E, uruchamianie, README | `tests/e2e/`, `scripts/`, `README.md`; po S5 także `docker-compose.yml` (usługi `sim`, `e2e`) | R7, R8, S5 | Scenariusz z rozdz. 10 przechodzi w kontenerach; `docker compose --profile demo up` pokazuje całą ścieżkę; `scripts/demo.*`; README według rozdz. 11 |
 | **X2** zgodność Dart ↔ serwer | `mobile/test/conformance/` | M1–M3, R6 | Test Dart synchronizujący się z uruchomionym `sz-server` |
 
-**Bramka G2 (ok. T+3:00):** scenariusz E2E na symulatorze zielony; restart serwera w połowie scenariusza nie zmienia stanu; panel przechodzi ścieżkę na prawdziwym serwerze; APK zbudowane i zainstalowane.
+**Bramka G2 (ok. T+3:00):** scenariusz E2E na symulatorze zielony **w kontenerach** (`docker compose --profile test`); restart serwera w połowie scenariusza nie zmienia stanu; panel przechodzi ścieżkę na prawdziwym serwerze; APK zbudowane i zainstalowane.
 
 ### Fala 3 — integracja (T+3:00 – 4:00)
 

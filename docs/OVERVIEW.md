@@ -30,6 +30,8 @@ flowchart LR
 | Panel web | React + TypeScript | Sztab, spedytor i widok topologii na projektor. |
 | Symulator | Rust | Udaje telefony tym samym kodem; testy end-to-end i zapasowe demo. |
 
+**Uruchamianie w kontenerach.** `docker compose --profile demo up` stawia serwer, panel i symulowane telefony, więc całą ścieżkę widać w przeglądarce bez żadnego sprzętu. W kontenerach biegną też testy na bramkach, generowanie kodu ze schematu i budowanie danych map. Poza kontenerem zostaje tylko to, co wymaga telefonu, oraz codzienna pętla pracy agentów (Docker ma tu ok. 8 GB RAM, za mało na 12 równoległych kompilacji).
+
 ## Pięć pomysłów, na których stoi projekt
 
 **1. Wszystko jest podpisanym zdarzeniem.** Każda zmiana (zgłoszenie potrzeby, status punktu, potwierdzenie kierowcy) to mały komunikat podpisany kluczem autora i dopisany do jego dziennika. Urządzenia wymieniają zdarzenia, których druga strona nie ma. Historia, synchronizacja i odtwarzanie po restarcie to jeden mechanizm. Fałszywka bez ważnego podpisu nie jest wyświetlana ani przekazywana dalej.
@@ -91,7 +93,7 @@ Kod piszą równolegle subagenci, orkiestrator pilnuje kontraktów i scala.
 
 | Fala | Czas | Co powstaje | Ilu agentów naraz |
 |---|---|---|---|
-| 0 | 0:00 – 0:45 | Kontrakty (schemat, sygnatury, dane wzorcowe), trzy szkielety, graf i kafle Warszawy | 1, potem 4 |
+| 0 | 0:00 – 0:45 | Kontrakty (schemat, sygnatury, dane wzorcowe), trzy szkielety, kontenery, graf i kafle Warszawy | 1, potem 5 |
 | 1 | 0:45 – 2:00 | 18 niezależnych modułów: rdzeń w Rust i Dart, planista, routing, transporty, ekrany i widoki na danych wzorcowych | do 12 |
 | 2 | 1:50 – 3:00 | Składanie: orkiestracja serwera, symulator, silnik synchronizacji w aplikacji, panel na prawdziwym serwerze, testy end-to-end | 7 |
 | 3 | 3:00 – 4:00 | Integracja na telefonach, poprawki, zamrożenie o 3:15, dwie próby demo | według potrzeb |

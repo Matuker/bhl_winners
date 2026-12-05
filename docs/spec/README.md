@@ -19,6 +19,7 @@ Status: **wersja robocza do akceptacji**, 5.12.2026. Po akceptacji powstaje z ni
 | [09-plan-implementacji.md](09-plan-implementacji.md) | Fale, paczki pracy, własność plików, bramki, harmonogram 4 h | orkiestrator, wszyscy |
 | [10-testy.md](10-testy.md) | Testy po oddaniu, wektory zgodności, scenariusz E2E | testerzy, recenzenci |
 | [11-demo-i-prezentacja.md](11-demo-i-prezentacja.md) | Scenariusz demo, konspekt prezentacji, plan README | zespół |
+| [12-kontenery.md](12-kontenery.md) | Co jest w kontenerze, komendy, wyjątki, pułapki na Windows | orkiestrator, paczki S5 i X1 |
 
 Przegląd dla człowieka w jednym pliku: [../OVERVIEW.md](../OVERVIEW.md).
 
@@ -30,7 +31,7 @@ Prompt każe przyjmować założenia. Te mają największy wpływ na plan — po
 |---|---|---|
 | Z1 | Implementuje orkiestrator (Claude) z subagentami Sonnet, człowiek akceptuje bramki i testuje na telefonach | Plan z rozdz. 09 nie jest planem dla ludzi „godzina po godzinie” |
 | Z2 | Do demo są **co najmniej 3 telefony z Androidem** (placówka, mieszkaniec, kierowca-brama) i laptop (serwer + panel + projektor) — **potwierdzone 5.12** | — |
-| Z3 | Maszyna deweloperska: Windows 11, 16 wątków, Flutter 3.35.6, Rust 1.99, Node 22, Docker, Android SDK 35 + emulator; brak `protoc` w PATH | Generowanie kodu protobuf robimy raz w fali 0 i commitujemy wynik |
+| Z3 | Maszyna deweloperska: Windows 11, 16 wątków, Flutter 3.35.6, Rust 1.99, Node 22, Docker, Android SDK 35 + emulator; brak `protoc` w PATH; maszyna wirtualna Dockera: 16 CPU, ok. 8 GB RAM | Kod protobuf generuje kontener `proto`, wynik commitujemy. Równoległe kompilacje agentów biegną natywnie, kontenery na bramkach (rozdz. 12) |
 | Z4 | Miasto demo: centrum Warszawy z mostami na Wiśle (bbox 52.185–52.275 N, 20.94–21.09 E) | Zmiana miasta = ponowne wygenerowanie grafu i kafli (ok. 10 min) |
 | Z5 | Telefony w demo mogą być w jednej sieci Wi-Fi/hotspocie bez internetu (potrzebne dla planu B meshu) | Zostaje tylko Nearby |
 | Z6 | Po 4 h budowy zostaje reszta nocy i poranek na telefony, dopracowanie, prezentację i nagranie | — |

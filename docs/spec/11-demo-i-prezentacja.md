@@ -72,7 +72,7 @@ Przygotowane odpowiedzi na pytania jury:
 Struktura pliku `README.md` w korzeniu repozytorium:
 
 1. **Jedno zdanie i zrzut ekranu** (panel + telefon + topologia).
-2. **Uruchomienie jedną komendą:** `docker compose up` albo `cargo run -p sz-server`; adres panelu; `scripts/demo` dla scenariusza na symulatorze; instalacja APK.
+2. **Uruchomienie jedną komendą:** `docker compose --profile demo up` (serwer, panel i symulowane telefony — cała ścieżka w przeglądarce bez sprzętu); `docker compose up` dla samego serwera; wariant natywny `cargo run -p sz-server`; adres panelu; instalacja APK.
 3. **Diagram architektury** (Mermaid z rozdz. 02).
 4. **Jak to działa** w pięciu akapitach: dziennik zdarzeń, synchronizacja, mesh, planista, trasy.
 5. **Wykorzystane rozwiązania i technologie** — tabela: technologia, do czego, dlaczego (z rozdz. 01, sekcja 1) oraz lista bibliotek z licencjami i źródeł danych (OpenStreetMap, Protomaps).

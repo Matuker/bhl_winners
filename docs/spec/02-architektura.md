@@ -114,11 +114,13 @@ testdata/vectors/               wektory zgodności Rust ↔ Dart
 tests/e2e/                      scenariusz end-to-end na symulatorze
 scripts/                        uruchamianie demo, budowanie danych
 docs/                           OVERVIEW.md, spec/, prezentacja/
-docker-compose.yml  Dockerfile  README.md
+docker/                         server.Dockerfile, dev.Dockerfile, proto.Dockerfile
+docker-compose.yml  .dockerignore  .gitattributes  README.md
 ```
 
 ## 6. Model wdrożenia
 
+- **Uruchamianie:** podstawowo w kontenerze (`docker compose up`); szczegóły i lista usług w rozdz. 12. Natywny plik wykonywalny daje to samo.
 - **Demo:** laptop uruchamia `sz-server` (port 8080) i przeglądarkę z panelem. Telefony znają adres serwera z ustawień aplikacji. Telefon „z internetem” to ten, który jest w sieci laptopa.
 - **Docelowo:** ten sam plik na Raspberry Pi w sztabie, zasilanie z akumulatora, punkt dostępowy Wi-Fi. Przy działającym internecie serwer jest dodatkowo osiągalny z sieci komórkowej.
 - **Restart serwera:** otwiera SQLite, odtwarza `World` z dziennika, wznawia liczniki ofert z czasów zapisanych w zdarzeniach.

@@ -14,6 +14,8 @@ Testy powstają **po oddaniu paczki**, pisze je inny agent niż implementator, n
 | E2E | `sz-sim scenario demo --assert` | G2 |
 | Ręczne na telefonach | lista w sekcji 6 | G3 |
 
+Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same testy przechodzą w kontenerach** (rozdz. 12): `docker compose run --rm test-rust`, `test-web`, a scenariusz E2E jako `docker compose --profile test up --abort-on-container-exit --exit-code-from e2e`. Testy Flutter w kontenerze (`test-mobile`) są w zakresie „powinno być”; do tego czasu biegną natywnie.
+
 ## 2. Testy po oddaniu — lista dla paczek
 
 ### R1 / M1 — zdarzenia, podpisy, zaufanie
@@ -157,9 +159,9 @@ Ten sam scenariusz bez `--assert` i z opóźnieniami (`--pace demo`) jest zapaso
 
 | Bramka | Warunek |
 |---|---|
-| G0 | trzy szkielety budują się; dane w repozytorium |
-| G1 | testy z sekcji 2 dla R1–R5, M1–M3 zielone; wektory zielone w obu językach |
-| G2 | scenariusz z sekcji 4 zielony; testy serwera zielone; zgodność Dart ↔ serwer zielona |
+| G0 | trzy szkielety budują się natywnie; `docker compose build` przechodzi, kontener serwera odpowiada; dane w repozytorium |
+| G1 | testy z sekcji 2 dla R1–R5, M1–M3 zielone; wektory zielone w obu językach; `test-rust` i `test-web` zielone w kontenerach |
+| G2 | scenariusz z sekcji 4 zielony w kontenerach; testy serwera zielone; zgodność Dart ↔ serwer zielona |
 | G3 | lista ręczna z sekcji 6 przechodzi dwa razy z rzędu |
 
 ## 6. Lista ręczna na telefonach

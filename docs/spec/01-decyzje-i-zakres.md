@@ -17,7 +17,8 @@ Kryteria oceny w skrócie: **I** innowacyjność 30%, **O** odporność 20%, **P
 | Trasy | **Graf drogowy z OpenStreetMap na urządzeniu** (ok. 1 MB), A* w Dart i Dijkstra w Rust | Objazd liczony offline na telefonie. Trasy nie są przesyłane w ogóle. Fallback tras pobranych z góry odrzucony: nie reaguje na nowe blokady. | I, O |
 | Mapy | Wektorowy **PMTiles** dla Warszawy; plan B: mapa schematyczna rysowana z grafu | Jeden plik, zero serwera kafli. Plan B kosztuje 0 dodatkowych bajtów. | O, D |
 | Panel web | **React + TypeScript + Vite**, Tailwind v4, MapLibre GL JS | Cienki klient: pełny stan przez WebSocket. Serwer podaje zbudowany panel z tego samego pliku wykonywalnego. | D, K |
-| Uruchomienie | `cargo run -p sz-server` albo `docker compose up` | Jedna komenda; serwer sam ładuje scenariusz i podaje panel. | K |
+| Uruchomienie | **`docker compose up`** (podstawowe); natywnie `cargo run -p sz-server` | Jedna komenda; serwer sam ładuje scenariusz i podaje panel. `docker compose --profile demo up` dodaje symulowane telefony, więc juror widzi całą ścieżkę bez sprzętu. | K, P |
+| Konteneryzacja | Wszystko, co się uruchamia, testuje na bramkach i buduje odtwarzalnie, ma usługę w `docker-compose.yml`; pętla pracy implementatorów zostaje natywna (rozdz. 12) | Odtwarzalność dla jury i zgodność z docelowym Linuksem; maszyna wirtualna Dockera ma ok. 8 GB RAM, więc 12 równoległych kompilacji w kontenerach się nie zmieści | K, O |
 
 ### Rust a alternatywy
 
@@ -45,6 +46,7 @@ Ocena ryzyka: kod piszą agenci, nie ludzie uczący się języka, więc znajomo�
 - Symulator urządzeń (test E2E i zapasowe demo).
 - Ciemny interfejs o wysokim kontraście, główna akcja w 1–2 dotknięciach.
 - README z diagramem, uruchomieniem i opisem technologii.
+- Kontenery: serwer z panelem, symulator, testy Rust i web, scenariusz E2E, generowanie kodu z proto, budowanie danych map (rozdz. 12).
 
 ### Powinno być
 
@@ -54,7 +56,8 @@ Ocena ryzyka: kod piszą agenci, nie ludzie uczący się języka, więc znajomo�
 - Kafle PMTiles w aplikacji mobilnej (schemat z grafu jest w „musi”).
 - Ręczne tworzenie zlecenia i zmiana statusu punktu bez konta przez sztab.
 - Okna synchronizacji i tryb niskiej baterii.
-- Komunikaty sztabu, `docker compose`.
+- Komunikaty sztabu.
+- Kontenery dla testów Flutter i budowania APK.
 
 ### Mogłoby być
 
@@ -88,6 +91,8 @@ Ocena ryzyka: kod piszą agenci, nie ludzie uczący się języka, więc znajomo�
 | ALNS wolny albo niestabilny | niskie | Skala demo to 6 pojazdów i do 30 zleceń. Limit czasu 1,5 s; przy przekroczeniu zwracamy rozwiązanie zachłanne | — |
 | Integracja trzech komponentów | wysokie | Kontrakty zamrożone w fali 0; panel i ekrany budowane na danych wzorcowych; symulator zamiast telefonów; scalanie paczek dopiero po recenzji i testach | bramki G1–G3 |
 | Kolizje agentów w repozytorium | średnie | Rozłączna własność ścieżek, osobne drzewo robocze na paczkę, kontrakty zmienia tylko orkiestrator | cały czas |
+| Kontener serwera niewidoczny dla telefonów albo niestabilny Docker Desktop | niskie | Natywny `sz-server` z tym samym plikiem danych; oba warianty sprawdzone przed demo | po bramce G2 |
+| Różnice Windows ↔ Linux (końce linii, ścieżki) wychodzą dopiero w kontenerze | średnie | `.gitattributes` z `eol=lf` od fali 0; każda bramka przechodzi w kontenerach | bramki G0–G2 |
 | Awaria na scenie | średnie | Nagranie całego demo; symulator odtwarza scenariusz bez telefonów | przed 11:00 |
 | Pobranie danych OSM i kafli wymaga internetu | niskie | Robimy to w fali 0 i commitujemy pliki | T+0:45 |
 

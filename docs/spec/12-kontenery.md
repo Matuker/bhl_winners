@@ -1,0 +1,76 @@
+# 12 — Konteneryzacja
+
+## 1. Decyzja
+
+**Kontener jest podstawowym sposobem uruchamiania, testowania na bramkach i odtwarzalnego budowania.** Wszystko, co da się uruchomić bez telefonu, ma usługę w `docker-compose.yml`. Juror z samym Dockerem uruchamia jedną komendą serwer, panel i symulowane telefony i widzi całą ścieżkę w przeglądarce — to ważne w preeliminacjach, gdzie kod ogląda się bez nas.
+
+**Jedyny wyjątek: wewnętrzna pętla pracy implementatorów zostaje natywna** (`cargo test -p …`, `flutter analyze`, `npm run build` bezpośrednio na maszynie).
+
+| Powód wyjątku | Szczegół |
+|---|---|
+| Pamięć | Maszyna wirtualna Dockera ma ok. 8 GB RAM. Dwunastu agentów kompilujących Rust równolegle w kontenerach się w niej nie zmieści. |
+| Szybkość | Podmontowany katalog z Windows jest wolny dla tysięcy małych plików; natywne narzędzia są już zainstalowane i sprawdzone. |
+| Aplikacja mobilna | Agenci uruchamiają ją na Windows, żeby obejrzeć ekrany; tego w kontenerze nie ma. |
+
+Ryzyko wyjątku („u mnie działa, w kontenerze nie”) zamykają bramki: **każda bramka G0–G2 przechodzi w kontenerach**, uruchamianych przez orkiestratora pojedynczo.
+
+## 2. Co jest w kontenerze
+
+| Usługa | Profil | Obraz | Co robi | Priorytet |
+|---|---|---|---|---|
+| `server` | domyślny | `docker/server.Dockerfile` | Serwer + zbudowany panel + dane map. Port 8080. Wolumen na dziennik. `restart: unless-stopped`, kontrola zdrowia na `/v1/bootstrap`. | musi |
+| `sim` | `demo` | ten sam | Symulowane telefony odtwarzające scenariusz w pętli w tempie demo. | musi |
+| `e2e` | `test` | ten sam | Scenariusz z asercjami (rozdz. 10, sekcja 4); kod wyjścia = wynik. | musi |
+| `test-rust` | `test` | `docker/dev.Dockerfile` | `cargo test --workspace` na podmontowanym repo. | musi |
+| `test-web` | `test` | `node:22` | `npm ci`, sprawdzenie typów, budowanie, testy. | musi |
+| `proto` | `tools` | `docker/proto.Dockerfile` | Generuje kod Dart z `proto/` do `mobile/lib/gen/`. Rozwiązuje brak `protoc` na Windows. | musi |
+| `data` | `tools` | `docker/dev.Dockerfile` | Buduje graf z OpenStreetMap, wycina kafle, pobiera czcionki i ikony do `data/`. | musi |
+| `test-mobile` | `test` | obraz z Flutterem 3.35 | `flutter analyze`, `flutter test` (w tym wektory zgodności). | powinno |
+| `apk` | `tools` | obraz z Flutterem i Android SDK | Odtwarzalne budowanie APK do `dist/`. | powinno |
+
+Obraz serwera jest wieloetapowy: etap Node buduje panel, etap Rust buduje `sz-server` i `sz-sim`, etap końcowy (`debian:bookworm-slim`) zawiera tylko pliki wykonywalne, `web/dist` i `data/`. Ten sam `Dockerfile` zbuduje się dla `linux/arm64` (Raspberry Pi) przez `buildx` — poza zakresem 4 h, wspomniane na slajdzie.
+
+## 3. Komendy
+
+| Cel | Komenda |
+|---|---|
+| Serwer i panel | `docker compose up` → `http://localhost:8080` |
+| Pełne demo bez telefonów | `docker compose --profile demo up` |
+| Wszystkie testy | `docker compose --profile test up --build --abort-on-container-exit --exit-code-from e2e` oraz `docker compose run --rm test-rust`, `test-web` |
+| Kod z proto | `docker compose run --rm proto` |
+| Dane map | `docker compose run --rm data` |
+| APK | `docker compose run --rm apk` |
+| Czysty start | `docker compose down -v` |
+
+`scripts/demo.*` i `scripts/test.*` to cienkie skróty do tych komend.
+
+## 4. Czego nie da się skonteneryzować
+
+| Element | Dlaczego | Jak to obsługujemy |
+|---|---|---|
+| Aplikacja na telefonach, Nearby, uprawnienia | wymaga sprzętu | lista ręczna (rozdz. 10, sekcja 6) |
+| Instalacja APK przez `adb` | urządzenia USB na Windows | natywnie, `scripts/install-apk.*` |
+| Instancja aplikacji na Windows | okno systemowe | natywnie, tylko do weryfikacji ekranów |
+| Przeglądarka z panelem | — | panel podaje kontener, przeglądarka jest na laptopie |
+
+## 5. Szczegóły, które psują kontenery na Windows
+
+- **Końce linii.** Repozytorium ma `core.autocrlf = true`. Plik `.gitattributes` wymusza `eol=lf` dla `*.sh`, `Dockerfile*`, `*.proto`, `*.yml`, `*.toml`, `*.rs`, `*.dart`, `*.ts`, `*.json`. Bez tego skrypty powłoki w kontenerze nie startują.
+- **Katalogi budowania na wolumenach nazwanych**, nie na podmontowanym repo: `target/` Rusta, rejestr Cargo, `node_modules`, pamięć podręczna pub. Podmontowane jest tylko źródło.
+- **`.dockerignore`** wyklucza `target/`, `node_modules/`, `build/`, `.dart_tool/`, `var/`, `.git/`.
+- **Dane map w obrazie**, nie pobierane przy starcie: kontener serwera nie wykonuje żadnych połączeń wychodzących.
+- **Dziennik na wolumenie** `sztafeta-db`: `docker compose restart server` pokazuje odtworzenie stanu; `down -v` czyści.
+- **Sieć w demo:** port 8080 opublikowany na wszystkich interfejsach laptopa; telefony łączą się z adresem laptopa w sieci lokalnej. Zapora Windows musi przepuszczać ten port.
+
+## 6. Serwer na scenie: kontener czy plik
+
+Oba warianty są wspierane i dają to samo. Decyzja po bramce G2, na podstawie próby z telefonami:
+
+| Wariant | Kiedy |
+|---|---|
+| `docker compose up` | domyślnie; `restart: unless-stopped` daje dodatkowy efekt w demo (zabity serwer wstaje sam) |
+| natywny `sz-server` | gdy telefony nie widzą portu przez sieć Dockera albo Docker Desktop zachowuje się niestabilnie |
+
+## 7. Własność i miejsce w planie
+
+Paczka **S5 Kontenery** w fali 0 (rozdz. 09): `docker/`, `docker-compose.yml`, `.dockerignore`. Kolejność w paczce: najpierw usługa `proto` (odblokowuje kod Dart), potem `server`, `test-rust`, `test-web`, `data`, na końcu `sim` i `e2e` (uzupełniane w fali 2, gdy istnieje symulator). `.gitattributes` należy do kontraktów (K0).
