@@ -121,6 +121,8 @@ fn main() -> Result<()> {
         }
         Cmd::CheckState { server, save, compare, strict, ignore } => {
             let panel = PanelClient::new(&server)?;
+            // Po restarcie serwer chwilę wstaje: czekamy na `/v1/bootstrap`.
+            panel.wait_until_up(std::time::Duration::from_secs(60))?;
             match (save, compare) {
                 (Some(path), None) => {
                     let n = checkstate::save(&panel, &path)?;

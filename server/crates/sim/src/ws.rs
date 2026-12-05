@@ -146,3 +146,49 @@ impl Drop for HopListener {
         self.stop.store(true, Ordering::Relaxed);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::TcpListener;
+
+    #[test]
+    fn zbiera_raporty_przeskokow_z_ramek_tekstowych() {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            let (mut s, _) = l.accept().unwrap();
+            let mut buf = [0u8; 1024];
+            let mut got = Vec::new();
+            while !got.ends_with(b"\r\n\r\n") {
+                let n = s.read(&mut buf).unwrap();
+                got.extend_from_slice(&buf[..n]);
+            }
+            s.write_all(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n").unwrap();
+            let state = br#"{"t":"state","state":{}}"#;
+            let hop = br#"{"t":"hop","hop":{"from":"a","to":"b","from_label":"Placowka","to_label":"Mieszkaniec","transport":"sim","bytes":105,"raw_bytes":107,"events":1,"rejected":0,"at_ms":5,"sample":[]}}"#;
+            for p in [&state[..], &hop[..]] {
+                // Ramka bez maski; długości od 126 w dwóch bajtach.
+                let mut f = vec![0x81u8];
+                if p.len() < 126 {
+                    f.push(p.len() as u8);
+                } else {
+                    f.push(126);
+                    f.extend_from_slice(&(p.len() as u16).to_be_bytes());
+                }
+                f.extend_from_slice(p);
+                s.write_all(&f).unwrap();
+            }
+            std::thread::sleep(Duration::from_millis(800));
+        });
+        let http = Http::new(&format!("http://127.0.0.1:{port}")).unwrap();
+        let ln = HopListener::start(&http).unwrap();
+        let t0 = std::time::Instant::now();
+        while ln.hops().is_empty() && t0.elapsed() < Duration::from_secs(3) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let h = ln.hops();
+        assert_eq!(h.len(), 1);
+        assert_eq!((h[0].from_label.as_str(), h[0].transport.as_str(), h[0].bytes), ("Placowka", "sim", 105));
+    }
+}
