@@ -24,6 +24,11 @@ List<_Key> _keysOf(Iterable<pb.SignedEvent> events) => [
 /// Pętla: [buildRequest] → wyślij → [applyResponse]; powtarzaj, dopóki [applyResponse]
 /// zwraca `true` (najwyżej dwie rundy w typowym przypadku).
 class SyncClient {
+  SyncClient({this.hopTelemetry = true});
+
+  /// Raporty przeskoków dołączane do żądań tylko w trybie demo (spec 07 §4).
+  bool hopTelemetry;
+
   /// Limit bajtów odpowiedzi serwera (`Hello.max_bytes`, 0 = bez limitu).
   int maxBytes = 0;
 
@@ -87,7 +92,7 @@ class SyncClient {
       knownPeerHash = est.hash();
     }
 
-    var hops = node.store.hopsForPeer(_serverPeer);
+    var hops = hopTelemetry ? node.store.hopsForPeer(_serverPeer) : <pb.HopReport>[];
     if (hops.length > hopRing) hops = hops.sublist(hops.length - hopRing);
     final req = pb.SyncRequest(
       hello: buildHello(node, maxBytes: maxBytes, haveHash: myHash, knownPeerHash: knownPeerHash),

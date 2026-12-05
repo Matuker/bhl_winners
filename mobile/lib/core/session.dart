@@ -95,6 +95,10 @@ pb.Hello buildHello(
 /// (nowy obiekt + [start]). Stan między kontaktami (pamięć rozmówców, raporty przeskoków)
 /// leży w magazynie węzła. Ramki trzeba podawać do [onFrame] po kolei (czekając na wynik).
 class Session {
+  /// Telemetria przeskoków (HopReport) tylko w trybie demo (spec 07 §4); rdzeń domyślnie ją prowadzi.
+  Session({this.hopTelemetry = true});
+  final bool hopTelemetry;
+
   pb.Hello? _peerHello;
   Uint8List _peerDevice = Uint8List(8);
   Have? _peerHave;
@@ -146,8 +150,10 @@ class Session {
         await _onBatch(node, frame.batch, via, out, nowMs);
       case pb.Frame_Kind.done:
         _gotDone = true;
-        node.store.pushHops(frame.done.hops, _peerDevice);
-        out.hops.addAll(frame.done.hops);
+        if (hopTelemetry) {
+          node.store.pushHops(frame.done.hops, _peerDevice);
+          out.hops.addAll(frame.done.hops);
+        }
       case pb.Frame_Kind.notSet:
         break;
     }
@@ -221,7 +227,7 @@ class Session {
   }
 
   void _finish(Node node, int sent, SessionOut out) {
-    final hops = node.store.hopsForPeer(_peerDevice);
+    final hops = hopTelemetry ? node.store.hopsForPeer(_peerDevice) : const <pb.HopReport>[];
     out.frames.add(Frame(done: pb.Done(sent: sent == 0 ? null : sent, hops: hops)));
     _sentDone = true;
   }
@@ -258,6 +264,7 @@ class Session {
       }
     }
     _remember(node);
+    if (!hopTelemetry) return;
     // Postać kanoniczna proto3: wartości domyślne zostają nieustawione (null), jak w prost.
     final fromLabel = _peerHello?.label ?? '';
     final transport = _transportOf(via);

@@ -140,7 +140,7 @@ class SyncEngine implements SyncControl {
   // serwer
   ServerClient? _server;
   String _serverAddress = '';
-  SyncClient _client = SyncClient();
+  late SyncClient _client = SyncClient(hopTelemetry: _mode == SyncMode.demo);
   bool _needBootstrap = true;
   bool _serverBusy = false;
   bool _serverRerun = false;
@@ -241,6 +241,7 @@ class SyncEngine implements SyncControl {
     if (mode == _mode) return;
     _mode = mode;
     node.demo = mode == SyncMode.demo;
+    _client.hopTelemetry = mode == SyncMode.demo;
     _settings.set(kSettingMode, mode.name);
     _scheduler.setMode(sch.SyncMode.values.byName(mode.name));
     _flushStatus();
@@ -324,7 +325,7 @@ class SyncEngine implements SyncControl {
       if (persist) _settings.set(kSettingServer, _serverAddress);
     }
     // Inny serwer: zaczynamy znajomość od nowa.
-    _client = SyncClient();
+    _client = SyncClient(hopTelemetry: _mode == SyncMode.demo);
     _serverSnap = _Snap();
     _serverHave = null;
     _acks.clear();
@@ -493,7 +494,7 @@ class SyncEngine implements SyncControl {
   Future<void> _beginSession(_LinkCtx ctx, {required bool initiator}) async {
     if (initiator) ctx.beginPending = false;
     _absorb(ctx);
-    final s = Session();
+    final s = Session(hopTelemetry: _mode == SyncMode.demo);
     ctx.session = s;
     ctx.expectReply = initiator;
     ctx.helloSeen = false;
@@ -529,7 +530,7 @@ class SyncEngine implements SyncControl {
     if (cur == null || cur.isDone) {
       // Ramka poza sesją: przyjmujemy tylko paczkę (np. fałszywkę wysłaną do sąsiadów); resztę pomijamy.
       if (kind != pb.Frame_Kind.batch) return;
-      s = Session();
+      s = Session(hopTelemetry: _mode == SyncMode.demo);
       snap = _Snap();
       stray = true;
     } else {
