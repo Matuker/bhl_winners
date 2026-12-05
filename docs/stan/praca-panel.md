@@ -8,8 +8,8 @@ Maszyna 3. Zakres: `web/`, `docker/`, `docker-compose.yml`, README, skrypty uruc
 |---|---|
 | 1. W4 do końca | **zablokowane: brak Rusta na maszynie** (`cargo`, `rustc`, `rustup` nieobecne, sprawdzone `which`). Scalone: centrowanie mapy (`easeTo`), znacznik klikniętego miejsca (`SpotMarker`), ukrywanie kolizji etykiet, `maxBounds` = dane + 25%, etykieta lotu w topologii odsunięta od podpisu węzła, układ bez przewijania 1920×1080 i 1536×730 — wszystko tylko na `?mock=1`. Nie sprawdzone: 20 poleceń + `stock/sources`, ścieżka sztabu i spedytora, feeder, utrata połączenia |
 | 2. Kontenery | **zrobione poza obrazami Fluttera.** Zbudowane: `server` (26 min, głównie pobieranie obrazów bazowych), `proto`, `dev` (`test-rust`, `data` — zbudowane, nieuruchomione). `test-mobile`/`apk` (obraz cirruslabs/flutter) nie pobierane. `sim` = `scenario demo --server http://server:8080 --pace demo --loop --data /app/data`, pętla działa. `sim` i `e2e`: `healthcheck: disable` (healthcheck obrazu serwera wieszał je w „starting”). `test-web`: `npm ci` na wolumenie nazwanym bez EBUSY, build zielony, kończy się `npm test` → teraz „Missing script: test” (etap 3). Dart z kontenera `proto` identyczny bajt w bajt z `mobile/lib/gen/` (4 pliki) |
-| 3. Testy panelu (`npm test`, `test-web`) | czeka |
-| 4. Recenzja panelu | czeka |
+| 3. Testy panelu (`npm test`, `test-web`) | **zrobione.** Vitest + jsdom + Testing Library; 152 testy w 7 plikach (API 33, magazyn stanu 17, sztab 41, spedytor 25, topologia 17, `App` 7, kontrast 12); mapa jako atrapa modułu. Celowe zepsucie ścieżki w `commands.ts` wywraca 4 testy |
+| 4. Recenzja panelu | w toku (agent recenzent, drzewo robocze) |
 | 5. X1: README, skrypty pokazu | czeka |
 
 ## Sprawdzone przez orkiestratora
@@ -21,6 +21,8 @@ Maszyna 3. Zakres: `web/`, `docker/`, `docker-compose.yml`, README, skrypty uruc
 | `cd web && npm run build` | zielone; ostrzeżenie: paczka JS 1,55 MB (> 1500 kB) |
 | scalenie W4 (część) + `npm run build` | zielone |
 | `docker compose up -d server`; `curl localhost:8080/v1/bootstrap`; `curl localhost:8080/` | 200; 200 |
+| scalenie etapu 3; `cd web && npm test`; `npm run build` | 152/152 zielone (14 s); zielone |
+| `docker compose --profile test run --rm test-web` | kod 0; 152/152 zielone (9 s) |
 
 ## Zgłoszenia kontraktu
 
@@ -39,3 +41,5 @@ Odbiór raportów agentów A i B, przegląd, scalenie do `praca/panel`.
 
 - Jak uruchomić serwer i feeder dla W4 bez Rusta na maszynie? (a) instalacja rustup (ok. 20 min); (b) serwer z kontenera `server` (działa, 0 min) + feeder w obrazie `sztafeta-dev` (pierwsza kompilacja kilka minut); (c) wskazanie istniejącego Rusta.
 - Czy dodać `StockSource` do `types.ts`?
+- Kontrast: `critical` 5,2–5,7:1, akcent 6,1–6,7:1 na powierzchniach; test sprawdza 4,5:1. Czy 7:1 ze spec 08 §2 dotyczy kolorów stanu (zmiana tokenów albo spec)?
+- Format `author` w `POST /api/keys/revoke`: dane wzorcowe mają `dev-wh-11` (prośby o rolę) i `wh-10` (`info.author`). Który jest właściwy?
