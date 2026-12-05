@@ -1,0 +1,83 @@
+{
+  "name": "Warszawa — centrum",
+  "demo_seed": "sztafeta-bhl-2026",
+  "bbox": [52.185, 20.94, 52.275, 21.09],
+  "products": [
+    { "id": 1, "key": "water", "label": "Woda", "unit_label": "paleta 500 l" },
+    { "id": 2, "key": "food", "label": "Żywność", "unit_label": "skrzynia 100 porcji" },
+    { "id": 3, "key": "meds", "label": "Leki", "unit_label": "zestaw" },
+    { "id": 4, "key": "fuel", "label": "Paliwo", "unit_label": "beczka 200 l" },
+    { "id": 5, "key": "blankets", "label": "Koce", "unit_label": "paczka 50 szt." },
+    { "id": 6, "key": "generator", "label": "Agregaty", "unit_label": "szt." }
+  ],
+  "sites": [
+    { "id": 1, "kind": "hospital", "name": "Szpital Praski", "lat": 52.2519, "lon": 21.0326, "contact": "dyżurny 22 555 01 01" },
+    { "id": 2, "kind": "hospital", "name": "Szpital Dzieciątka Jezus", "lat": 52.2262, "lon": 21.0030, "contact": "dyżurny 22 555 01 02" },
+    { "id": 3, "kind": "hospital", "name": "Szpital Czerniakowski", "lat": 52.2079, "lon": 21.0453, "contact": "dyżurny 22 555 01 03" },
+    { "id": 4, "kind": "aid_point", "name": "Punkt pomocy Plac Defilad", "lat": 52.2318, "lon": 21.0067, "contact": "koordynator 22 555 02 01" },
+    { "id": 5, "kind": "aid_point", "name": "Punkt pomocy Politechnika", "lat": 52.2204, "lon": 21.0102, "contact": "koordynator 22 555 02 02" },
+    { "id": 6, "kind": "shelter", "name": "Schronienie Torwar", "lat": 52.2226, "lon": 21.0447, "contact": "kierownik 22 555 03 01" },
+    { "id": 7, "kind": "water_point", "name": "Punkt wody Plac Wileński", "lat": 52.2553, "lon": 21.0345, "contact": "" },
+    { "id": 8, "kind": "water_point", "name": "Punkt wody Pole Mokotowskie", "lat": 52.2130, "lon": 21.0010, "contact": "" },
+    { "id": 10, "kind": "warehouse", "name": "W1 Odolany", "lat": 52.2215, "lon": 20.9560, "contact": "magazyn 22 555 10 01" },
+    { "id": 11, "kind": "warehouse", "name": "W2 Port Praski", "lat": 52.2505, "lon": 21.0250, "contact": "magazyn 22 555 10 02" },
+    { "id": 12, "kind": "warehouse", "name": "W3 Siekierki", "lat": 52.1950, "lon": 21.0760, "contact": "magazyn 22 555 10 03" }
+  ],
+  "carriers": [
+    { "id": 1, "name": "TransMaz" },
+    { "id": 2, "name": "SpedPol" },
+    { "id": 3, "name": "Flota Miejska" }
+  ],
+  "vehicles": [
+    { "id": 1, "carrier_id": 1, "name": "K1", "driver_name": "Anna Nowak", "capacity": 6, "start_site": 10 },
+    { "id": 2, "carrier_id": 1, "name": "K2", "driver_name": "Piotr Zieliński", "capacity": 8, "start_site": 4 },
+    { "id": 3, "carrier_id": 2, "name": "K3", "driver_name": "Marek Wójcik", "capacity": 10, "start_site": 5 },
+    { "id": 4, "carrier_id": 2, "name": "K4", "driver_name": "Ewa Kamińska", "capacity": 12, "start_site": 12 },
+    { "id": 5, "carrier_id": 3, "name": "K5", "driver_name": "Tomasz Lewandowski", "capacity": 6, "start_site": 11 },
+    { "id": 6, "carrier_id": 3, "name": "K6", "driver_name": "Julia Dąbrowska", "capacity": 8, "start_site": 2 }
+  ],
+  "stock": [
+    { "site_id": 10, "product": "water", "qty": 40 },
+    { "site_id": 10, "product": "food", "qty": 30 },
+    { "site_id": 10, "product": "meds", "qty": 12 },
+    { "site_id": 10, "product": "fuel", "qty": 20 },
+    { "site_id": 10, "product": "blankets", "qty": 50 },
+    { "site_id": 10, "product": "generator", "qty": 4 },
+    { "site_id": 11, "product": "water", "qty": 0 },
+    { "site_id": 11, "product": "food", "qty": 20 },
+    { "site_id": 11, "product": "meds", "qty": 6 },
+    { "site_id": 11, "product": "fuel", "qty": 10 },
+    { "site_id": 11, "product": "blankets", "qty": 30 },
+    { "site_id": 11, "product": "generator", "qty": 2 },
+    { "site_id": 12, "product": "water", "qty": 14 },
+    { "site_id": 12, "product": "food", "qty": 10 },
+    { "site_id": 12, "product": "meds", "qty": 4 },
+    { "site_id": 12, "product": "fuel", "qty": 30 }
+  ],
+  "identities": [
+    { "role": "facility", "subject_id": 1, "name": "Szpital Praski" },
+    { "role": "facility", "subject_id": 2, "name": "Szpital Dzieciątka Jezus" },
+    { "role": "facility", "subject_id": 3, "name": "Szpital Czerniakowski" },
+    { "role": "facility", "subject_id": 4, "name": "Punkt pomocy Plac Defilad" },
+    { "role": "facility", "subject_id": 5, "name": "Punkt pomocy Politechnika" },
+    { "role": "facility", "subject_id": 6, "name": "Schronienie Torwar" },
+    { "role": "driver", "subject_id": 1, "name": "K1 · Anna Nowak" },
+    { "role": "driver", "subject_id": 2, "name": "K2 · Piotr Zieliński" },
+    { "role": "driver", "subject_id": 3, "name": "K3 · Marek Wójcik" },
+    { "role": "driver", "subject_id": 4, "name": "K4 · Ewa Kamińska" },
+    { "role": "driver", "subject_id": 5, "name": "K5 · Tomasz Lewandowski" },
+    { "role": "driver", "subject_id": 6, "name": "K6 · Julia Dąbrowska" },
+    { "role": "dispatcher", "subject_id": 1, "name": "TransMaz" },
+    { "role": "dispatcher", "subject_id": 2, "name": "SpedPol" },
+    { "role": "dispatcher", "subject_id": 3, "name": "Flota Miejska" },
+    { "role": "warehouse", "subject_id": 10, "name": "Magazynier W1 Odolany" },
+    { "role": "warehouse", "subject_id": 11, "name": "Magazynier W2 Port Praski" },
+    { "role": "warehouse", "subject_id": 12, "name": "Magazynier W3 Siekierki" }
+  ],
+  "notes": {
+    "keys": "Tryb demo: ziarno klucza = SHA-256(\"sztafeta-demo/\" + demo_seed + \"/\" + rola + \"/\" + subject_id); sztab: rola hq, subject_id 0. Klucz publiczny sztabu wyprowadzają z tego serwer i aplikacja.",
+    "units": "Ilości (qty, capacity) są w jednostkach ładunkowych opisanych w products[].unit_label.",
+    "coords": "Współrzędne przybliżone; paczka S4 sprawdza je względem grafu drogowego.",
+    "demo": "W2 (prawy brzeg, przy Szpitalu Praskim) nie ma wody, więc dostawa wody do Szpitala Praskiego wymaga przejazdu przez most."
+  }
+}

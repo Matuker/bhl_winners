@@ -1,0 +1,364 @@
+// SZTAFETA — wspólny schemat zdarzeń i protokołu synchronizacji (Rust i Dart).
+// Opis: docs/spec/03-model-danych-i-protokol.md. Kontrakt: zmienia wyłącznie orkiestrator.
+syntax = "proto3";
+package sztafeta.v1;
+
+// ───────────────────────── Koperta ─────────────────────────
+
+message SignedEvent {
+  bytes body = 1; // zserializowany EventBody; podpisujemy DOKŁADNIE te bajty
+  bytes sig = 2;  // Ed25519, 64 B
+}
+
+message EventBody {
+  bytes author = 1;  // AuthorId: 8 B = SHA-256(klucz publiczny)[0..8]
+  uint64 seq = 2;    // numer w dzienniku autora, od 1, bez dziur
+  fixed64 hlc = 3;   // zegar hybrydowy: (unix_ms << 16) | licznik
+  uint32 ttl_s = 4;  // czas ważności w sekundach; 0 = bez wygasania
+  oneof payload {
+    // zakres MESH
+    KeyGrant key_grant = 10;
+    KeyRevoked key_revoked = 11;
+    SiteUpsert site_upsert = 12;
+    SiteStatusSet site_status = 13;
+    NeedReported need = 14;
+    OrderSet order = 15;
+    Proposal proposal = 17;
+    ProposalAnswer proposal_answer = 18;
+    OrderProgress order_progress = 19;
+    DeliveryConfirmed delivery_confirmed = 20;
+    ObstructionObs obstruction = 21;
+    ChatMessage chat = 23;
+    Announcement announcement = 24;
+    PositionBeacon beacon = 25;
+    // zakres BEZPOŚREDNI: tylko autor → serwer, nigdy przez mesh
+    StockSet stock_set = 40;
+    // zakres SERWER: nigdy nie wychodzi poza serwer
+    OfferIssued offer_issued = 41;
+    OfferAnswered offer_answered = 42;
+    VehicleAvailability vehicle_avail = 43;
+  }
+}
+
+// ───────────────────────── Słowniki ─────────────────────────
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  HQ = 1;
+  DISPATCHER = 2;
+  DRIVER = 3;
+  FACILITY = 4;
+  WAREHOUSE = 5;
+}
+
+enum Product {
+  PRODUCT_UNSPECIFIED = 0;
+  WATER = 1;
+  FOOD = 2;
+  MEDS = 3;
+  FUEL = 4;
+  BLANKETS = 5;
+  GENERATOR = 6;
+}
+
+enum SiteKind {
+  SITE_KIND_UNSPECIFIED = 0;
+  HOSPITAL = 1;
+  AID_POINT = 2;
+  SHELTER = 3;
+  WATER_POINT = 4;
+  WAREHOUSE_SITE = 5;
+}
+
+enum Availability {
+  AVAILABILITY_UNSPECIFIED = 0;
+  OPEN = 1;
+  LIMITED = 2;
+  FULL = 3;
+  CLOSED = 4;
+}
+
+enum ObstructionKind {
+  OBSTRUCTION_KIND_UNSPECIFIED = 0;
+  BLOCKED = 1;
+  FLOODED = 2;
+  BRIDGE_OUT = 3;
+  ACCIDENT = 4;
+  DEBRIS = 5;
+}
+
+enum Stage {
+  STAGE_UNSPECIFIED = 0;
+  PICKED_UP = 1;
+  DELIVERED = 2;
+  FAILED = 3;
+}
+
+enum ProposalKind {
+  PROPOSAL_KIND_UNSPECIFIED = 0;
+  ADD = 1;
+  CANCEL = 2;
+}
+
+enum OfferAnswer {
+  OFFER_ANSWER_UNSPECIFIED = 0;
+  ACCEPT = 1;
+  REJECT = 2;
+  EXPIRED = 3;
+}
+
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  ACTIVE = 1;
+  CANCELLED = 2;
+}
+
+enum WhyCode {
+  WHY_UNSPECIFIED = 0;
+  FASTEST = 1;
+  ONLY_CAPACITY = 2;
+  AFTER_REFUSAL = 3;
+  UNCHANGED = 4;
+  ONLY_AVAILABLE = 5;
+}
+
+enum Transport {
+  TRANSPORT_UNSPECIFIED = 0;
+  HTTP = 1;
+  NEARBY = 2;
+  LAN = 3;
+  SIM = 4;
+}
+
+enum Codec {
+  RAW = 0;
+  DEFLATE = 1;
+  DEFLATE_DICT = 2;
+}
+
+// ───────────────────────── Zdarzenia: zakres mesh ─────────────────────────
+
+message KeyGrant {
+  bytes pubkey = 1;      // 32 B
+  Role role = 2;
+  uint32 subject_id = 3; // site_id (placówka, magazynier), vehicle_id (kierowca), carrier_id (spedytor)
+  string name = 4;
+}
+
+message KeyRevoked {
+  bytes author = 1;
+  uint64 last_valid_seq = 2;
+}
+
+message SiteUpsert {
+  uint32 site_id = 1;
+  SiteKind kind = 2;
+  string name = 3;
+  sint32 lat_e5 = 4;
+  sint32 lon_e5 = 5;
+  string contact = 6;
+}
+
+message SiteStatusSet {
+  uint32 site_id = 1;
+  Availability avail = 2;
+  repeated Product lacking = 3;
+  string note = 4; // do 80 znaków
+}
+
+message NeedReported {
+  uint32 site_id = 1;
+  Product product = 2;
+  uint32 qty = 3;        // jednostki ładunkowe
+  uint32 lasts_min = 4;  // "na ile wystarczy"
+  bool life_threat = 5;
+  uint32 rate_per_h = 6; // opcjonalne tempo zużycia
+  string note = 7;       // do 80 znaków
+  uint64 supersedes_seq = 8;
+}
+
+message OrderSet {
+  uint32 order_id = 1;
+  uint32 version = 2;
+  OrderStatus status = 3;
+  bytes need_author = 4;
+  uint64 need_seq = 5;
+  Product product = 6;
+  uint32 qty = 7;
+  uint32 from_site = 8;
+  uint32 to_site = 9;
+  uint64 deadline_s = 10; // unix, sekundy
+  bool critical = 11;
+}
+
+// Wyjaśnienie jako kody: zdanie składa urządzenie z lokalnych szablonów.
+message Why {
+  WhyCode code = 1;
+  uint32 alt_vehicle_id = 2;
+  uint32 delta_min = 3;
+  uint32 free_units = 4;
+  uint32 refused_carrier_id = 5;
+  uint32 source_site = 6;
+  bool far_source = 7;
+  bool critical = 8;
+}
+
+message Proposal {
+  uint32 proposal_id = 1;
+  ProposalKind kind = 2;
+  uint32 order_id = 3;
+  uint32 vehicle_id = 4;
+  uint32 position = 5;
+  Why why = 6;
+}
+
+message ProposalAnswer {
+  uint32 proposal_id = 1;
+  bool accept = 2;
+}
+
+message OrderProgress {
+  uint32 order_id = 1;
+  Stage stage = 2;
+}
+
+message DeliveryConfirmed {
+  uint32 order_id = 1;
+  uint32 qty_received = 2;
+  uint32 lasts_min = 3;
+}
+
+message ObstructionObs {
+  uint32 edge_id = 1;
+  ObstructionKind kind = 2;
+  bool passable = 3;
+  sint32 lat_e5 = 4;
+  sint32 lon_e5 = 5;
+}
+
+message ChatMessage {
+  bytes to = 1;
+  string text = 2;
+}
+
+message Announcement {
+  string text = 1;
+  bool alarm = 2;
+}
+
+message PositionBeacon {
+  uint32 vehicle_id = 1;
+  sint32 lat_e5 = 2;
+  sint32 lon_e5 = 3;
+  uint32 battery_pct = 4;
+}
+
+// ───────────────────────── Zdarzenia: zakres bezpośredni i serwer ─────────────────────────
+
+message StockSet {
+  uint32 site_id = 1;
+  Product product = 2;
+  uint32 qty = 3; // stan bezwzględny
+}
+
+message OfferIssued {
+  uint32 offer_id = 1;
+  uint32 order_id = 2;
+  uint32 carrier_id = 3;
+  uint32 vehicle_id = 4;
+  uint32 from_site = 5;
+  uint32 timeout_s = 6;
+}
+
+message OfferAnswered {
+  uint32 offer_id = 1;
+  OfferAnswer answer = 2;
+}
+
+message VehicleAvailability {
+  uint32 vehicle_id = 1;
+  bool available = 2;
+}
+
+// ───────────────────────── Uzgadnianie stanu ─────────────────────────
+
+message Have {
+  repeated AuthorRanges authors = 1; // autorzy rosnąco
+}
+
+message AuthorRanges {
+  bytes author = 1;
+  repeated uint64 ranges = 2; // pary [od, do] włącznie, rosnąco
+}
+
+message Frame {
+  oneof kind {
+    Hello hello = 1;
+    Batch batch = 2;
+    Done done = 3;
+    Have have = 4;
+  }
+}
+
+message Hello {
+  uint32 proto = 1;          // wersja protokołu = 1
+  bytes device = 2;          // losowe 8 B urządzenia
+  string label = 3;          // nazwa do widoku topologii
+  uint32 max_bytes = 4;      // 0 = bez limitu
+  bytes have_hash = 5;       // 8 B: skrót mojego stanu
+  bytes known_peer_hash = 6; // skrót Twojego stanu, który pamiętam (puste = nie znam)
+  uint32 dict = 7;           // najwyższa znana wersja słownika kompresji (0 = brak)
+}
+
+message Batch {
+  bytes data = 1; // EventList po kompresji wskazanej przez codec
+  Codec codec = 2;
+  uint32 dict = 3;
+}
+
+message EventList {
+  repeated SignedEvent events = 1;
+}
+
+message Done {
+  uint32 sent = 1;
+  repeated HopReport hops = 2;
+}
+
+message SyncRequest {
+  Hello hello = 1;
+  Have have = 2;
+  Batch batch = 3;
+  repeated HopReport hops = 4;
+}
+
+message SyncResponse {
+  bytes have_hash = 1;
+  Have have = 2;
+  Batch batch = 3;
+  bool more = 4;
+  bool need_have = 5;
+  uint32 rejected = 6;
+  fixed64 server_ms = 7;
+}
+
+// ───────────────────────── Telemetria przeskoków (tryb demo) ─────────────────────────
+
+message EventKey {
+  bytes author = 1;
+  uint64 seq = 2;
+}
+
+message HopReport {
+  bytes from_device = 1;
+  bytes to_device = 2;
+  string from_label = 3;
+  string to_label = 4;
+  Transport transport = 5;
+  uint32 bytes = 6;     // na łączu (po kompresji)
+  uint32 events = 7;
+  uint32 rejected = 8;
+  fixed64 at_ms = 9;
+  repeated EventKey sample = 10;
+  uint32 raw_bytes = 11; // przed kompresją
+}

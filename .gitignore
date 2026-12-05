@@ -1,0 +1,25 @@
+# Rust
+target/
+# Node
+node_modules/
+web/dist/
+# Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+mobile/build/
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/app/.cxx/
+*.iml
+# Dane uruchomieniowe
+var/
+dist/
+*.db
+*.db-wal
+*.db-shm
+# Narzędzia
+.superpowers/
+.claude/settings.local.json
+.idea/
+.vscode/
