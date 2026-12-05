@@ -43,7 +43,9 @@ dependencies:
   protobuf: ^3.1.0
   fixnum: ^1.1.1
   nearby_connections: ^4.3.0
-  permission_handler: ^13.0.2
+  # 12.0.3 celowo: linia 13.x wymaga permission_handler_android 14.x, która kompiluje się tylko
+  # z platformą Androida 37, a AGP 8.9.1 jej nie rozpoznaje (SDK publikuje ją jako „android-37.0”).
+  permission_handler: 12.0.3
   http: ^1.6.0
   flutter_map: ^8.3.2
   latlong2: ^0.9.1
