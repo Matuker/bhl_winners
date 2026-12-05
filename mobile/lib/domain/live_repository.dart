@@ -182,7 +182,30 @@ class LiveRepository implements AppRepository {
   void _invalidateViews() {
     if (_disposed) return;
     _memo.clear();
-    _updates.add(null);
+    _emitUpdate();
+  }
+
+  bool _emitting = false;
+  bool _emitAgain = false;
+
+  /// Powiadamia widoki o zmianie. `_updates` jest synchroniczny, a słuchacz licząc widok może
+  /// przeliczyć „brudną” projekcję i zażądać kolejnej emisji w trakcie bieżącej (np. gdy stan
+  /// łączności zmienia się razem z dziennikiem po kontakcie z serwerem). Wtedy emisja jest
+  /// powtarzana po zakończeniu bieżącej, zamiast wchodzić w nią ponownie.
+  void _emitUpdate() {
+    if (_emitting) {
+      _emitAgain = true;
+      return;
+    }
+    _emitting = true;
+    try {
+      do {
+        _emitAgain = false;
+        _updates.add(null);
+      } while (_emitAgain && !_disposed);
+    } finally {
+      _emitting = false;
+    }
   }
 
   void _onSyncStatus(SyncStatus s) {
@@ -229,7 +252,7 @@ class LiveRepository implements AppRepository {
     _force = false;
     _memo.clear();
     _etaCache.clear();
-    _updates.add(null);
+    _emitUpdate();
   }
 
   T _memoized<T>(String key, T Function() compute) {
