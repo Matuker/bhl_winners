@@ -418,6 +418,8 @@ fn gen_vectors_compress() {
         &json!({
             "_opis": "EventList skompresowany przez Rust każdym wariantem (raw DEFLATE poziom 9, bez nagłówka zlib); po rozpakowaniu mają wyjść bajty event_list_hex. Zdarzenia są prawdziwie podpisane kluczami demo (fraza sztafeta-bhl-2026), podpisy można weryfikować. Słownik: proto/dict-v1.bin.",
             "dict_version": DICT_VERSION,
+            "dict_format": "zlib",
+            "_formaty": "RAW: bajty EventList; DEFLATE: raw DEFLATE (bez nagłówka), poziom 9; DEFLATE_DICT: format zlib RFC 1950 ze słownikiem wstępnym (0x78, FDICT, DICTID, Adler-32), poziom 9",
             "dict_len": DICT_V1.len(),
             "dict_sha256_hex": hex::encode(Sha256::digest(DICT_V1)),
             "cases": cases,
