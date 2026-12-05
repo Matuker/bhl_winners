@@ -41,11 +41,11 @@ Aktora wskazuje nagłówek `X-Actor`: `hq` albo `carrier:<id>`. W MVP nie ma log
 
 | Metoda i ścieżka | Ciało | Skutek |
 |---|---|---|
-| `GET /api/state` | — | pełny stan (`State`) |
+| `GET /api/state` | — | pełny stan (`State`); widok sztabu: zwracany w całości niezależnie od `X-Actor` (panel w pokazie działa jako sztab); ograniczenia firmy dotyczą poleceń i `GET /api/stock/sources`, nie tego punktu |
 | `GET /api/ws` (WebSocket) | — | strumień wiadomości `WsMsg` |
 | `POST /api/plan/recompute` | — | wymusza przeliczenie |
 | `POST /api/plan/approve` | `{keys: string[]}` albo `{all: true}` | zatwierdza pozycje podpowiedzi: `OrderSet` + `OfferIssued` |
-| `POST /api/orders` | `{to_site, product, qty, deadline_min, critical, from_site?}` | „Zleć przewóz”: zlecenie ręczne; bez `from_site` magazyn wybiera planista; cel będący magazynem = przesunięcie |
+| `POST /api/orders` | `{to_site, product, qty, deadline_min, critical, from_site?}` | „Zleć przewóz”: zlecenie ręczne; bez `from_site` magazyn wybiera planista; ze wskazanym `from_site` planista traktuje magazyn jako przypięty (`source_lock`, rozdz. 04, sekcja 2) i nie zamienia go po cichu na inny; cel będący magazynem = przesunięcie |
 | `GET /api/stock/sources?product=&to_site=&qty=` | — | „Gdzie jest towar”: `StockSource[]` = `{site_id, name, available, travel_s, suggested}` — magazyny z dostępną ilością, posortowane czasem dojazdu do celu |
 | `POST /api/enrollments/:code/grant` | `{role, subject_id, name}` | nadanie roli urządzeniu: `KeyGrant` |
 | `POST /api/enrollments/:code/reject` | — | odrzucenie prośby |
@@ -145,7 +145,7 @@ type WsMsg = { t: 'state'; state: State } | { t: 'hop'; hop: Hop } | { t: 'rejec
 Uwagi:
 
 - Współrzędne w polach `line`, `route` i podobnych mają kolejność **[lat, lon]**. `Obstruction.credibility` jest w skali 0..1.
-- `Forecast.series`: 12 punktów `[czas_ms, wartość]` co godzinę od teraz; dla magazynu wartość to dostępna ilość, dla placówki godziny do wyczerpania.
+- `Forecast.series`: 12 punktów `[czas_ms, wartość]` co godzinę od teraz; dla magazynu wartość to dostępna ilość, dla placówki godziny do wyczerpania. Gdy nie ma terminu wyczerpania (`depletes_at_ms = null`), `series` jest **pusta** (same zera znaczyłyby „wyczerpane”); w pozostałych przypadkach ma dokładnie 12 punktów.
 - Serwer zawsze wysyła **pełny stan**. Przy skali demo to kilkadziesiąt KB w sieci lokalnej, a klient nie musi składać zmian.
 - `PlanItem.frozen = true` to przydziały już zatwierdzone, pokazane w planie dla kontekstu; `approved = false` to pozycje czekające na kliknięcie sztabu.
 - Raporty przeskoków serwer rozsyła w kolejności `at_ms`, także gdy przyszły hurtem z jednej synchronizacji.
@@ -265,7 +265,7 @@ Stan prowadzi **magazynier** — osobna rola z własnym kluczem, nadawana przez 
 
 W każdej drodze firma dostaje ofertę z punktem odbioru, produktem, ilością, celem i terminem.
 
-**Poufność:** stany magazynów nie opuszczają serwera (zakres „serwer”). Firma widzi wyłącznie punkt odbioru i ładunek własnych ofert. Mieszkaniec nie widzi magazynów w ogóle.
+**Poufność:** stany magazynów nie opuszczają serwera (zakres „serwer”). Firma widzi wyłącznie punkt odbioru i ładunek własnych ofert. Mieszkaniec nie widzi magazynów w ogóle. To ograniczenie dotyczy poleceń i `GET /api/stock/sources` (dla aktora `carrier:<id>`); `GET /api/state` jest widokiem sztabu i zwraca pełny stan niezależnie od `X-Actor` (sekcja 3).
 
 ## 9. Nadawanie ról
 
