@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/background_relay.dart';
 import '../../app/providers.dart';
 import '../../contracts/models.dart';
 import '../../ui/ui.dart';
@@ -81,6 +82,11 @@ class _ConnectivityScreenState extends ConsumerState<ConnectivityScreen> {
             label: 'Lokalizacja',
             icon: Icons.location_on_outlined,
             value: s.locationOn ? 'Włączona' : 'Wyłączona',
+          ),
+          InfoRow(
+            label: 'Praca w tle',
+            icon: Icons.sync_outlined,
+            value: (ref.watch(relayRunningProvider).value ?? false) ? 'włączona' : 'wyłączona',
           ),
           const SectionHeader('Przesłane dane'),
           InfoRow(

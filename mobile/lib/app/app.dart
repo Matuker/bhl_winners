@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/permissions/permissions_screen.dart';
 import '../ui/gallery_screen.dart';
 import '../ui/theme.dart';
+import 'background_relay.dart';
 import 'gps_source.dart';
 import 'providers.dart';
 import 'shell.dart';
@@ -41,10 +42,22 @@ class PermissionGate extends ConsumerStatefulWidget {
 
 class _PermissionGateState extends ConsumerState<PermissionGate> {
   bool _granted = false;
+  BatteryGovernor? _battery;
+
+  @override
+  void dispose() {
+    _battery?.dispose();
+    super.dispose();
+  }
 
   void _onGranted() {
     if (!mounted || _granted) return;
-    ref.read(appStackProvider)?.position.useGps(geolocatorPositions());
+    final stack = ref.read(appStackProvider);
+    stack?.position.useGps(geolocatorPositions());
+    if (stack != null) {
+      BackgroundRelay.start();
+      _battery ??= BatteryGovernor(getMode: () => stack.sync.mode, setMode: stack.sync.setSyncMode)..start();
+    }
     setState(() => _granted = true);
   }
 
