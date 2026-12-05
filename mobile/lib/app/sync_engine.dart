@@ -346,18 +346,21 @@ class SyncEngine implements SyncControl {
     try {
       do {
         _serverRerun = false;
-        await _serverRound();
+        // Limit rund osiągnięty, a serwer ma jeszcze dane: kolejny kontakt od razu, nie w następnym oknie.
+        if (await _serverRound()) _serverRerun = true;
       } while (_serverRerun && !_disposed);
     } finally {
       _serverBusy = false;
     }
   }
 
-  Future<void> _serverRound() async {
+  /// Zwraca true, gdy po osiągnięciu [_maxRounds] serwer ma jeszcze dane do wymiany.
+  Future<bool> _serverRound() async {
+    var more = false;
     final server = _server;
     if (server == null || _cut) {
       _markStatus();
-      return;
+      return false;
     }
     try {
       if (_needBootstrap) await _bootstrap(server);
@@ -380,7 +383,11 @@ class SyncEngine implements SyncControl {
           }
         }
         _lastContact = DateTime.fromMillisecondsSinceEpoch(_nowMs());
-        if (!again || ++rounds >= _maxRounds) break;
+        if (!again) break;
+        if (++rounds >= _maxRounds) {
+          more = true;
+          break;
+        }
       }
       lastError = null;
     } on ServerUnreachable catch (e) {
@@ -397,6 +404,7 @@ class SyncEngine implements SyncControl {
       _pendingAtMs = 0;
       _flushStatus();
     }
+    return more;
   }
 
   Future<void> _bootstrap(ServerClient server) async {
