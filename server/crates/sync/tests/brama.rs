@@ -132,7 +132,7 @@ fn duzy_zbior_liczba_rund_i_paczki_do_16_kb() {
     let up: usize = run.requests.iter().map(|r| r.encoded_len()).sum();
     let down: usize = run.outcomes.iter().map(|o| o.response.encoded_len()).sum();
     println!(
-        "POMIAR brama: serwer 507 zdarzeń, telefon 300 zdarzeń → {} rund, w górę {up} B, w dół {down} B",
+        "POMIAR brama: serwer 508 zdarzeń, telefon 300 zdarzeń → {} rund, w górę {up} B, w dół {down} B",
         run.rounds
     );
 }

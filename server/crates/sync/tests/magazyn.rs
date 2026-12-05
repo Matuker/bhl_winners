@@ -458,3 +458,63 @@ fn rozne_bajty_tego_samego_author_seq_zostaje_pierwsza_wersja() {
         assert_eq!(c.values().next().unwrap().0, a.body, "{name}: zostaje pierwsza wersja");
     }
 }
+
+// ───────────────────────── wektor sync_order.json ─────────────────────────
+
+#[test]
+fn wektor_sync_order_json() {
+    use prost::Message;
+    let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../testdata/vectors/sync_order.json");
+    let doc: serde_json::Value = serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap();
+    let now = doc["now_ms"].as_u64().unwrap();
+    let mut all = Vec::new();
+    for e in doc["events"].as_array().unwrap() {
+        let body = hex::decode(e["body_hex"].as_str().unwrap()).unwrap();
+        let sig = hex::decode(e["sig_hex"].as_str().unwrap()).unwrap();
+        let b = pb::EventBody::decode(body.as_slice()).unwrap();
+        let scope = match e["scope"].as_str().unwrap() {
+            "mesh" => Scope::Mesh,
+            "direct" => Scope::Direct,
+            _ => Scope::Server,
+        };
+        all.push(Verified {
+            author: b.author.as_slice().try_into().unwrap(),
+            seq: b.seq,
+            hlc: sz_core::Hlc(b.hlc),
+            ttl_s: b.ttl_s,
+            payload: b.payload.unwrap(),
+            class: e["class"].as_u64().unwrap() as u8,
+            scope,
+            raw: pb::SignedEvent { body, sig },
+        });
+    }
+    let name = |k: &(AuthorId, u64)| format!("{}:{}", hex::encode(k.0), k.1);
+    for c in doc["cases"].as_array().unwrap() {
+        let mut peer = Have::default();
+        for a in c["peer_have"].as_array().unwrap() {
+            let id: AuthorId = hex::decode(a["author"].as_str().unwrap()).unwrap().try_into().unwrap();
+            for pr in a["pairs"].as_array().unwrap() {
+                for s in pr[0].as_u64().unwrap()..=pr[1].as_u64().unwrap() {
+                    peer.insert(id, s);
+                }
+            }
+        }
+        let expected: Vec<String> =
+            c["expected"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
+        let direct = c["include_direct"].as_bool().unwrap();
+        let max = c["max_bytes"].as_u64().unwrap() as usize;
+        if max == 0 {
+            // kolejność z wektora zgodna z komparatorem ze specyfikacji
+            let spec: Vec<String> = expected_missing(&all, &peer, now, direct).iter().map(name).collect();
+            assert_eq!(spec, expected, "{}: wektor ≠ rozdz. 03 §6", c["name"]);
+        }
+        for (sname, mut s) in stores() {
+            for v in &all {
+                s.insert(v, Via::Sim, now).unwrap();
+            }
+            let got = if direct { s.missing_for_server(&peer, now, max) } else { s.missing_for(&peer, now, max) };
+            let got: Vec<String> = keys(&got).iter().map(name).collect();
+            assert_eq!(got, expected, "{sname}: {}", c["name"]);
+        }
+    }
+}

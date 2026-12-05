@@ -436,7 +436,7 @@ fn sesja_500_zdarzen_paczki_do_16_kb() {
     }
     assert_converged(&a, &b, &all, "500 zdarzeń");
     let wire: usize = batches.iter().map(|s| s.bytes).sum();
-    println!("POMIAR sesja 507 zdarzeń (500 + 7 nadań): {} paczek, {} B w ramkach Batch, {} B razem", batches.len(), wire, run.bytes());
+    println!("POMIAR sesja 508 zdarzeń (500 + 8 nadań): {} paczek, {} B w ramkach Batch, {} B razem", batches.len(), wire, run.bytes());
 }
 
 #[test]
