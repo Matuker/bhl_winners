@@ -182,6 +182,10 @@ impl<'a> Ctx<'a> {
                 .iter()
                 .enumerate()
                 .filter(|(_, s)| s.product == od.product && s.loc < nloc)
+                // Magazyn nie bywa źródłem zlecenia do samego siebie (przesunięcie W3 -> W3).
+                .filter(|(_, s)| s.loc != od.dest)
+                // Przypięte źródło (`source_lock`): wyłącznie ten magazyn.
+                .filter(|(_, s)| od.source_lock.map_or(true, |l| s.site_id == l))
                 .map(|(k, _)| k)
                 .collect();
             let find_src = |site: u32, stop_loc: Option<usize>| -> Option<Src> {
@@ -892,6 +896,10 @@ impl<'a> Ctx<'a> {
             return "Wszyscy przewoźnicy odmówili".into();
         }
         if !od.pools.iter().any(|&k| self.pool_room(sol, k) >= od.qty) {
+            if let Some(site) = self.p.orders[o].source_lock {
+                let name = self.p.sources.iter().find(|s| s.site_id == site).map_or(String::new(), |s| format!(" {}", s.name));
+                return format!("Brak towaru we wskazanym magazynie{name} (nr {site})");
+            }
             return "Brak towaru w magazynach".into();
         }
         let mut cap_seen = false;

@@ -47,6 +47,9 @@ pub struct OrderIn {
     pub banned_vehicles: Vec<u32>,
     pub banned_carriers: Vec<u32>,
     pub onboard: bool,
+    /// Zlecenie ze wskazanego magazynu (`from_site`): planista rozważa wyłącznie ten magazyn.
+    /// Brak towaru w nim = zlecenie nieprzydzielone (nigdy cicha zamiana na inny magazyn).
+    pub source_lock: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
