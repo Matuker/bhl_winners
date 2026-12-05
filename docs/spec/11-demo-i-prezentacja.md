@@ -10,7 +10,7 @@ Plik `data/scenario/warszawa.json`. Obsada wystarczająca do demo i nieprzytłac
 | Punkty pomocy | 2 | Plac Defilad, Politechnika — Gmach Główny |
 | Schronienie | 1 | Torwar |
 | Punkty poboru wody | 2 | Plac Wileński, Pole Mokotowskie |
-| Magazyny | 3 | W1 Odolany, W2 Port Praski, W3 Siekierki |
+| Magazyny | 3 | W1 Odolany, W2 Port Praski, W3 Siekierki — każdy z magazynierem (własny klucz) |
 | Przewoźnicy | 3 | TransMaz, SpedPol, Flota Miejska |
 | Pojazdy z kierowcami | 6 | K1–K6, po dwa na firmę, pojemność 6–12 j.ł. |
 | Produkty | 6 | woda, żywność, leki, paliwo, koce, agregaty |
@@ -25,7 +25,8 @@ Układ jest dobrany pod blokadę mostu: szpital po prawej stronie Wisły, najlep
 | Telefon A | placówka (Szpital Praski) | **tryb samolotowy** + Bluetooth |
 | Telefon B | mieszkaniec (bez nadanej roli) | **tryb samolotowy** + Bluetooth |
 | Telefon C | kierowca K3, jednocześnie brama | **tryb samolotowy** + Bluetooth + Wi-Fi sieci sztabu |
-| Symulator | pozostali kierowcy i placówki | kontener na laptopie |
+| Telefon D (jeśli jest) | magazynier W2 | Wi-Fi sieci sztabu |
+| Symulator | pozostali kierowcy, placówki i magazynierzy | kontener na laptopie |
 
 **Tryb samolotowy jest obowiązkowym elementem pokazu.** Wszystkie trzy telefony mają ikonę samolotu przez cały pokaz; włączenie go na telefonach A i B odbywa się na oczach jury. Ekran jednego telefonu idzie na projektor przez USB.
 
@@ -66,7 +67,7 @@ Przygotowane odpowiedzi na pytania jury:
 | Co, jeśli ktoś ukradnie telefon kierowcy? | Unieważnienie klucza ma najwyższy priorytet w meshu; zdarzenia po wskazanym numerze są odrzucane. |
 | Skąd aplikacja wie, kim jestem? | Roli się nie wybiera. Nadaje ją sztab podpisanym nadaniem dla klucza urządzenia; bez nadania telefon jest mieszkańcem. |
 | Ile danych to zużywa? | Liczby z pomiaru na ekranie topologii: na łączu, przed kompresją, jako JSON. Kontakt bez zmian to ok. 80 B. |
-| Skąd wiadomo, gdzie jest towar? | Serwer prowadzi ewidencję magazynów: stan, rezerwacje, dostępne, prognoza. Firmy widzą tylko punkt odbioru swoich zleceń. |
+| Skąd wiadomo, gdzie jest towar? | Magazynierzy wpisują stany w aplikacji (własny klucz, tylko własny magazyn); serwer prowadzi ewidencję: stan, rezerwacje, dostępne, prognoza. Stany idą prosto na serwer, nigdy przez cudze telefony. Firmy widzą tylko punkt odbioru swoich zleceń. |
 | Czy mieszkaniec może zaśmiecić mapę? | Nie ma klucza, więc nie może nic napisać. Jego telefon tylko przenosi komunikaty podpisane przez innych. |
 | Co z zegarami bez sieci? | Zegar hybrydowy, a tam gdzie się da, rozstrzyga numer kolejny autora, nie czas. |
 | Skalowanie do miasta? | Piszą tylko zweryfikowane konta, więc skrót stanu rośnie z liczbą placówek i kierowców, nie mieszkańców. Podział na regiony. |
@@ -96,6 +97,6 @@ Dodatkowo `docs/OVERVIEW.md` (przegląd) i `docs/spec/` (ta specyfikacja) jako d
 |---|---|---|
 | Innowacyjność | 30% | Przeliczanie przyrostowe ALNS z zamrożeniem i karą za zmianę planu; jedno zdanie wyjaśnienia przy każdym przydziale; wiarygodność utrudnień z niezależnych, podpisanych potwierdzeń (odsiewanie fałszywych alarmów); objazd liczony na telefonie offline (dynamiczne ścieżki); prognoza wyczerpania zapasów (symulacja czasu przetrwania); flota jako nośnik danych |
 | Odporność | 20% | Brak chmury: serwer to jeden plik w sieci lokalnej; aplikacje działają w pełni offline; mesh telefon–telefon; pokaz w trybie samolotowym; skrót stanu 8 B przy kontakcie bez zmian i wymiana tylko braków; format binarny i kompresja paczek ze wspólnym słownikiem, z licznikiem bajtów na żywo; priorytety transmisji; okna synchronizacji i tryb oszczędny; odtwarzanie po restarcie |
-| Praktyczność | 20% | Pełna ścieżka od zgłoszenia do potwierdzonej dostawy na pięciu rolach; pilność z „na ile wystarczy”; ewidencja magazynów („gdzie jest towar”) z rezerwacjami i zlecaniem przewozu firmom; role nadawane przez sztab; publiczna mapa pomocy tylko do odczytu |
+| Praktyczność | 20% | Pełna ścieżka od zgłoszenia do potwierdzonej dostawy na sześciu rolach; pilność z „na ile wystarczy”; ewidencja magazynów („gdzie jest towar”) z rezerwacjami i zlecaniem przewozu firmom; role nadawane przez sztab; publiczna mapa pomocy tylko do odczytu |
 | Design | 20% | Minimalistyczny, profesjonalny interfejs operacyjny: jedna czcionka, jeden akcent, ruch tylko tam, gdzie niesie informację; ciemny motyw, kontrast 7:1; główna akcja w 1 dotknięciu (zgłoszenie potrzeby w 3); wiek i źródło przy każdej informacji; wiarygodność jako segmenty ze słowem; kolor nigdy jedynym nośnikiem |
 | Kompletność | 10% | Idempotentne łączenie zdarzeń i reguły konfliktów pokryte testami niezależności od kolejności; wektory zgodności Rust ↔ Dart; scenariusz E2E; uruchomienie jedną komendą; uczciwa lista atrap |

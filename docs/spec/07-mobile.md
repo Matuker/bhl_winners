@@ -1,12 +1,12 @@
 # 07 — Aplikacja mobilna (Flutter)
 
-Jedna aplikacja, trzy role: **kierowca**, **placówka**, **mieszkaniec**. **Rola nie jest wybierana w aplikacji: nadaje ją sztab** (rozdz. 05, sekcja 9), a urządzenie bez nadania jest mieszkańcem. Android jest celem demo. Aplikacja musi też uruchamiać się na Windows (weryfikacja przez agentów, zapasowe urządzenie w demo) — bez Nearby, z transportem LAN.
+Jedna aplikacja, cztery role: **kierowca**, **placówka**, **magazynier**, **mieszkaniec**. **Rola nie jest wybierana w aplikacji: nadaje ją sztab** (rozdz. 05, sekcja 9), a urządzenie bez nadania jest mieszkańcem. Android jest celem demo. Aplikacja musi też uruchamiać się na Windows (weryfikacja przez agentów, zapasowe urządzenie w demo) — bez Nearby, z transportem LAN.
 
 ## 1. Warstwy
 
 ```
 ui/         motyw, wspólne widżety
-features/   driver/  facility/  resident/  connectivity/
+features/   driver/  facility/  warehouse/  resident/  connectivity/
 app/        start, aktywacja urządzenia (IdentityService), SyncEngine
 contracts/  AppRepository, modele widoków, PeerLink        ← kontrakt, zmienia orkiestrator
 domain/     LiveRepository: projekcja zdarzeń na modele widoków
@@ -69,6 +69,11 @@ abstract class AppRepository {
   Future<void> reportNeed({required Product product, required int qty, required int lastsMin,
                            bool lifeThreat = false, int ratePerH = 0, String note = ''});
   Future<void> confirmDelivery(int orderId, {required int qtyReceived, int lastsMin = 0});
+
+  // magazynier
+  Stream<List<StockVM>> get myStock;                      // własny magazyn: ostatni wpis − wydania od tego czasu
+  Stream<List<PickupVM>> get pickups;                     // zlecenia do wydania z mojego magazynu
+  Future<void> setStock(Product product, int qty);        // StockSet, zakres bezpośredni
 
   // kierowca
   Stream<List<QueueItemVM>> get queue;                    // tylko potwierdzone przez kierowcę
@@ -223,6 +228,16 @@ Baner „Sztab prosi o anulowanie Z-12” ma przyciski **Usuń z kolejki** / Zos
 | Mapa pomocy | jak u mieszkańca | — | — |
 
 Zgłoszenie zapisuje się natychmiast lokalnie („Zapisane. Wyślemy, gdy pojawi się łączność”), bez czekania na sieć.
+
+### Magazynier
+
+| Ekran | Zawartość | Główna akcja | Dotknięcia |
+|---|---|---|---|
+| **Mój magazyn** (start) | Lista produktów: stan dużą liczbą, zarezerwowane, dostępne, `AgeTag` ostatniego wpisu. Na górze: „Stan dotarł do sztabu: 3 min temu” albo „Czeka na łączność ze sztabem”. | **+ / −** przy produkcie (przyjęcie, korekta) | 1 |
+| Inwentaryzacja | Produkt → nowa wartość bezwzględna → **Zapisz** | zapis stanu | 2 |
+| **Do wydania** | Zlecenia z tego magazynu: produkt, ilość, pojazd, przewidywany przyjazd, stan (zarezerwowane, w drodze po odbiór, odebrane) | — (tylko podgląd; odbiór potwierdza kierowca) | — |
+
+Stan magazynu idzie wyłącznie bezpośrednio na serwer (nigdy przez mesh), więc pasek łączności magazyniera pokazuje osobno, czy telefon widzi serwer. Wydania nalicza aplikacja sama z potwierdzeń „Odebrano”.
 
 ### Mieszkaniec (tylko odczyt)
 

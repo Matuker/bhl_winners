@@ -60,13 +60,14 @@ gantt
 | **R6** powłoka serwera | `server/crates/server/src/` bez `orchestrator.rs`, `offers.rs`, `commands.rs` | K0 | Aktor stanu; `/v1/sync`; `/v1/bootstrap`; `/api/state`; WebSocket; pliki statyczne z `Range`; start i odtwarzanie; konfiguracja; `/v1/enroll` i tabela próśb o rolę |
 | **M1** rdzeń Dart: zdarzenia | `mobile/lib/core/{crypto,hlc,codec,trust,priority,keys}.dart` | K0, S2 | Lustro R1 |
 | **M2** rdzeń Dart: magazyn i sesja | `mobile/lib/core/{ranges,store,session,node}.dart` | K0, S2 | Lustro R2 (bez `handle_sync`; z klientem `SyncRequest`); skrót stanu i kompresja jak w R2, rozpakowanie wektora R2 w pierwszych 15 min |
-| **M3** projekcja Dart | `mobile/lib/domain/` | K0, S2 | `LiveRepository` implementuje `AppRepository` nad `Node`; widoki trzech ról; kolejka wyłącznie z odpowiedzi kierowcy |
+| **M3** projekcja Dart | `mobile/lib/domain/` | K0, S2 | `LiveRepository` implementuje `AppRepository` nad `Node`; widoki czterech ról (w tym stan własnego magazynu z wpisów i wydań); kolejka wyłącznie z odpowiedzi kierowcy |
 | **M4** Nearby + uprawnienia | `mobile/lib/transport/nearby/`, `mobile/android/app/src/main/AndroidManifest.xml`, `lib/features/permissions/` | K0, S2 | `MeshTransport` nad Nearby; ekran uprawnień |
 | **M5** LAN + klient serwera + harmonogram | `mobile/lib/transport/{lan,server,scheduler}/` | K0, S2 | `MeshTransport` nad UDP/TCP; `POST /v1/sync`; tryby energii |
 | **M6** routing i mapa | `mobile/lib/routing/`, `mobile/lib/map/` | K0, S2, S4 | Graf, A*, najbliższy odcinek; podkład B, potem A w limicie 30 min; warstwy tras, punktów, utrudnień |
 | **M7** ekrany kierowcy | `mobile/lib/features/driver/` | S2 | Rozdz. 07, sekcja 6 — na `MockRepository` |
 | **M8** ekrany placówki | `mobile/lib/features/facility/` | S2 | jw. |
 | **M9** mieszkaniec + łączność | `mobile/lib/features/{resident,connectivity}/` | S2 | jw. |
+| **M12** ekrany magazyniera | `mobile/lib/features/warehouse/` | S2 | Rozdz. 07, sekcja 6 (Magazynier) — na `MockRepository` |
 | **W1** widok sztabu | `web/src/views/hq/` | S3 | Rozdz. 08, sekcja 3 — na `?mock=1`; widok Magazyny („gdzie jest towar”, „Zleć przewóz”, „Zleć przesunięcie”); lista urządzeń czekających na rolę |
 | **W2** widok spedytora | `web/src/views/dispatcher/` | S3 | Rozdz. 08, sekcja 4 |
 | **W3** widok topologii | `web/src/views/topology/` | S3 | Rozdz. 08, sekcja 5 |

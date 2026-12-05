@@ -34,7 +34,7 @@ message EventBody {
     ChatMessage       chat               = 23;
     Announcement      announcement       = 24;
     PositionBeacon    beacon             = 25;
-    // zakres SERWER (nigdy nie wychodzi poza serwer)
+    // zakres BEZPOŚREDNI (40: tylko autor → serwer, nigdy przez mesh) i SERWER (41–43: nigdy nie wychodzi poza serwer)
     StockSet            stock_set     = 40;
     OfferIssued         offer_issued  = 41;
     OfferAnswered       offer_answered = 42;
@@ -53,7 +53,7 @@ Zasady:
 ## 2. Typy zdarzeń
 
 ```proto
-enum Role { ROLE_UNSPECIFIED = 0; HQ = 1; DISPATCHER = 2; DRIVER = 3; FACILITY = 4; }
+enum Role { ROLE_UNSPECIFIED = 0; HQ = 1; DISPATCHER = 2; DRIVER = 3; FACILITY = 4; WAREHOUSE = 5; }
 enum Product { PRODUCT_UNSPECIFIED = 0; WATER = 1; FOOD = 2; MEDS = 3; FUEL = 4; BLANKETS = 5; GENERATOR = 6; }
 enum SiteKind { SITE_KIND_UNSPECIFIED = 0; HOSPITAL = 1; AID_POINT = 2; SHELTER = 3; WATER_POINT = 4; WAREHOUSE = 5; }
 enum Availability { AVAILABILITY_UNSPECIFIED = 0; OPEN = 1; LIMITED = 2; FULL = 3; CLOSED = 4; }
@@ -114,12 +114,22 @@ Odbiorca odrzuca zdarzenie, którego autor nie ma odpowiedniej roli. Rola i podm
 | `Announcement` | HQ | — | mesh | 0 jeśli `alarm`, inaczej 3 | 86400 s |
 | `ChatMessage` | każdy z kluczem | — | mesh | 4 | 86400 s |
 | `PositionBeacon` | DRIVER | własny pojazd | mesh | 5 | 600 s |
-| `StockSet` | HQ | — | serwer | — | — |
+| `StockSet` | WAREHOUSE, HQ | magazynier tylko dla własnego `site_id` | bezpośredni | 1 | — |
 | `OfferIssued` | HQ | — | serwer | — | — |
 | `OfferAnswered` | DISPATCHER (ACCEPT, REJECT), HQ (EXPIRED) | oferta dla firmy autora | serwer | — | — |
 | `VehicleAvailability` | DISPATCHER | pojazd firmy autora | serwer | — | — |
 
 Warunki zależne od stanu (kolumna „dodatkowy warunek” dla `ProposalAnswer`, `OrderProgress`, `DeliveryConfirmed`) sprawdza **projekcja**, nie warstwa zaufania: zdarzenie jest przyjmowane i przekazywane, ale nie zmienia stanu, jeśli warunek nie jest spełniony. Dzięki temu weryfikacja nie zależy od kolejności dotarcia zdarzeń.
+
+**Trzy zakresy zdarzeń:**
+
+| Zakres | Którędy podróżuje | Po co |
+|---|---|---|
+| mesh | telefon ↔ telefon i telefon ↔ serwer | wszystko, co musi dotrzeć bez infrastruktury |
+| bezpośredni | tylko z urządzenia autora do serwera (`/v1/sync`); nie wchodzi do paczek mesh, serwer nie odsyła go innym | stany magazynów: mają dotrzeć do sztabu, ale nie mogą leżeć na cudzych telefonach |
+| serwer | nie opuszcza serwera | oferty, dostępność floty |
+
+Magazynier bez łączności z serwerem zapisuje stan lokalnie; zdarzenie wychodzi, gdy jego telefon zobaczy serwer. Przenoszenie stanów przez mesh wymagałoby szyfrowania dla sztabu i jest poza MVP.
 
 ### Rozmiary
 
@@ -145,7 +155,7 @@ Podpis (64 B) dominuje i nie da się go skrócić. Serwer liczy „odpowiednik J
 - **Pozostali autorzy:** odbiorca zna klucz publiczny autora z `KeyGrant`. Zdarzenie autora bez znanego nadania jest odrzucane; wróci przy następnej sesji, bo nie trafiło do „co mam”.
 - **Rola jest nadawana, nie wybierana.** Jedynym źródłem roli jest `KeyGrant` podpisany przez sztab: jeden klucz, jedna rola, jeden podmiot. Urządzenie bez nadania działa jako mieszkaniec (tylko odczyt). Aplikacja nie ma przełącznika ról. Przebieg nadania: rozdz. 05, sekcja 9 i rozdz. 07, sekcja 6.
 - **Unieważnienie:** `KeyRevoked{author, last_valid_seq}`. Zdarzenia tego autora o `seq > last_valid_seq` są odrzucane i usuwane z magazynu. Reguła nie zależy od zegarów.
-- **Klucze demo:** ziarno klucza = `SHA-256("sztafeta-demo/" + demo_seed + "/" + rola + "/" + subject_id)`, gdzie rola to `hq`, `dispatcher`, `driver`, `facility`, a dla sztabu `subject_id = 0`. Serwer i aplikacja wyprowadzają te same klucze ze scenariusza. To wyłącznie tryb demo.
+- **Klucze demo:** ziarno klucza = `SHA-256("sztafeta-demo/" + demo_seed + "/" + rola + "/" + subject_id)`, gdzie rola to `hq`, `dispatcher`, `driver`, `facility`, `warehouse`, a dla sztabu `subject_id = 0`. Serwer i aplikacja wyprowadzają te same klucze ze scenariusza. To wyłącznie tryb demo.
 
 ### Kolejność weryfikacji przy przyjęciu
 
@@ -154,7 +164,7 @@ Podpis (64 B) dominuje i nie da się go skrócić. Serwer liczy „odpowiednik J
 3. Podpis Ed25519 nad `body`; inaczej → `BadSignature`.
 4. Autor nieunieważniony dla tego `seq`; inaczej → `Revoked`.
 5. Rola autora dozwolona dla typu (tabela wyżej); inaczej → `Unauthorized`.
-6. Zakres: zdarzenie zakresu „serwer” przychodzące z meshu albo od bramy → `WrongScope`.
+6. Zakres: zdarzenie zakresu „serwer” przychodzące z meshu albo od bramy → `WrongScope`; zdarzenie zakresu „bezpośredni” przychodzące meshem → `WrongScope`.
 7. `ttl_s > 0` i czas minął → `Expired` (nie zapisujemy).
 8. Duplikat `(author, seq)` → pomijamy bez błędu. Te same `(author, seq)` z innymi bajtami: zostaje pierwsza wersja, licznik `equivocation` rośnie.
 9. Zapis, potem projekcja.

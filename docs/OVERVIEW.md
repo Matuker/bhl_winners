@@ -26,7 +26,7 @@ flowchart LR
 
 | Część | Technologia | Rola |
 |---|---|---|
-| Aplikacja mobilna | Flutter (Android), jedna aplikacja | Kierowca, placówka, mieszkaniec. Działa w pełni na danych lokalnych. Widok zależy od roli nadanej przez sztab. |
+| Aplikacja mobilna | Flutter (Android), jedna aplikacja | Kierowca, placówka, magazynier, mieszkaniec. Działa w pełni na danych lokalnych. Widok zależy od roli nadanej przez sztab. |
 | Serwer | Rust (axum), SQLite, kontener | Źródło prawdy dla zleceń, ewidencja magazynów, planista, cykl ofert. Bez chmury: laptop albo Raspberry Pi. |
 | Panel web | React + TypeScript | Sztab, spedytor i widok topologii na projektor. |
 | Symulator | Rust, kontener | Udaje telefony tym samym kodem; testy end-to-end i pokaz bez sprzętu. |
@@ -41,7 +41,7 @@ flowchart LR
 
 **3. Kolejka kierowcy zmienia się tylko po jego potwierdzeniu.** Sztab i planista wysyłają propozycje. Dopóki kierowca nie dotknie „Przyjmij”, jego kolejka jest taka, jaką zna, a panel pokazuje „oczekuje na potwierdzenie”. Dotyczy to też anulowania i objazdów.
 
-**4. Planista, który nie burzy planu, i ewidencja, która wie, gdzie jest towar.** Serwer zna stany magazynów: ile jest, ile zarezerwowane, na ile wystarczy. Pilność potrzeb wynika z „na ile wystarczy” i rośnie z czasem. Algorytm ALNS wybiera magazyn i pojazd, a oferta idzie do firmy. Gdy firma odmawia albo milczy, przeliczane jest tylko to, co odpadło. Przy każdym przydziale jest jedno zdanie wyjaśnienia, np. „K3: 12 min szybciej niż K5, zlecenie krytyczne”.
+**4. Planista, który nie burzy planu, i ewidencja, która wie, gdzie jest towar.** Magazynierzy wpisują stany w aplikacji, a serwer prowadzi ewidencję: ile jest, ile zarezerwowane, na ile wystarczy. Stany idą prosto na serwer, nigdy przez cudze telefony. Pilność potrzeb wynika z „na ile wystarczy” i rośnie z czasem. Algorytm ALNS wybiera magazyn i pojazd, a oferta idzie do firmy. Gdy firma odmawia albo milczy, przeliczane jest tylko to, co odpadło. Przy każdym przydziale jest jedno zdanie wyjaśnienia, np. „K3: 12 min szybciej niż K5, zlecenie krytyczne”.
 
 **5. Graf drogowy w telefonie.** Kierowca zgłasza utrudnienie jednym dotknięciem. Wiarygodność rośnie z potwierdzeniami od różnych, zweryfikowanych autorów i wygasa z czasem. Telefon sam liczy objazd z lokalnego grafu ulic (ok. 1 MB), więc działa to bez serwera.
 
@@ -76,6 +76,7 @@ sequenceDiagram
 | Spedytor | panel web | akceptacja albo odrzucenie oferty | 1 |
 | Kierowca | mobilna | przyjęcie propozycji; zgłoszenie utrudnienia; odebrano/dostarczono | 1 |
 | Placówka | mobilna | zmiana statusu (1); zgłoszenie potrzeby (3) | 1–3 |
+| Magazynier | mobilna | wpisanie stanu swojego magazynu | 1–2 |
 | Mieszkaniec | mobilna | tylko czyta; telefon przenosi dane | 0 |
 
 ## Wygląd
@@ -139,12 +140,17 @@ Kiedy będziesz potrzebny:
 - Moduł mObywatela i osobne dystrybucje aplikacji (publiczna, floty): propozycja wdrożeniowa.
 - Jeden podpis na ciąg zdarzeń autora (mocniejsza oszczędność transferu): opisany jako kolejny krok.
 
-## Twoje decyzje przed startem
+## Decyzje podjęte 5.12
 
-1. Rust na backendzie.
-2. Automatyczna ponowna oferta po odmowie przewoźnika, bez kliknięcia sztabu.
-3. Recenzja paczek krytycznych mocniejszym modelem niż Sonnet.
-4. Centrum Warszawy jako miasto demo.
-5. Trzy interpretacje Twoich uwag opisane na końcu [spec/README.md](spec/README.md): rozdzielenie ról, kto prowadzi stan magazynów, zakres kompresji.
+| Temat | Decyzja |
+|---|---|
+| Specyfikacja | zaakceptowana; rozdział 09 jest planem wykonawczym |
+| Role w aplikacji | jedna aplikacja, rola wyłącznie z nadania sztabu |
+| Stan magazynów | osobna rola magazyniera z własnym kluczem |
+| Kompresja | skrót stanu, DEFLATE ze słownikiem, kody wyjaśnień; jeden podpis na ciąg zdarzeń odłożony |
+| Plany B | tylko po pytaniu do człowieka |
+| Pokaz | tryb samolotowy obowiązkowy |
+| Kontenery | podstawowy sposób uruchamiania i bramek; pętla agentów natywna |
+| Docker, commity | pełny dostęp w kontenerach repo; commity samodzielnie, push po zgodzie |
 
-Po akceptacji specyfikacji powstaje plan wykonawczy i startuje fala 0.
+Przyjęte bez sprzeciwu (do zmiany w każdej chwili): Rust na backendzie, automatyczna ponowna oferta po odmowie, recenzja paczek krytycznych mocniejszym modelem, centrum Warszawy jako miasto demo.

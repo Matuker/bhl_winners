@@ -28,7 +28,7 @@ flowchart LR
 
 | Komponent | Odpowiedzialność | Nie robi |
 |---|---|---|
-| **Aplikacja mobilna** (jedna, trzy role) | Lokalny dziennik zdarzeń, podpisywanie własnych zdarzeń, weryfikacja cudzych, synchronizacja meshem i z serwerem, projekcja widoków roli, trasy i objazdy z lokalnego grafu | Nie planuje przydziałów, nie zna stanów magazynów |
+| **Aplikacja mobilna** (jedna, cztery role nadawane przez sztab) | Lokalny dziennik zdarzeń, podpisywanie własnych zdarzeń, weryfikacja cudzych, synchronizacja meshem i z serwerem, projekcja widoków roli, trasy i objazdy z lokalnego grafu | Nie planuje przydziałów, nie zna stanów magazynów |
 | **sz-server** | Jedyne źródło prawdy dla zleceń; dziennik; projekcja `World`; planista; cykl ofert i liczniki czasu; API panelu; punkt synchronizacji dla bram; podaje panel i dane map | Nie wymaga internetu ani żadnej usługi zewnętrznej |
 | **Panel web** | Widok sztabu, widok spedytora, widok topologii na projektor | Nie trzyma kluczy, nie liczy niczego sam |
 | **Symulator** (`sz-sim`) | Udaje telefony tym samym kodem rdzenia i tym samym protokołem; odtwarza scenariusz demo; wstrzykuje fałszywki | Nie jest częścią produkcyjną |
@@ -129,6 +129,7 @@ docker-compose.yml  .dockerignore  .gitattributes  README.md
 
 | Dane | Gdzie są | Kto widzi |
 |---|---|---|
-| Stany magazynów, oferty, dostępność floty | tylko dziennik serwera (zakres „serwer”) | sztab, spedytor |
+| Stany magazynów | telefon magazyniera i serwer (zakres „bezpośredni”: nigdy przez mesh) | magazynier (własny magazyn), sztab |
+| Oferty, dostępność floty | tylko dziennik serwera (zakres „serwer”) | sztab, spedytor |
 | Zlecenia, propozycje, postęp | mesh (bez szyfrowania w MVP) | interfejs pokazuje je kierowcy i placówce; mieszkaniec ich nie widzi |
 | Punkty pomocy, statusy, utrudnienia, komunikaty | mesh | wszyscy |

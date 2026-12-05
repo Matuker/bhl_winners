@@ -66,5 +66,5 @@ Prompt każe przyjmować założenia. Te mają największy wpływ na plan — po
 Moje interpretacje do potwierdzenia:
 
 - „Rola rozdzielona” rozumiem jako: jeden klucz = jedna rola, a docelowo osobne dystrybucje aplikacji (publiczna i floty). W MVP zostaje jedna aplikacja.
-- Stan magazynów w MVP prowadzi sztab w panelu (plus automatyczne wydania i przyjęcia); osobna rola magazyniera jest docelowa.
+- **Rozstrzygnięte 5.12:** stan magazynów prowadzi osobna rola magazyniera (03 §2, 05 §8, 07 §6); jedna aplikacja z rolą z nadania; kompresja w wariancie ze specyfikacji.
 - Mocniejsza wersja kompresji — jeden podpis na ciąg zdarzeń autora — jest opisana jako kolejny krok, poza zakresem 4 h (03 §9).

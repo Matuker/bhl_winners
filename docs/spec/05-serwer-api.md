@@ -180,8 +180,8 @@ pub struct Keypair;                       // from_seed([u8;32]), public() -> [u8
 pub fn demo_seed(demo_seed: &str, role: Role, subject_id: u32) -> [u8; 32];
 pub struct Hlc(pub u64);                  // wall_ms(), counter()
 pub struct HlcClock;                      // now(wall_ms) -> Hlc, observe(remote, wall_ms)
-pub enum Scope { Mesh, Server }
-pub enum Origin { Local, Peer }           // Peer: mesh albo brama — zakres Server jest wtedy odrzucany
+pub enum Scope { Mesh, Direct, Server }   // Direct: tylko autor → serwer (stany magazynów)
+pub enum Origin { Local, Mesh, Gateway }  // Mesh: odrzuca Direct i Server; Gateway (HTTP od telefonu): odrzuca Server
 pub enum Reject { Malformed, UnknownAuthor, BadSignature, Revoked, Unauthorized, WrongScope, Expired }
 pub struct Verified { pub author: AuthorId, pub seq: u64, pub hlc: Hlc, pub ttl_s: u32,
                       pub payload: Payload, pub class: u8, pub scope: Scope, pub raw: SignedEvent }
@@ -249,11 +249,11 @@ Serwer jest **systemem, który zna stan magazynów**: jedynym miejscem, gdzie wi
 | Źródło | Mechanizm |
 |---|---|
 | Stan początkowy | scenariusz, jako zdarzenia `StockSet` sztabu |
-| Inwentaryzacja, korekta, przyjęcie towaru z zewnątrz | panel sztabu → `StockSet` |
+| Inwentaryzacja, korekta, przyjęcie towaru z zewnątrz | **magazynier w aplikacji mobilnej** → `StockSet` (własny klucz, tylko własny magazyn); sztab może skorygować z panelu |
 | Wydanie | automatycznie, gdy kierowca zgłosi „Odebrano” |
 | Przyjęcie z innego magazynu | automatycznie, gdy przesunięcie zostanie dostarczone |
 
-Docelowo stan prowadzi magazynier z własnym kluczem albo integracja z systemem magazynowym. `StockSet` jest już podpisanym zdarzeniem, więc zmieni się tylko lista dozwolonych autorów.
+Stan prowadzi **magazynier** — osobna rola z własnym kluczem, nadawana przez sztab jak pozostałe. Jego zdarzenia `StockSet` mają zakres „bezpośredni”: idą z jego telefonu prosto na serwer i nigdy przez cudze telefony. Docelowo to samo zdarzenie może wystawiać integracja z systemem magazynowym.
 
 **Zlecanie przewozu firmom — trzy drogi do tej samej oferty:**
 

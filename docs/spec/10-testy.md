@@ -24,7 +24,9 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - Autor bez `KeyGrant` → `UnknownAuthor`; po przyjęciu nadania to samo zdarzenie przechodzi.
 - Zdarzenie o typie niedozwolonym dla roli → `Unauthorized` (np. placówka wysyła `ObstructionObs`; placówka ustawia status cudzego `site_id`).
 - `KeyRevoked{last_valid_seq: 5}`: `seq` 5 przechodzi, `seq` 6 → `Revoked`.
-- Zdarzenie zakresu „serwer” z `Origin::Peer` → `WrongScope`.
+- Zdarzenie zakresu „serwer” z `Origin::Mesh` albo `Origin::Gateway` → `WrongScope`; zakresu „bezpośredni” z `Origin::Mesh` → `WrongScope`, z `Origin::Gateway` przechodzi.
+- `StockSet` magazyniera dla cudzego magazynu → `Unauthorized`.
+- Zdarzenie zakresu „bezpośredni” nigdy nie trafia do paczki mesh (`missing_for` dla sesji mesh) i nigdy do odpowiedzi serwera dla innego urządzenia; trafia do `SyncRequest` autora.
 - Zdarzenie po terminie ważności → `Expired`.
 - Zegar: monotoniczny przy cofnięciu czasu ściennego; zdalny znacznik z przyszłości > 5 min nie przestawia zegara.
 - Klasy priorytetu zgodne z tabelą w rozdz. 03 dla każdego typu, w tym warunki `life_threat`, `lasts_min ≤ 120`, `critical`, `alarm`.
