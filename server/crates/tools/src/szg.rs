@@ -38,7 +38,8 @@ impl Edge {
     pub fn make_flags(oneway: bool, class: u8, bridge: bool) -> u8 {
         (oneway as u8) | ((class & 0b111) << 1) | ((bridge as u8) << 4)
     }
-    /// Czas przejazdu w sekundach, zaokrąglony w górę.
+    /// Czas przejazdu w sekundach, zaokrąglony w górę (używany przez serwer/testy).
+    #[allow(dead_code)]
     pub fn travel_s(&self) -> u32 {
         let v = self.speed_kmh.max(1) as u64;
         ((self.len_m as u64 * 36 + v * 10 - 1) / (v * 10)) as u32
@@ -116,10 +117,12 @@ impl Graph {
         Ok(Graph { bbox, nodes, edges })
     }
 
+    #[allow(dead_code)]
     pub fn write<W: Write>(&self, mut w: W) -> io::Result<()> {
         w.write_all(&self.to_bytes())
     }
 
+    #[allow(dead_code)]
     pub fn read<R: Read>(mut r: R) -> io::Result<Graph> {
         let mut buf = Vec::new();
         r.read_to_end(&mut buf)?;
