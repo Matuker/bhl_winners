@@ -1,0 +1,17 @@
+[package]
+name = "sz-sim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "sz-sim"
+path = "src/main.rs"
+
+[dependencies]
+sz-core.workspace = true
+sz-sync.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

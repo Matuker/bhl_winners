@@ -1,0 +1,32 @@
+// Własność: powłoka serwera (paczka R6). Konfiguracja wg spec 05 §1: flagi albo zmienne środowiskowe.
+
+use std::net::SocketAddr;
+use std::path::PathBuf;
+
+use clap::{ArgAction, Parser};
+
+#[derive(Debug, Clone, Parser)]
+#[command(name = "sz-server", version, about = "Serwer SZTAFETA")]
+pub struct Config {
+    /// Adres nasłuchu.
+    #[arg(long, env = "SZ_LISTEN", default_value = "0.0.0.0:8080")]
+    pub listen: SocketAddr,
+    /// Plik SQLite.
+    #[arg(long, env = "SZ_DB", default_value = "var/sztafeta.db")]
+    pub db: PathBuf,
+    /// Katalog danych: scenariusz, graf, kafle.
+    #[arg(long, env = "SZ_DATA", default_value = "data")]
+    pub data: PathBuf,
+    /// Zbudowany panel.
+    #[arg(long, env = "SZ_WEB", default_value = "web/dist")]
+    pub web: PathBuf,
+    /// Krótkie czasy ofert i dublowania.
+    #[arg(long, env = "SZ_DEMO_TIMEOUTS", default_value_t = true, action = ArgAction::Set)]
+    pub demo_timeouts: bool,
+    /// Automatyczna oferta do kolejnego przewoźnika.
+    #[arg(long, env = "SZ_AUTO_REOFFER", default_value_t = true, action = ArgAction::Set)]
+    pub auto_reoffer: bool,
+    /// Limit planisty w ms.
+    #[arg(long, env = "SZ_PLANNER_MS", default_value_t = 1500)]
+    pub planner_ms: u32,
+}
