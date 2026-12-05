@@ -74,10 +74,10 @@ describe('topologia: historia przeskoków z magazynu', () => {
     useStore.setState({ hops: mockHops.slice(0, 4) });
   });
 
-  it('oś czasu pokazuje „Nazwa → Nazwa · NeedReported · 105 B” z transportem', () => {
+  it('oś czasu pokazuje „Nazwa → Nazwa · zgłoszenie potrzeby · 105 B” z transportem', () => {
     renderAt(<TopologyView />, '/topologia');
-    expect(screen.getByText('Szpital Praski → Mieszkaniec 17 · NeedReported · 105 B · W pobliżu')).toBeInTheDocument();
-    expect(screen.getByText('Brama K2 → Serwer sztabu · NeedReported · 118 B · HTTP')).toBeInTheDocument();
+    expect(screen.getByText('Szpital Praski → Mieszkaniec 17 · zgłoszenie potrzeby · 105 B · W pobliżu')).toBeInTheDocument();
+    expect(screen.getByText('Brama K2 → Serwer sztabu · zgłoszenie potrzeby · 118 B · HTTP')).toBeInTheDocument();
   });
 
   it('fałszywka jest na osi czasu z napisem „Odrzucono: nieważny podpis”', () => {
