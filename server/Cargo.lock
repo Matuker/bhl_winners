@@ -1436,8 +1436,11 @@ name = "sz-domain"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "hex",
+ "prost",
  "serde",
  "serde_json",
+ "sha2",
  "sz-core",
  "sz-planner",
  "sz-sync",
@@ -1501,8 +1504,10 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "flate2",
+ "hex",
  "prost",
  "rusqlite",
+ "serde_json",
  "sha2",
  "sz-core",
 ]

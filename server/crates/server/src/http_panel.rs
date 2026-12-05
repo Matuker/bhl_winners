@@ -6,7 +6,7 @@ use axum::body::Bytes;
 use axum::extract::rejection::BytesRejection;
 use axum::extract::{FromRequestParts, Query, RawPathParams, State};
 use axum::http::request::Parts;
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use axum::routing::{any, get, post, MethodRouter};
 use axum::{Json, Router};
 use sz_domain::dto;
@@ -104,5 +104,9 @@ async fn forward(
     let id = params.iter().next().map(|(_, v)| v.to_string());
     let req = PanelReq { actor, route, id, query, body };
     let extra = app.ask(|reply| Cmd::Panel { req, reply }).await??;
+    // `GET /api/stock/sources` zwraca samą tablicę `StockSource[]` (spec 05 §3).
+    if route == PanelRoute::StockSources {
+        return Ok(Json(extra).into_response());
+    }
     Ok(ok_response(extra))
 }
