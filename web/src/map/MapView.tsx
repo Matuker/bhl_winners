@@ -59,6 +59,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
   const [tiles, setTiles] = useState<TilesState>('checking');
   const [ready, setReady] = useState(false);
   const [ver, setVer] = useState(0);
+  const [zoom, setZoom] = useState(12);
   const cb = useRef({ onSiteClick, onMapClick, sites });
   cb.current = { onSiteClick, onMapClick, sites };
 
@@ -78,6 +79,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
       style: tiles === 'ok' ? buildStyle(origin) : buildBlankStyle(origin),
       bounds: bbox ? [[bbox[1], bbox[0]], [bbox[3], bbox[2]]] : [[20.94, 52.185], [21.09, 52.275]],
       fitBoundsOptions: { padding: 24 },
+      minZoom: 10,
       attributionControl: { compact: true },
     });
     mapRef.current = map;
@@ -101,6 +103,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
         layout: { 'line-join': 'round' }, paint: { 'line-color': '#4da3ff', 'line-width': 3, 'line-dasharray': [2, 2] } });
       setReady(true);
     });
+    map.on('zoom', () => setZoom(map.getZoom()));
     map.on('click', (e) => cb.current.onMapClick?.(e.lngLat.lat, e.lngLat.lng));
     const ents = entries.current;
     return () => {
@@ -162,15 +165,15 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
   const portals: React.ReactNode[] = [];
   for (const s of sites) {
     const en = entries.current.get(`s${s.id}`);
-    if (en) portals.push(createPortal(<SiteMarker site={s} selected={s.id === selectedSiteId} />, en.el, `s${s.id}`));
+    if (en) portals.push(createPortal(<SiteMarker site={s} selected={s.id === selectedSiteId} zoom={zoom} />, en.el, `s${s.id}`));
   }
   for (const v of vehicles) {
     const en = entries.current.get(`v${v.id}`);
-    if (en) portals.push(createPortal(<VehicleMarker vehicle={v} />, en.el, `v${v.id}`));
+    if (en) portals.push(createPortal(<VehicleMarker vehicle={v} zoom={zoom} />, en.el, `v${v.id}`));
   }
   for (const o of obstructions) {
     const en = entries.current.get(`o${o.edge_id}`);
-    if (en) portals.push(createPortal(<ObstructionMarker o={o} />, en.el, `o${o.edge_id}`));
+    if (en) portals.push(createPortal(<ObstructionMarker o={o} zoom={zoom} />, en.el, `o${o.edge_id}`));
   }
 
   return (

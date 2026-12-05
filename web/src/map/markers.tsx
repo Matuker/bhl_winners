@@ -8,7 +8,10 @@ import { AVAIL_COLOR, OBSTRUCTION_ICON, SITE_ICON } from '../ui/icons';
 import { AVAIL_LABEL, OBSTRUCTION_KIND_LABEL } from '../ui/labels';
 import { useNow } from '../store';
 
-export function SiteMarker({ site, selected }: { site: Site; selected?: boolean }) {
+/** zoom < 13: tylko ikony (nazwa w podpowiedzi); szpitale i magazyny zachowują nazwę. */
+export function SiteMarker({ site, selected, zoom }: { site: Site; selected?: boolean; zoom: number }) {
+  const showLabel = zoom >= 13 || site.kind === 'hospital' || site.kind === 'warehouse';
+  const showAge = zoom >= 13;
   const color = site.status ? AVAIL_COLOR[site.status.avail] : 'var(--color-muted)';
   return (
     <div className="flex items-center gap-1.5 select-none">
@@ -19,15 +22,17 @@ export function SiteMarker({ site, selected }: { site: Site; selected?: boolean 
       >
         <Icon icon={SITE_ICON[site.kind]} size={16} />
       </span>
-      <span className="flex flex-col rounded-sm bg-bg/85 px-1.5 py-0.5 text-[11px] leading-tight">
-        <span className="font-medium text-text">{site.name}</span>
-        {site.status && <AgeTag info={site.status.info} />}
-      </span>
+      {showLabel && (
+        <span className="flex flex-col rounded-sm bg-bg/85 px-1.5 py-0.5 text-[11px] leading-tight">
+          <span className="font-medium text-text">{site.name}</span>
+          {showAge && site.status && <AgeTag info={site.status.info} />}
+        </span>
+      )}
     </div>
   );
 }
 
-export function VehicleMarker({ vehicle }: { vehicle: Vehicle }) {
+export function VehicleMarker({ vehicle, zoom }: { vehicle: Vehicle; zoom: number }) {
   const now = useNow();
   const since = vehicle.last_contact_ms != null ? now - vehicle.last_contact_ms : null;
   const stale = since == null || since > 5 * 60000;
@@ -35,12 +40,12 @@ export function VehicleMarker({ vehicle }: { vehicle: Vehicle }) {
     <div className={`flex items-center gap-1.5 rounded-md border bg-bg px-1.5 py-1 select-none ${stale ? 'border-line text-muted' : 'border-accent text-text'}`}>
       <Icon icon={Truck} size={14} className={stale ? 'text-muted' : 'text-accent'} />
       <span className="text-[11px] font-semibold">{vehicle.name}</span>
-      <span className="num text-[11px] text-muted">{since == null ? 'brak kontaktu' : fmtDuration(since)}</span>
+      {(zoom >= 13 || stale) && <span className="num text-[11px] text-muted">{since == null ? 'brak kontaktu' : fmtDuration(since)}</span>}
     </div>
   );
 }
 
-export function ObstructionMarker({ o }: { o: Obstruction }) {
+export function ObstructionMarker({ o, zoom }: { o: Obstruction; zoom: number }) {
   const color = o.blocks_routing ? 'var(--color-critical)' : 'var(--color-warn)';
   return (
     <div className="flex items-center gap-1.5 select-none">
@@ -49,8 +54,12 @@ export function ObstructionMarker({ o }: { o: Obstruction }) {
       </span>
       <span className="flex flex-col gap-0.5 rounded-sm bg-bg/85 px-1.5 py-0.5 text-[11px] leading-tight">
         <span className="font-medium">{OBSTRUCTION_KIND_LABEL[o.kind]}</span>
-        <CredibilityBar level={o.level} confirmations={o.confirmations} denials={o.denials} />
-        <AgeTag info={o.info} />
+        {zoom >= 13 && (
+          <>
+            <CredibilityBar level={o.level} confirmations={o.confirmations} denials={o.denials} />
+            <AgeTag info={o.info} />
+          </>
+        )}
       </span>
     </div>
   );

@@ -4,7 +4,7 @@ import type { StyleSpecification } from 'maplibre-gl';
 export const TILES_PATH = '/data/tiles/warszawa.pmtiles';
 /** Czcionki i ikony map: wyłącznie z serwera panelu (zero adresów zewnętrznych). */
 export const GLYPHS_PATH = '/data/map-assets/fonts/{fontstack}/{range}.pbf';
-export const SPRITE_PATH = '/data/map-assets/sprites/dark';
+export const SPRITE_PATH = '/data/map-assets/sprites/v4/dark';
 
 /** Ciemny styl w tokenach panelu (tło #0B0D10), bez żadnych dodatkowych kolorów akcentowych. */
 const flavor: Flavor = {
