@@ -9,7 +9,11 @@ import '../contracts/models.dart';
 import '../features/driver/driver_home.dart';
 import '../features/driver/driver_map_screen.dart';
 import '../features/facility/facility_home.dart';
+import '../features/facility/my_needs_screen.dart';
+import '../features/facility/report_need_screen.dart';
 import '../features/resident/resident_home.dart';
+import '../features/warehouse/inventory_screen.dart';
+import '../features/warehouse/pickups_screen.dart';
 import '../features/warehouse/warehouse_home.dart';
 import 'planned_screen.dart';
 
@@ -46,17 +50,17 @@ List<RoleDestination> facilityDestinations() => [
       RoleDestination(
         label: 'Zgłoś',
         icon: Icons.add_circle_outline,
-        builder: (_) => const PlannedScreen('Zgłoś potrzebę'),
+        builder: (_) => const ReportNeedScreen(),
       ),
       RoleDestination(
         label: 'Zgłoszenia',
         icon: Icons.timeline_outlined,
-        builder: (_) => const PlannedScreen('Moje zgłoszenia'),
+        builder: (_) => const MyNeedsScreen(),
       ),
       RoleDestination(
         label: 'Mapa',
         icon: Icons.map_outlined,
-        builder: (_) => const PlannedScreen('Mapa pomocy'),
+        builder: (_) => const ResidentHome(),
       ),
     ];
 
@@ -67,9 +71,14 @@ List<RoleDestination> warehouseDestinations() => [
         builder: (_) => const WarehouseHome(),
       ),
       RoleDestination(
+        label: 'Inwentaryzacja',
+        icon: Icons.fact_check_outlined,
+        builder: (_) => const InventoryScreen(),
+      ),
+      RoleDestination(
         label: 'Do wydania',
         icon: Icons.outbox_outlined,
-        builder: (_) => const PlannedScreen('Do wydania'),
+        builder: (_) => const PickupsScreen(),
       ),
     ];
 
