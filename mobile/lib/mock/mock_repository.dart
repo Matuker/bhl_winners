@@ -811,6 +811,12 @@ class MockRepository implements AppRepository {
   @override
   Future<void> setDriveSimulation(bool on) async => _driveSimulation = on;
 
+  @override
+  Future<void> setServerAddress(String url) async {}
+
+  @override
+  Future<void> addManualLanPeer(String hostPort) async {}
+
   void _bumpPending() => _updateSync(pendingOut: _sync.value.pendingOut + 1);
 
   void _updateSync({SyncMode? mode, bool? serverCut, Map<String, int>? rejected, int? pendingOut}) {

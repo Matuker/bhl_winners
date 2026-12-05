@@ -318,6 +318,11 @@ class SyncStatus {
   final int rawBytes; // przed kompresją
   final int jsonEquivBytes;
   final int clockSkewMs; // różnica względem serwera, 0 = nieznana
+  final int lastSessionBytes; // ostatnia sesja: na łączu
+  final int lastSessionRawBytes; // ostatnia sesja: przed kompresją
+  final int lastSessionJsonBytes; // ostatnia sesja: odpowiednik JSON
+  final bool driveSimulation;
+  final String serverAddress;
   const SyncStatus({
     this.lastServerContact,
     this.peersInRange = 0,
@@ -334,5 +339,10 @@ class SyncStatus {
     this.rawBytes = 0,
     this.jsonEquivBytes = 0,
     this.clockSkewMs = 0,
+    this.lastSessionBytes = 0,
+    this.lastSessionRawBytes = 0,
+    this.lastSessionJsonBytes = 0,
+    this.driveSimulation = false,
+    this.serverAddress = '',
   });
 }

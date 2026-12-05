@@ -46,5 +46,7 @@ abstract class AppRepository {
   Future<void> setSyncMode(SyncMode mode);
   Future<void> setServerCut(bool cut);
   Future<void> injectFake(FakeVariant variant);
-  Future<void> setDriveSimulation(bool on); // symulacja jazdy po trasie (×20)
+  Future<void> setDriveSimulation(bool on); // symulacja jazdy po trasie (×20); stan w SyncStatus.driveSimulation
+  Future<void> setServerAddress(String url); // np. http://192.168.1.10:8080; stan w SyncStatus.serverAddress
+  Future<void> addManualLanPeer(String hostPort); // np. 192.168.1.23:47500 — gdy sieć blokuje rozgłoszenia
 }

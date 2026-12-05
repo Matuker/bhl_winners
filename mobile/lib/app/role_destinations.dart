@@ -11,11 +11,12 @@ import '../features/driver/driver_map_screen.dart';
 import '../features/facility/facility_home.dart';
 import '../features/facility/my_needs_screen.dart';
 import '../features/facility/report_need_screen.dart';
+import '../features/resident/announcements_screen.dart';
+import '../features/resident/my_phone_screen.dart';
 import '../features/resident/resident_home.dart';
 import '../features/warehouse/inventory_screen.dart';
 import '../features/warehouse/pickups_screen.dart';
 import '../features/warehouse/warehouse_home.dart';
-import 'planned_screen.dart';
 
 class RoleDestination {
   const RoleDestination({required this.label, required this.icon, required this.builder});
@@ -87,11 +88,11 @@ List<RoleDestination> residentDestinations() => [
       RoleDestination(
         label: 'Komunikaty',
         icon: Icons.campaign_outlined,
-        builder: (_) => const PlannedScreen('Komunikaty sztabu'),
+        builder: (_) => const AnnouncementsScreen(),
       ),
       RoleDestination(
         label: 'Mój telefon',
         icon: Icons.phone_android_outlined,
-        builder: (_) => const PlannedScreen('Twój telefon pomaga'),
+        builder: (_) => const MyPhoneScreen(),
       ),
     ];
