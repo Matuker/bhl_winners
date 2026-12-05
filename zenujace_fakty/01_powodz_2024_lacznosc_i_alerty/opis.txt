@@ -1,0 +1,29 @@
+POWÓDŹ 2024 (Dolny Śląsk / Opolszczyzna, 14–18 IX 2024) — ŁĄCZNOŚĆ I ALERTY
+
+Co się wydarzyło
+Niż „Boris” przyniósł rekordowe opady. Nysa Kłodzka w Kłodzku osiągnęła 798 cm — ok. 150 cm powyżej poziomu z 1997 r. 15 IX przerwana została zapora zbiornika w Stroniu Śląskim. Najwyższa Izba Kontroli zbadała zarządzanie kryzysowe i stwierdziła nieprawidłowości „na każdym szczeblu”.
+
+Żenujące fakty (raport NIK, wg relacji mediów)
+- Radiowa łączność awaryjna ze zbiornikami wodnymi NIE DZIAŁAŁA. Gdy przestały działać telefony i internet, nie było żadnego systemu zastępczego — informacje o zagrożeniu przekazywano z opóźnieniem.
+- RCB wysyłało alerty o TEJ SAMEJ TREŚCI do mieszkańców 11 województw, bez dostosowania do sytuacji lokalnej — mimo że zagrożenie w powiatach kłodzkim i nyskim gwałtownie rosło.
+- Informacja o przerwaniu zapory w Stroniu Śląskim nie dotarła do dyrektora RCB. W konsekwencji ostrzeżenie nie dotarło do mieszkańców.
+- Urząd Wojewódzki w Opolu nie zainicjował alertów RCB, choć miał kolejne informacje o rosnących zrzutach wody ze zbiornika w Nysie.
+- Starostwo od 28 czerwca 2024 wiedziało o awarii stacji pomiarowej i do powodzi jej nie naprawiło. Czujnik poziomu wody w Kłodzku zepsuł się w trakcie powodzi.
+
+Brak łączności u mieszkańców
+- Mieszkańcy zalanych terenów zgłaszali brak telefonii komórkowej i internetu; w rejonie Stronia Śląskiego całkowity brak łączności telefonicznej w całym regionie (raport HumanDOC).
+- Brakowało spójnej komunikacji między Wrocławiem a Głogowem — telefonia komórkowa i internet były przeciążone albo odcięte (analiza „Jedno Zdrowie”, ResearchGate).
+
+Jedno zdanie na slajd
+„Gdy padły telefony i internet, państwo nie miało planu B — ostrzeżenie o przerwanej zaporze nie dotarło do ludzi.”
+
+Źródła
+- https://wodnesprawy.pl/powodz-2024-pod-lupa-nik-nieprawidlowosci/
+- https://moj.powiat.pl/spozniona-ewakuacja-miasta-i-brak-alarmu-nik-krytycznie-po-powodzi-42170862.html
+- https://opolska360.pl/raport-nik-po-powodzi-2024-nieprawidlowosci-na-kazdym-szczeblu
+- https://www.rp.pl/kleski-zywiolowe/art41133291-powodz-w-polsce-nysa-w-klodzku-miala-prawie-8-metrow-czujnik-sie-zepsul
+- https://humandoc.pl/wp-content/uploads/2025/03/rekomendacje.pdf
+- https://www.researchgate.net/publication/391450390_Powodz_2024_w_Polsce_w_perspektywie_spolecznych_aspektow_Jednego_Zdrowia_publicznego
+UWAGA: ustalenia NIK są tu z relacji mediów — przed prezentacją warto zacytować oryginał z nik.gov.pl (kontrola 25/507).
+
+Zdjęcia w folderze: zapora w Stroniu Śląskim po przerwaniu (z drona), mapa zalań Copernicus z 16 IX, mapa obszarów stanu klęski żywiołowej, zalane Kłodzko. Autorzy i licencje: zrodla_zdjec.txt
