@@ -84,7 +84,7 @@ Po rozwiązaniu, dla każdego przydziału planista liczy koszt wstawienia tego z
 | Jedyny z pojemnością | „K3: jedyny pojazd z wolną pojemnością 6 j.ł.” |
 | Po odmowie | „K3 (SpedPol): TransMaz odmówił; zaakceptowane trasy bez zmian” |
 | Utrzymany przydział | „K3: bez zmian względem poprzedniego planu” |
-| Wybór magazynu | dopisek „towar z W2 (dostępne 14 j.ł.)”, gdy najbliższy magazyn nie miał towaru |
+| Wybór magazynu | dopisek „towar z W2”, gdy najbliższy magazyn nie miał towaru (bez ilości: zdanie trafia też na telefon kierowcy, a stany magazynów nie opuszczają serwera) |
 | Nieprzydzielone | „Brak towaru w magazynach” / „Brak wolnej pojemności przed terminem” / „Wszyscy przewoźnicy odmówili” |
 
 Planista zwraca wyjaśnienie w dwóch postaciach: **kody** (`WhySpec`: rodzaj powodu, pojazd porównawczy, różnica minut, wolna pojemność, przewoźnik, który odmówił, magazyn) i gotowe zdanie do 120 znaków dla panelu. Do kierowcy idą wyłącznie kody (`Proposal.why`, kilka bajtów); telefon składa z nich to samo zdanie z lokalnych szablonów i nazw znanych z nadań kluczy.
