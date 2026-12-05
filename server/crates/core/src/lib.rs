@@ -189,6 +189,8 @@ struct Known {
     key: VerifyingKey,
     role: Role,
     subject: u32,
+    /// `seq` sztabu nadania (0 dla korzenia); przy kilku nadaniach tego samego klucza wygrywa najniższy.
+    grant_seq: u64,
 }
 
 /// Rejestr zaufania: klucz sztabu, nadania (`KeyGrant`), unieważnienia (`KeyRevoked`).
@@ -206,7 +208,7 @@ impl Trust {
         let key = VerifyingKey::from_bytes(&hq_pubkey).expect("klucz sztabu: niepoprawny punkt Ed25519");
         let hq = author_of(&hq_pubkey);
         let mut known = HashMap::new();
-        known.insert(hq, Known { key, role: Role::Hq, subject: 0 });
+        known.insert(hq, Known { key, role: Role::Hq, subject: 0, grant_seq: 0 });
         Trust { known, revoked: HashMap::new(), hq }
     }
 
@@ -225,13 +227,19 @@ impl Trust {
         let body = pb::EventBody::decode(ev.body.as_slice()).map_err(|_| Reject::Malformed)?;
         let author: AuthorId = body.author.as_slice().try_into().map_err(|_| Reject::Malformed)?;
         let sig: [u8; 64] = ev.sig.as_slice().try_into().map_err(|_| Reject::Malformed)?;
+        if body.seq == 0 {
+            return Err(Reject::Malformed); // dziennik autora zaczyna się od 1
+        }
         let payload = body.payload.clone().ok_or(Reject::Malformed)?;
         if let Payload::KeyGrant(g) = &payload {
             // Nadanie z błędnym kluczem albo bez roli nie ma sensu; to uszkodzone zdarzenie.
             let pk: [u8; 32] = g.pubkey.as_slice().try_into().map_err(|_| Reject::Malformed)?;
             VerifyingKey::from_bytes(&pk).map_err(|_| Reject::Malformed)?;
             match Role::try_from(g.role) {
+                // Rola HQ nie jest nadawalna: jedynym korzeniem jest klucz sztabu z konfiguracji.
                 Ok(Role::Unspecified) | Err(_) => return Err(Reject::Malformed),
+                // Od sztabu: Malformed. Od kogokolwiek innego grant i tak skończy jako Unauthorized.
+                Ok(Role::Hq) if author == self.hq => return Err(Reject::Malformed),
                 Ok(_) => {}
             }
         }
@@ -249,7 +257,8 @@ impl Trust {
             }
         }
         // 5. Rola.
-        if !authorized(known.role, known.subject, &payload) {
+        let root_only = matches!(payload, Payload::KeyGrant(_) | Payload::KeyRevoked(_));
+        if (root_only && author != self.hq) || !authorized(known.role, known.subject, &payload) {
             return Err(Reject::Unauthorized);
         }
         // 6. Zakres.
@@ -264,7 +273,7 @@ impl Trust {
         }
         // 7. Ważność: `now_ms >= wall_ms(hlc) + ttl_s * 1000` oznacza wygaśnięcie.
         let hlc = Hlc(body.hlc);
-        if body.ttl_s > 0 && now_ms >= hlc.wall_ms().saturating_add(body.ttl_s as u64 * 1000) {
+        if is_expired(hlc, body.ttl_s, now_ms) {
             return Err(Reject::Expired);
         }
         Ok(Verified {
@@ -279,18 +288,34 @@ impl Trust {
         })
     }
 
-    /// Przyjmuje `KeyGrant` i `KeyRevoked`; inne ładunki ignoruje.
-    /// Zakłada, że `v` przeszło `verify` (autor: sztab). Powtórne nadanie tego samego klucza
-    /// niczego nie zmienia (pierwsze nadanie obowiązuje); sztabu nie można unieważnić.
+    /// Przyjmuje `KeyGrant` i `KeyRevoked` wyłącznie od autora = sztab (sprawdzane po tożsamości,
+    /// także gdy `v` nie pochodzi z `verify`); inne ładunki i innych autorów ignoruje. Operacja jest
+    /// idempotentna i niezależna od kolejności: przy kilku nadaniach tego samego klucza obowiązuje
+    /// nadanie o najniższym `seq` sztabu; przy kilku unieważnieniach najmniejszy `last_valid_seq`.
+    /// Sztabu (korzenia) nie można ani nadać ponownie, ani unieważnić.
     pub fn apply(&mut self, v: &Verified) {
+        if v.author != self.hq {
+            return;
+        }
         match &v.payload {
             Payload::KeyGrant(g) => {
                 let Ok(pk) = <[u8; 32]>::try_from(g.pubkey.as_slice()) else { return };
                 let Ok(key) = VerifyingKey::from_bytes(&pk) else { return };
-                let Ok(role) = Role::try_from(g.role) else { return };
-                self.known
-                    .entry(author_of(&pk))
-                    .or_insert(Known { key, role, subject: g.subject_id });
+                let role = match Role::try_from(g.role) {
+                    Ok(Role::Unspecified) | Ok(Role::Hq) | Err(_) => return,
+                    Ok(r) => r,
+                };
+                let id = author_of(&pk);
+                if id == self.hq {
+                    return;
+                }
+                let new = Known { key, role, subject: g.subject_id, grant_seq: v.seq };
+                match self.known.get(&id) {
+                    Some(old) if old.grant_seq <= v.seq => {}
+                    _ => {
+                        self.known.insert(id, new);
+                    }
+                }
             }
             Payload::KeyRevoked(r) => {
                 let Ok(a) = AuthorId::try_from(r.author.as_slice()) else { return };
@@ -305,6 +330,11 @@ impl Trust {
             _ => {}
         }
     }
+}
+
+/// Czy zdarzenie wygasło: `ttl_s > 0` i `now_ms >= wall_ms(hlc) + ttl_s * 1000`.
+pub fn is_expired(hlc: Hlc, ttl_s: u32, now_ms: u64) -> bool {
+    ttl_s > 0 && now_ms >= hlc.wall_ms().saturating_add(ttl_s as u64 * 1000)
 }
 
 /// Tabela „Kto może co napisać” (spec 03 §2), tylko warunki bezstanowe.
