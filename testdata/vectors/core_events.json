@@ -1,0 +1,717 @@
+{
+  "demo_seed": "sztafeta-bhl-2026",
+  "events": [
+    {
+      "author": {
+        "author_id_hex": "04d405f7f7e5ee74",
+        "role_name": "hq",
+        "subject_id": 0
+      },
+      "body_hex": "0a0804d405f7f7e5ee741009196400a00e46709e0152320a208000dde6c23329ddd884c3bab348366d80c7b506cf1b26996834f9def2669bf610041803220a666163696c6974792d33",
+      "class": 0,
+      "hlc": 116654086553600100,
+      "hlc_counter": 100,
+      "hlc_ms": 1780000100000,
+      "kind": 10,
+      "name": "key_grant",
+      "payload": {
+        "name": "facility-3",
+        "pubkey": "8000dde6c23329ddd884c3bab348366d80c7b506cf1b26996834f9def2669bf6",
+        "role": 4,
+        "subject_id": 3
+      },
+      "scope": "mesh",
+      "seq": 9,
+      "sig_hex": "2b2727f4d7aca0fee5b92614b3022e1cd3f17528b7968e7e4ee36bb7f1f34e4cbd3a0743e0c5501f1e7ca55604564b97fcc08d90e8dbb0805292fdf71057f409",
+      "ttl_s": 0,
+      "type": "key_grant"
+    },
+    {
+      "author": {
+        "author_id_hex": "04d405f7f7e5ee74",
+        "role_name": "hq",
+        "subject_id": 0
+      },
+      "body_hex": "0a0804d405f7f7e5ee74100a196500881246709e015a0c0a0801020304050607081005",
+      "class": 0,
+      "hlc": 116654086619136101,
+      "hlc_counter": 101,
+      "hlc_ms": 1780000101000,
+      "kind": 11,
+      "name": "key_revoked",
+      "payload": {
+        "author": "0102030405060708",
+        "last_valid_seq": 5
+      },
+      "scope": "mesh",
+      "seq": 10,
+      "sig_hex": "4fcab0d403a9d140b7052558b26a7d4cb219d74a87e3e55ee24e48c5fd7c34772b2b247cd240742155512b4b149ef67212dd84d64f7676d1e74981dd42a64a0d",
+      "ttl_s": 0,
+      "type": "key_revoked"
+    },
+    {
+      "author": {
+        "author_id_hex": "04d405f7f7e5ee74",
+        "role_name": "hq",
+        "subject_id": 0
+      },
+      "body_hex": "0a0804d405f7f7e5ee74100b196600701646709e016230080110011a0e537a706974616c20576f6c736b6920d0e8fd042890bfff0132102b343820323220303030203030203030",
+      "class": 3,
+      "hlc": 116654086684672102,
+      "hlc_counter": 102,
+      "hlc_ms": 1780000102000,
+      "kind": 12,
+      "name": "site_upsert",
+      "payload": {
+        "contact": "+48 22 000 00 00",
+        "kind": 1,
+        "lat_e5": 5225000,
+        "lon_e5": 2093000,
+        "name": "Szpital Wolski",
+        "site_id": 1
+      },
+      "scope": "mesh",
+      "seq": 11,
+      "sig_hex": "f3efb833aa6638248282ccde435ff76f76869e8c5afaa11d2381a56d3b71b06cb251e022d6f6e9a0fea241c276ebbf754ca885288208e81d7b3c2cbb05b79904",
+      "ttl_s": 0,
+      "type": "site_upsert"
+    },
+    {
+      "author": {
+        "author_id_hex": "fae22e0fada6e979",
+        "role_name": "facility",
+        "subject_id": 1
+      },
+      "body_hex": "0a08fae22e0fada6e9791001196700581a46709e016a1d080110021a02010322136272616b206d69656a7363206e61204f494f4d",
+      "class": 3,
+      "hlc": 116654086750208103,
+      "hlc_counter": 103,
+      "hlc_ms": 1780000103000,
+      "kind": 13,
+      "name": "site_status_facility",
+      "payload": {
+        "avail": 2,
+        "lacking": [
+          1,
+          3
+        ],
+        "note": "brak miejsc na OIOM",
+        "site_id": 1
+      },
+      "scope": "mesh",
+      "seq": 1,
+      "sig_hex": "23ae953fe9aa8f4b66f772fdbb64b812df9e94631ab9c357ec7bbb3301a19842d5d315b1190b80731deda3dfc2f105219ec3d7e49c8e24b6a6c183f5fb05240d",
+      "ttl_s": 0,
+      "type": "site_status"
+    },
+    {
+      "author": {
+        "author_id_hex": "04d405f7f7e5ee74",
+        "role_name": "hq",
+        "subject_id": 0
+      },
+      "body_hex": "0a0804d405f7f7e5ee74100c196800401e46709e016a0408021004",
+      "class": 3,
+      "hlc": 116654086815744104,
+      "hlc_counter": 104,
+      "hlc_ms": 1780000104000,
+      "kind": 13,
+      "name": "site_status_hq",
+      "payload": {
+        "avail": 4,
+        "lacking": [],
+        "note": "",
+        "site_id": 2
+      },
+      "scope": "mesh",
+      "seq": 12,
+      "sig_hex": "db07ffe26ec251283cf9571e54ddfe003192144e0b58b49fb1b944c0f38bebabb055dddd004d578d8ad916b339db4cf098293ed00866cfcc6389409fb2285703",
+      "ttl_s": 0,
+      "type": "site_status"
+    },
+    {
+      "author": {
+        "author_id_hex": "fae22e0fada6e979",
+        "role_name": "facility",
+        "subject_id": 1
+      },
+      "body_hex": "0a08fae22e0fada6e9791002196900282246709e01720d08011001180c20d80428013003",
+      "class": 0,
+      "hlc": 116654086881280105,
+      "hlc_counter": 105,
+      "hlc_ms": 1780000105000,
+      "kind": 14,
+      "name": "need_life_threat",
+      "payload": {
+        "lasts_min": 600,
+        "life_threat": true,
+        "note": "",
+        "product": 1,
+        "qty": 12,
+        "rate_per_h": 3,
+        "site_id": 1,
+        "supersedes_seq": 0
+      },
+      "scope": "mesh",
+      "seq": 2,
+      "sig_hex": "f127aba5423c2648c8ec080afad8c57dbd5c833c22a9c8e0ab9dd4cf76ab67aa27d841d586cac741101101529866c913acc231c8b48239709a6ffaccd8bf850f",
+      "ttl_s": 0,
+      "type": "need"
+    },
+    {
+      "author": {
+        "author_id_hex": "fae22e0fada6e979",
+        "role_name": "facility",
+        "subject_id": 1
+      },
+      "body_hex": "0a08fae22e0fada6e9791003196a00102646709e01721b08011001180c207830033a0f7a6f737461c5826f206e6120322068",
+      "class": 0,
+      "hlc": 116654086946816106,
+      "hlc_counter": 106,
+      "hlc_ms": 1780000106000,
+      "kind": 14,
+      "name": "need_lasts_120",
+      "payload": {
+        "lasts_min": 120,
+        "life_threat": false,
+        "note": "zostało na 2 h",
+        "product": 1,
+        "qty": 12,
+        "rate_per_h": 3,
+        "site_id": 1,
+        "supersedes_seq": 0
+      },
+      "scope": "mesh",
+      "seq": 3,
+      "sig_hex": "75574ee30532fb90caba16f804eed0d058b2ff0ef5b3d15b95140ce0464c43d4360967d52100a88277863175248310f083f004ee16753ec99685a3b80bf0f50a",
+      "ttl_s": 0,
+      "type": "need"
+    },
+    {
+      "author": {
+        "author_id_hex": "fae22e0fada6e979",
+        "role_name": "facility",
+        "subject_id": 1
+      },
+      "body_hex": "0a08fae22e0fada6e9791004196b00f82946709e01720a08011001180c20793003",
+      "class": 1,
+      "hlc": 116654087012352107,
+      "hlc_counter": 107,
+      "hlc_ms": 1780000107000,
+      "kind": 14,
+      "name": "need_lasts_121",
+      "payload": {
+        "lasts_min": 121,
+        "life_threat": false,
+        "note": "",
+        "product": 1,
+        "qty": 12,
+        "rate_per_h": 3,
+        "site_id": 1,
+        "supersedes_seq": 0
+      },
+      "scope": "mesh",
+      "seq": 4,
+      "sig_hex": "fd9e01b5eb9f0f6704177ebdc9336f61b30046235d38d48def27bae4ae5370bbfa4ebaf061d390842164879838c74ab6af090c9892134ad70bd0685bc6861001",
+      "ttl_s": 0,
+      "type": "need"
+    },
+    {
+      "author": {
+        "author_id_hex": "04d405f7f7e5ee74",
+        "role_name": "hq",
+        "subject_id": 0
+      },
+      "body_hex": "0a0804d405f7f7e5ee74100d196c00e02d46709e017a220807100218012208a1b2c3d4e5f60718282a30033803400448015090e6e2d0065801",
+      "class": 0,
+      "hlc": 116654087077888108,
+      "hlc_counter": 108,
+      "hlc_ms": 1780000108000,
+      "kind": 15,
+      "name": "order_critical",
+      "payload": {
+        "critical": true,
+        "deadline_s": 1780003600,
+        "from_site": 4,
+        "need_author": "a1b2c3d4e5f60718",
+        "need_seq": 42,
+        "order_id": 7,
+        "product": 3,
+        "qty": 3,
+        "status": 1,
+        "to_site": 1,
+        "version": 2
+      },
+      "scope": "mesh",
+      "seq": 13,
+      "sig_hex": "0c3aee13b927550bbd621c206fb01376d33a1379e20958483c8a572e1529742061f760cc80e8b984062d1e6fe4b01153524689fff6788aa59c02f1ace9823b00",
+      "ttl_s": 0,
+      "type": "order"
+    },
+    {
+      "author": {
+        "author_id_hex": "04d405f7f7e5ee74",
+        "role_name": "hq",
+        "subject_id": 0
+      },
+      "body_hex": "0a0804d405f7f7e5ee74100e196d00c83146709e017a200807100218012208a1b2c3d4e5f60718282a30033803400448015090e6e2d006",
+      "class": 1,
+      "hlc": 116654087143424109,
+      "hlc_counter": 109,
+      "hlc_ms": 1780000109000,
+      "kind": 15,
+      "name": "order_normal",
+      "payload": {
+        "critical": false,
+        "deadline_s": 1780003600,
+        "from_site": 4,
+        "need_author": "a1b2c3d4e5f60718",
+        "need_seq": 42,
+        "order_id": 7,
+        "product": 3,
+        "qty": 3,
+        "status": 1,
+        "to_site": 1,
+        "version": 2
+      },
+      "scope": "mesh",
+      "seq": 14,
+      "sig_hex": "8378d1fb65b8d7e772887a01e31e7620f9e4d43b077aa3562ce99df43f3774f764fa69c48c362cb51371da942d68e43dfd35f729b150fb22e67f57b362129403",
+      "ttl_s": 0,
+      "type": "order"
+    },
+    {
+      "author": {
+        "author_id_hex": "04d405f7f7e5ee74",
+        "role_name": "hq",
+        "subject_id": 0
+      },
+      "body_hex": "0a0804d405f7f7e5ee74100f196e00b03546709e018a0116080b100118072001320c080110021809200430044001",
+      "class": 1,
+      "hlc": 116654087208960110,
+      "hlc_counter": 110,
+      "hlc_ms": 1780000110000,
+      "kind": 17,
+      "name": "proposal",
+      "payload": {
+        "kind": 1,
+        "order_id": 7,
+        "position": 0,
+        "proposal_id": 11,
+        "vehicle_id": 1,
+        "why": {
+          "alt_vehicle_id": 2,
+          "code": 1,
+          "critical": true,
+          "delta_min": 9,
+          "far_source": false,
+          "free_units": 4,
+          "refused_carrier_id": 0,
+          "source_site": 4
+        }
+      },
+      "scope": "mesh",
+      "seq": 15,
+      "sig_hex": "84c65b169f1d535e51b84a39ac9306cb04e37880f87d86ac9694a821da19205ae049e665eaea18b3410fe84fed9e1c4cebbaedfe6a013a119901c00c1a517700",
+      "ttl_s": 0,
+      "type": "proposal"
+    },
+    {
+      "author": {
+        "author_id_hex": "5b4eca50f6b7396d",
+        "role_name": "driver",
+        "subject_id": 1
+      },
+      "body_hex": "0a085b4eca50f6b7396d1001196f00983946709e01920104080b1001",
+      "class": 1,
+      "hlc": 116654087274496111,
+      "hlc_counter": 111,
+      "hlc_ms": 1780000111000,
+      "kind": 18,
+      "name": "proposal_answer",
+      "payload": {
+        "accept": true,
+        "proposal_id": 11
+      },
+      "scope": "mesh",
+      "seq": 1,
+      "sig_hex": "02eaaeac123b76a5317e3f852c41af0ce0f04b7ec250a0e8cf51c1e51348a89dc68b5c78e1803604125f53ff4d40d03947fb642d9311ac0f6db782168a6ae609",
+      "ttl_s": 0,
+      "type": "proposal_answer"
+    },
+    {
+      "author": {
+        "author_id_hex": "5b4eca50f6b7396d",
+        "role_name": "driver",
+        "subject_id": 1
+      },
+      "body_hex": "0a085b4eca50f6b7396d1002197000803d46709e019a010408071001",
+      "class": 1,
+      "hlc": 116654087340032112,
+      "hlc_counter": 112,
+      "hlc_ms": 1780000112000,
+      "kind": 19,
+      "name": "order_progress",
+      "payload": {
+        "order_id": 7,
+        "stage": 1
+      },
+      "scope": "mesh",
+      "seq": 2,
+      "sig_hex": "3dedd43517277187170ff7987c885389fc7d33b9ec8c766659bcffba9cf23e483193fe0b06871f22270a13dbd1fe744112c27b9ec2a69e872b18986eed498d00",
+      "ttl_s": 0,
+      "type": "order_progress"
+    },
+    {
+      "author": {
+        "author_id_hex": "fae22e0fada6e979",
+        "role_name": "facility",
+        "subject_id": 1
+      },
+      "body_hex": "0a08fae22e0fada6e9791005197100684146709e01a201070807100318e003",
+      "class": 1,
+      "hlc": 116654087405568113,
+      "hlc_counter": 113,
+      "hlc_ms": 1780000113000,
+      "kind": 20,
+      "name": "delivery_confirmed",
+      "payload": {
+        "lasts_min": 480,
+        "order_id": 7,
+        "qty_received": 3
+      },
+      "scope": "mesh",
+      "seq": 5,
+      "sig_hex": "f07d8984c9b7a9294c69751dd08e2bf2dea9b8dfb7b0722b7ae7be363c5c02276e2befa9e21c2fd1ff2d4b2f0ac1111ce979b07caaf24d0b7291a349a7844501",
+      "ttl_s": 0,
+      "type": "delivery_confirmed"
+    },
+    {
+      "author": {
+        "author_id_hex": "5b4eca50f6b7396d",
+        "role_name": "driver",
+        "subject_id": 1
+      },
+      "body_hex": "0a085b4eca50f6b7396d1003197200504546709e0120a038aa010f08d209100220f4c8fd0428c8bf8002",
+      "class": 2,
+      "hlc": 116654087471104114,
+      "hlc_counter": 114,
+      "hlc_ms": 1780000114000,
+      "kind": 21,
+      "name": "obstruction_driver",
+      "payload": {
+        "edge_id": 1234,
+        "kind": 2,
+        "lat_e5": 5222970,
+        "lon_e5": 2101220,
+        "passable": false
+      },
+      "scope": "mesh",
+      "seq": 3,
+      "sig_hex": "299a1dba4d3d620768528e829a4769116dc14334d8fa1ba03e4194e117f36be1d83bd89204c8f80873cff7042e26396ec564a817abe65c6f87142e39313f6b0f",
+      "ttl_s": 7200,
+      "type": "obstruction"
+    },
+    {
+      "author": {
+        "author_id_hex": "93a42c18c938d597",
+        "role_name": "dispatcher",
+        "subject_id": 1
+      },
+      "body_hex": "0a0893a42c18c938d5971001197300384946709e0120d804aa010f08d209100220f4c8fd0428c8bf8002",
+      "class": 2,
+      "hlc": 116654087536640115,
+      "hlc_counter": 115,
+      "hlc_ms": 1780000115000,
+      "kind": 21,
+      "name": "obstruction_dispatcher_demo_ttl",
+      "payload": {
+        "edge_id": 1234,
+        "kind": 2,
+        "lat_e5": 5222970,
+        "lon_e5": 2101220,
+        "passable": false
+      },
+      "scope": "mesh",
+      "seq": 1,
+      "sig_hex": "d0e249ea6a526f11c48198311ffaee7ff75b733ef8ef0a6095903d238cec84f277d7eaaa69f9ac14c73af80f9302ad7596992b5f90dc6780d6df7c87c9f02f08",
+      "ttl_s": 600,
+      "type": "obstruction"
+    },
+    {
+      "author": {
+        "author_id_hex": "fae22e0fada6e979",
+        "role_name": "facility",
+        "subject_id": 1
+      },
+      "body_hex": "0a08fae22e0fada6e9791006197400204d46709e012080a305ba011b1219437a7920646f6a65647a69656369652070727a65642031383f",
+      "class": 4,
+      "hlc": 116654087602176116,
+      "hlc_counter": 116,
+      "hlc_ms": 1780000116000,
+      "kind": 23,
+      "name": "chat",
+      "payload": {
+        "text": "Czy dojedziecie przed 18?",
+        "to": ""
+      },
+      "scope": "mesh",
+      "seq": 6,
+      "sig_hex": "31059df70ef0fcb5e7fe9b5ad2894c0da472a1ad0c34aca474079995aed277f17b9c3eec0dadaf896833397c30e16b9d4a95c48f202c4ef3c4b28f3daf63060e",
+      "ttl_s": 86400,
+      "type": "chat"
+    },
+    {
+      "author": {
+        "author_id_hex": "04d405f7f7e5ee74",
+        "role_name": "hq",
+        "subject_id": 0
+      },
+      "body_hex": "0a0804d405f7f7e5ee741010197500085146709e012080a305c201140a10416c61726d20706f776f647a696f77791001",
+      "class": 0,
+      "hlc": 116654087667712117,
+      "hlc_counter": 117,
+      "hlc_ms": 1780000117000,
+      "kind": 24,
+      "name": "announcement_alarm",
+      "payload": {
+        "alarm": true,
+        "text": "Alarm powodziowy"
+      },
+      "scope": "mesh",
+      "seq": 16,
+      "sig_hex": "9c20717d45baf6a499131fd371b18d37d44bc70ffa74d687f119cb9c760376ffe8638e4325ef33206f4dcaaf0cc0b0da55958bd6eaf387f4ae0b73fac0910702",
+      "ttl_s": 86400,
+      "type": "announcement"
+    },
+    {
+      "author": {
+        "author_id_hex": "04d405f7f7e5ee74",
+        "role_name": "hq",
+        "subject_id": 0
+      },
+      "body_hex": "0a0804d405f7f7e5ee741011197600f05446709e012080a305c201120a105a6269c3b3726b61206f2031363a3030",
+      "class": 3,
+      "hlc": 116654087733248118,
+      "hlc_counter": 118,
+      "hlc_ms": 1780000118000,
+      "kind": 24,
+      "name": "announcement_plain",
+      "payload": {
+        "alarm": false,
+        "text": "Zbiórka o 16:00"
+      },
+      "scope": "mesh",
+      "seq": 17,
+      "sig_hex": "97ac2e3a85181d10fc41ff75567ce1dd6dd3854bf16142250da04b6583a8b8f0f67615a158fdeb17f523d54c003df45cba91269eeec434d39568c3edff6d2c00",
+      "ttl_s": 86400,
+      "type": "announcement"
+    },
+    {
+      "author": {
+        "author_id_hex": "5b4eca50f6b7396d",
+        "role_name": "driver",
+        "subject_id": 1
+      },
+      "body_hex": "0a085b4eca50f6b7396d1004197700d85846709e0120d804ca010c080110c0d0fd0418a3132047",
+      "class": 5,
+      "hlc": 116654087798784119,
+      "hlc_counter": 119,
+      "hlc_ms": 1780000119000,
+      "kind": 25,
+      "name": "beacon",
+      "payload": {
+        "battery_pct": 71,
+        "lat_e5": 5223456,
+        "lon_e5": -1234,
+        "vehicle_id": 1
+      },
+      "scope": "mesh",
+      "seq": 4,
+      "sig_hex": "a6461797ee7804383b25f1f7f7d27b5765c6cd174414930dd0373635d18189f02160d247f5cafb70ca4c1c4716a298c5d7b264aca9b158c53e28431b8c4d120d",
+      "ttl_s": 600,
+      "type": "beacon"
+    },
+    {
+      "author": {
+        "author_id_hex": "3730dd2d60be84bf",
+        "role_name": "warehouse",
+        "subject_id": 1
+      },
+      "body_hex": "0a083730dd2d60be84bf1001197800c05c46709e01c202070801100218fa01",
+      "class": 1,
+      "hlc": 116654087864320120,
+      "hlc_counter": 120,
+      "hlc_ms": 1780000120000,
+      "kind": 40,
+      "name": "stock_set_warehouse",
+      "payload": {
+        "product": 2,
+        "qty": 250,
+        "site_id": 1
+      },
+      "scope": "direct",
+      "seq": 1,
+      "sig_hex": "c4b595bf6243fd3f5039a7fcf66b5b3f8ac9afb489c237e09412799ad48b32587a4d3eac11d87cd77db592f1ac2fad6cb66d0e25ceb9524690638e302fa2220c",
+      "ttl_s": 0,
+      "type": "stock_set"
+    },
+    {
+      "author": {
+        "author_id_hex": "04d405f7f7e5ee74",
+        "role_name": "hq",
+        "subject_id": 0
+      },
+      "body_hex": "0a0804d405f7f7e5ee741012197900a86046709e01c2020408021004",
+      "class": 1,
+      "hlc": 116654087929856121,
+      "hlc_counter": 121,
+      "hlc_ms": 1780000121000,
+      "kind": 40,
+      "name": "stock_set_hq",
+      "payload": {
+        "product": 4,
+        "qty": 0,
+        "site_id": 2
+      },
+      "scope": "direct",
+      "seq": 18,
+      "sig_hex": "a38a90e1c75ff52a4f38a71a7c8c747942cc9f39ba4cd5ba13c94608604a61705ad8e2f3da2578642f5302379574880247120f2a900a5396e7a97605cbf1f80a",
+      "ttl_s": 0,
+      "type": "stock_set"
+    },
+    {
+      "author": {
+        "author_id_hex": "04d405f7f7e5ee74",
+        "role_name": "hq",
+        "subject_id": 0
+      },
+      "body_hex": "0a0804d405f7f7e5ee741013197a00906446709e01ca020c080510071801200128043078",
+      "class": 9,
+      "hlc": 116654087995392122,
+      "hlc_counter": 122,
+      "hlc_ms": 1780000122000,
+      "kind": 41,
+      "name": "offer_issued",
+      "payload": {
+        "carrier_id": 1,
+        "from_site": 4,
+        "offer_id": 5,
+        "order_id": 7,
+        "timeout_s": 120,
+        "vehicle_id": 1
+      },
+      "scope": "server",
+      "seq": 19,
+      "sig_hex": "811bf10d7535bc0b24ddcc7dd431f59c7b9ce00ddc009f6d249bd49cd29f4739080dd721b38ff4c43f2ffdc6a33267a61a80f03b86937c1fe2e0e8b8e3355704",
+      "ttl_s": 0,
+      "type": "offer_issued"
+    },
+    {
+      "author": {
+        "author_id_hex": "93a42c18c938d597",
+        "role_name": "dispatcher",
+        "subject_id": 1
+      },
+      "body_hex": "0a0893a42c18c938d5971002197b00786846709e01d2020408051001",
+      "class": 9,
+      "hlc": 116654088060928123,
+      "hlc_counter": 123,
+      "hlc_ms": 1780000123000,
+      "kind": 42,
+      "name": "offer_answered_accept",
+      "payload": {
+        "answer": 1,
+        "offer_id": 5
+      },
+      "scope": "server",
+      "seq": 2,
+      "sig_hex": "2b0f96acf61c31080d6bdbb043e5f506c5a1e1ffea7d456be7f9286e93c371798883929b17ec618ba5ce678787b9956926cb08abd550e0bba1b7412de0281006",
+      "ttl_s": 0,
+      "type": "offer_answered"
+    },
+    {
+      "author": {
+        "author_id_hex": "04d405f7f7e5ee74",
+        "role_name": "hq",
+        "subject_id": 0
+      },
+      "body_hex": "0a0804d405f7f7e5ee741014197c00606c46709e01d2020408051003",
+      "class": 9,
+      "hlc": 116654088126464124,
+      "hlc_counter": 124,
+      "hlc_ms": 1780000124000,
+      "kind": 42,
+      "name": "offer_answered_expired",
+      "payload": {
+        "answer": 3,
+        "offer_id": 5
+      },
+      "scope": "server",
+      "seq": 20,
+      "sig_hex": "70ea61abfd2bb87266862080fbca21f588eb7dadee051cb1a38f0aafa1c9313ca71886ac986e700faec2de4cc22b243b14fdb9320aa28a3067a1364c65cd070a",
+      "ttl_s": 0,
+      "type": "offer_answered"
+    },
+    {
+      "author": {
+        "author_id_hex": "93a42c18c938d597",
+        "role_name": "dispatcher",
+        "subject_id": 1
+      },
+      "body_hex": "0a0893a42c18c938d5971003197d00487046709e01da020408011001",
+      "class": 9,
+      "hlc": 116654088192000125,
+      "hlc_counter": 125,
+      "hlc_ms": 1780000125000,
+      "kind": 43,
+      "name": "vehicle_avail",
+      "payload": {
+        "available": true,
+        "vehicle_id": 1
+      },
+      "scope": "server",
+      "seq": 3,
+      "sig_hex": "00ea1423a86e7a5f309b976e3efc91deee57adeec7088fcf1880de86623d44b09e89fbd911337dcad7b653a00dc70e514cc1f9f1bfd10a08d7006abdb7c8da05",
+      "ttl_s": 0,
+      "type": "vehicle_avail"
+    }
+  ],
+  "grants": [
+    {
+      "body_hex": "0a0804d405f7f7e5ee741001190000008844709e0152340a20906b1c74027714d2601bf9ff1c97e6c8e5dcec5cba1cab6ebfe5a1b9180a48d010021801220c646973706174636865722d31",
+      "sig_hex": "1926c13021edbc1a4fa429e7a3b7cda967c931922fb62fcc6da8873deb75f2f5a0c701f27328b1ec0a77fbc9ff155b24baa11c2f707231205ac430b21d8e0504"
+    },
+    {
+      "body_hex": "0a0804d405f7f7e5ee741002190100e88b44709e0152340a2076d555ddca2dc6c89675f8ba916e57adddc5a147a20c74de825e942dbf0e6cef10021802220c646973706174636865722d32",
+      "sig_hex": "7ade05fa52fb4fce206e2f158311b8611a6a11cd8f6f73dca6327d5fff0efb4a51bf736a1976466aaf18eaf1afc6a98a5edf24339bf60c1607bcf55aebca4106"
+    },
+    {
+      "body_hex": "0a0804d405f7f7e5ee741003190200d08f44709e0152300a20550612fb9d112cdf5e57ccefd95adb00a75e5c983f62c8d0fb15e47751c7c1a91003180122086472697665722d31",
+      "sig_hex": "f080a0ca7c89fd9d2deea3ae493d63ec1594c3e246b99254836d08ca1c79439552770e9736f5709e809a6fb4516788f5328cb4804641982c0330ab8732586e0d"
+    },
+    {
+      "body_hex": "0a0804d405f7f7e5ee741004190300b89344709e0152300a20a7b5b6d98bf2983f7306d0450534cee9120853dff0d3aaa70d6b702cef751ef51003180222086472697665722d32",
+      "sig_hex": "67fd9c7134daf5c712c6ad827264ed36f1f84f61ba1969db2ddfa454c99ecc7f9abdc9bc68236e67e6fc320964889822d7b1a78bf5f81e2ee7252129a4f1c403"
+    },
+    {
+      "body_hex": "0a0804d405f7f7e5ee741005190400a09744709e0152320a20559e98ed4294c460c303f6e226830e5848abe69a871e672604cb9bb931ead0b310041801220a666163696c6974792d31",
+      "sig_hex": "5701c2d5a8c6ca1c46dc4306ebcbbd2379f366ee1cb7de2896e698af44efdef8f3776e41f030ac3d8c2183feee6069134aaf4239cfa417a0abf3dec22e59f109"
+    },
+    {
+      "body_hex": "0a0804d405f7f7e5ee741006190500889b44709e0152320a20944d626a9aa6c12dffa1c7bdda4d65ba7625599c089a166e5369f17125b7096e10041802220a666163696c6974792d32",
+      "sig_hex": "5ef7fe358a4c3871dbdc6bfd38776b7f8d26bdeab05516de0d81173340442e22eaf3d6dd685ff87e855b0ab65b30bc6d5ea61a66bbe274e5bf1bfcb210674206"
+    },
+    {
+      "body_hex": "0a0804d405f7f7e5ee741007190600709f44709e0152330a20f94acffa7c9cb003fda71bb0b21438b05e44ad41bf87b00507339dc9b6f2b22710051801220b77617265686f7573652d31",
+      "sig_hex": "101deb8483ffd716c87e29a4b85e8cf8f28d85a86bba2c83963f98074ea342778162d40aef13b1a1c71157d1632cac8576925d21de1f1f3e9a8ab5655ba7eb08"
+    },
+    {
+      "body_hex": "0a0804d405f7f7e5ee74100819070058a344709e0152330a205affc48dc78a23004e62553b29ad83aecdc965219acc5cfe89e71e2fc11f789210051802220b77617265686f7573652d32",
+      "sig_hex": "b36cc2159db806f57a02fbc037d145efd6eb59072758237f91046a326258a389306910e70a55aa346bc581c41bb6dacd0c2981c005d793d7a485c844a0bdcc03"
+    }
+  ],
+  "hq_pubkey_hex": "b0b335548e7b5381d1bfe43b6c5b4570b2920557ba1c6e1841c8fbe03d4d1740",
+  "now_ms": 1780000060000,
+  "origin": "local"
+}

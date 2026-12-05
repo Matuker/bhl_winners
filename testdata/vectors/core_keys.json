@@ -1,0 +1,86 @@
+{
+  "demo_seed": "sztafeta-bhl-2026",
+  "keys": [
+    {
+      "author_id_hex": "04d405f7f7e5ee74",
+      "pubkey_hex": "b0b335548e7b5381d1bfe43b6c5b4570b2920557ba1c6e1841c8fbe03d4d1740",
+      "role": 1,
+      "role_name": "hq",
+      "seed_hex": "7356c0422fc9b7a3cf69d92dc204dd4f6d1480a728ac9d5bd1ab8862f140724f",
+      "seed_input": "sztafeta-demo/sztafeta-bhl-2026/hq/0",
+      "subject_id": 0
+    },
+    {
+      "author_id_hex": "93a42c18c938d597",
+      "pubkey_hex": "906b1c74027714d2601bf9ff1c97e6c8e5dcec5cba1cab6ebfe5a1b9180a48d0",
+      "role": 2,
+      "role_name": "dispatcher",
+      "seed_hex": "9dc286a7b9459411222b03fa3b48e15086240f9848e833589ba872ba9b60ecb3",
+      "seed_input": "sztafeta-demo/sztafeta-bhl-2026/dispatcher/1",
+      "subject_id": 1
+    },
+    {
+      "author_id_hex": "dabca9a88a8ee6e5",
+      "pubkey_hex": "76d555ddca2dc6c89675f8ba916e57adddc5a147a20c74de825e942dbf0e6cef",
+      "role": 2,
+      "role_name": "dispatcher",
+      "seed_hex": "f96b947e2c578ee7bc3b2356778553e10bce98b95ed2c338b833718848c379e5",
+      "seed_input": "sztafeta-demo/sztafeta-bhl-2026/dispatcher/2",
+      "subject_id": 2
+    },
+    {
+      "author_id_hex": "5b4eca50f6b7396d",
+      "pubkey_hex": "550612fb9d112cdf5e57ccefd95adb00a75e5c983f62c8d0fb15e47751c7c1a9",
+      "role": 3,
+      "role_name": "driver",
+      "seed_hex": "42819689b09d351b49bc4c073df66e02b98cabdef706f00e5c8977fa666aef66",
+      "seed_input": "sztafeta-demo/sztafeta-bhl-2026/driver/1",
+      "subject_id": 1
+    },
+    {
+      "author_id_hex": "0555e7f79a2f312b",
+      "pubkey_hex": "a7b5b6d98bf2983f7306d0450534cee9120853dff0d3aaa70d6b702cef751ef5",
+      "role": 3,
+      "role_name": "driver",
+      "seed_hex": "cbf9dcd462ae93d9ffa05a8523dbc4b33e5847c484395003e0b0168468e3e3d3",
+      "seed_input": "sztafeta-demo/sztafeta-bhl-2026/driver/2",
+      "subject_id": 2
+    },
+    {
+      "author_id_hex": "fae22e0fada6e979",
+      "pubkey_hex": "559e98ed4294c460c303f6e226830e5848abe69a871e672604cb9bb931ead0b3",
+      "role": 4,
+      "role_name": "facility",
+      "seed_hex": "793ed95e605b8003c376344278d455fc92db336d52f02e7b4ed622e9fd105c40",
+      "seed_input": "sztafeta-demo/sztafeta-bhl-2026/facility/1",
+      "subject_id": 1
+    },
+    {
+      "author_id_hex": "debd33d9551395ce",
+      "pubkey_hex": "944d626a9aa6c12dffa1c7bdda4d65ba7625599c089a166e5369f17125b7096e",
+      "role": 4,
+      "role_name": "facility",
+      "seed_hex": "bd60c9fa65bce28acedeb11a4500cbc486c24c9344d8d2ad1b7ccf5a53eb8a11",
+      "seed_input": "sztafeta-demo/sztafeta-bhl-2026/facility/2",
+      "subject_id": 2
+    },
+    {
+      "author_id_hex": "3730dd2d60be84bf",
+      "pubkey_hex": "f94acffa7c9cb003fda71bb0b21438b05e44ad41bf87b00507339dc9b6f2b227",
+      "role": 5,
+      "role_name": "warehouse",
+      "seed_hex": "bca3fdfa47f1174bdcaecae7ed5d376eefd311cc560f1098c2b764ba2b674697",
+      "seed_input": "sztafeta-demo/sztafeta-bhl-2026/warehouse/1",
+      "subject_id": 1
+    },
+    {
+      "author_id_hex": "a2c4f0c2dd5e6504",
+      "pubkey_hex": "5affc48dc78a23004e62553b29ad83aecdc965219acc5cfe89e71e2fc11f7892",
+      "role": 5,
+      "role_name": "warehouse",
+      "seed_hex": "017828f488d5f4ffb05298244084047f21d6ab6e60d8f957720ea99870e9ed31",
+      "seed_input": "sztafeta-demo/sztafeta-bhl-2026/warehouse/2",
+      "subject_id": 2
+    }
+  ]
+}
