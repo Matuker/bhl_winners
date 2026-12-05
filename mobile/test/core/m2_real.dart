@@ -117,10 +117,18 @@ Future<pb.SyncResponse> serverHandle(Node s, pb.SyncRequest req, int nowMs) asyn
   final resp = pb.SyncResponse(haveHash: hash, needHave: ch == null);
   if (!bytesEqual(hello.knownPeerHash, hash)) resp.have = sh.toProto();
   if (ch != null) {
+    ch = ch.clone();
     final all = s.store.missingFor(ch, nowMs, 0);
     final (b, n) = packFirst(all, hello.dict);
     resp.more = n < all.length;
-    if (n > 0) resp.batch = b;
+    if (n > 0) {
+      resp.batch = b;
+      // Jak w Rust (gateway.rs): wysłane zdarzenia trafiają do Have klienta przed zapamiętaniem rozmówcy.
+      for (final ev in all.sublist(0, n)) {
+        final k = eventKeyOf(ev);
+        if (k != null) ch.insert(k.author, k.seq);
+      }
+    }
     s.store.rememberPeer(Uint8List.fromList(hello.device), ch);
   }
   return resp;

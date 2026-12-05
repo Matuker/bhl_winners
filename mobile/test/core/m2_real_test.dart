@@ -161,7 +161,8 @@ void main() {
     test('sync_order.json', () async {
       final o = jsonDecode(File('../testdata/vectors/sync_order.json').readAsStringSync()) as Map<String, dynamic>;
       final now = o['now_ms'] as int;
-      final trust = Trust(real.hq.publicKey);
+      // Wektor niesie nadanie tylko dla kierowcy; placówka i magazynier są nadani przez sztab demo.
+      final trust = await trustWithGrants(real);
       final evs = (o['events'] as List).cast<Map<String, dynamic>>();
       // Nadania kluczy najpierw (są w wektorze, kind 10).
       final ordered = [...evs.where((e) => e['kind'] == 10), ...evs.where((e) => e['kind'] != 10)];
@@ -173,14 +174,24 @@ void main() {
           trust.apply(v);
           verified++;
         } on RejectException catch (x) {
-          // Jedyne dozwolone odrzucenie: zdarzenie z ttl_s, które w tym momencie już wygasło.
+          // Podpis i autor są poprawne (kontrola 2 i 3 przeszły), a dozwolone są tylko dwa odrzucenia
+          // zależne od polityki — te same, co w Rust (`Trust::verify`):
+          // - zdarzenie z ttl_s, które w tym momencie już wygasło (expired),
+          // - zdarzenia, które wektor (służy kolejności, nie autoryzacji) zawiera wbrew tabeli ról:
+          //   StockSet magazyniera 1 dla punktu 10 (kind 40) i VehicleAvail od sztabu (kind 43) — unauthorized;
+          //   odrzucenie po kontroli podpisu (3), więc podpis jest dobry.
           final ttl = e['ttl_s'] as int;
           final exp = ttl == 0 ? 0 : ((e['hlc'] as int) >> 16) + ttl * 1000;
-          expect(x.reason, Reject.expired, reason: '${e['author']}:${e['seq']}');
-          expect(exp != 0 && now >= exp, isTrue);
+          final id = '${e['author']}:${e['seq']}';
+          if (e['kind'] == 40 || e['kind'] == 43) {
+            expect(x.reason, Reject.unauthorized, reason: id);
+          } else {
+            expect(x.reason, Reject.expired, reason: id);
+            expect(exp != 0 && now >= exp, isTrue, reason: id);
+          }
         }
       }
-      expect(verified, greaterThanOrEqualTo(evs.length - 2));
+      expect(verified, evs.length - 3, reason: 'odrzucone: wygasłe (1) i niezgodne z tabelą ról (2)');
     });
 
     test('sync_compress.json', () async {
