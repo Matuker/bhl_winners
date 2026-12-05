@@ -53,6 +53,9 @@ class AppStack {
   /// Objazdy liczone lokalnie (M11); `null` bez grafu.
   final RerouteEngine? reroute;
   final KeyValueStore settings;
+
+  /// Opis uszkodzonego pliku ustawień przy starcie (`null` = bez problemu); do pokazania w UI.
+  String? get settingsProblem => settings is FileKeyValueStore ? (settings as FileKeyValueStore).loadProblem : null;
   final BeaconEmitter _beacons;
   bool _closed = false;
 
