@@ -16,6 +16,7 @@ if ($env:SZ_NATIVE -eq '1') {
     $url = if ($env:SZ_URL) { $env:SZ_URL } else { 'http://localhost:8080' }
     & cargo run -q --manifest-path server/Cargo.toml -p sz-sim -- seed --server $url --data data --file data/scenario/dane-demo.json @extra
 } else {
-    & docker compose --profile tools run --rm seed @extra
+    # Argumenty po nazwie uslugi zastepuja jej polecenie, wiec podajemy je w calosci.
+    & docker compose --profile tools run --rm seed seed --server http://server:8080 --data /app/data --file /app/data/scenario/dane-demo.json @extra
 }
 exit $LASTEXITCODE

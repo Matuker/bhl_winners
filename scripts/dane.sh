@@ -12,4 +12,6 @@ if [ "${SZ_NATIVE:-}" = "1" ]; then
   url="${SZ_URL:-http://localhost:8080}"
   exec cargo run -q --manifest-path server/Cargo.toml -p sz-sim -- seed --server "$url" --data data --file data/scenario/dane-demo.json "$@"
 fi
-exec docker compose --profile tools run --rm seed "$@"
+# Argumenty po nazwie usługi zastępują jej polecenie, więc podajemy je w całości.
+# MSYS_NO_PATHCONV: Git Bash na Windows nie może przerabiać ścieżek kontenera (/app/data) na ścieżki Windows.
+MSYS_NO_PATHCONV=1 exec docker compose --profile tools run --rm seed seed --server http://server:8080 --data /app/data --file /app/data/scenario/dane-demo.json "$@"
