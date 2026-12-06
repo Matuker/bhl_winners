@@ -14,15 +14,15 @@ import '../ui/tokens.dart';
 /// Zoom, od którego rysujemy drogi klas 5-6.
 const double schematicLocalRoadsZoom = 15;
 
-/// Kolory podkładu schematycznego (z tokenów; bez nowych barw akcentowych).
+/// Kolory podkładu schematycznego (z palety motywu; bez nowych barw akcentowych).
 abstract final class SchematicColors {
-  static const Color land = Color(0xFF0F1216);
+  static const Color land = SzColor(SzToken.schematicLand);
   static const Color outside = SzColors.background;
-  static const Color water = Color(0xFF14202B);
-  static const Color major = Color(0xFF5A6572);
-  static const Color mid = Color(0xFF3F4853);
-  static const Color minor = Color(0xFF2E353D);
-  static const Color local = Color(0xFF262C34);
+  static const Color water = SzColor(SzToken.schematicWater);
+  static const Color major = SzColor(SzToken.schematicMajor);
+  static const Color mid = SzColor(SzToken.schematicMid);
+  static const Color minor = SzColor(SzToken.schematicMinor);
+  static const Color local = SzColor(SzToken.schematicLocal);
 }
 
 /// Indeks przestrzenny odcinków grafu: siatka komórek, odcinek przypisany do komórki

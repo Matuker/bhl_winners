@@ -123,7 +123,7 @@ Pełne definicje modeli widoków (`SiteVM`, `NeedVM`, `QueueItemVM`, `ProposalVM
 
 - Lokalne zdarzenie klasy 0 albo 1 otwiera okno synchronizacji natychmiast, niezależnie od trybu.
 - Telemetria przeskoków działa tylko w trybie demo.
-- Ciemny motyw jest jedynym motywem (mniejszy pobór na ekranach OLED, lepsza czytelność w nocy).
+- Motywy: ciemny (domyślny w specyfikacji tokenów poniżej; mniejszy pobór na ekranach OLED, lepsza czytelność w nocy) i jasny (paleta jak jasny tryb panelu). Wybór „Systemowy / Ciemny / Jasny” jest w ekranie łączności, zapamiętany w ustawieniach (`ui.theme`); „Systemowy” (domyślnie) podąża za motywem systemu. Kolory tokenów poniżej to paleta ciemna; paleta jasna: `SzPalette.light` w `ui/tokens.dart`.
 - Mieszkaniec nie używa GPS w tle; pozycja służy tylko do sortowania listy „najbliżej mnie”.
 
 **Nearby Connections:** strategia `P2P_CLUSTER`, identyfikator usługi `pl.sztafeta.mesh`. Każde urządzenie jednocześnie rozgłasza i wykrywa. Połączenia są przyjmowane automatycznie: bezpieczeństwo zapewniają podpisy zdarzeń, nie łącze. Jedna ramka to jedna wiadomość typu BYTES.

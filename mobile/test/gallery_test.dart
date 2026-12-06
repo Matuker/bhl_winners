@@ -18,14 +18,17 @@ Future<void> _pumpGallery(WidgetTester tester, {required double textScale}) asyn
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
+  // ProviderScope: wzornik ma przełącznik motywu (themeChoiceProvider).
   await tester.pumpWidget(
-    MaterialApp(
-      theme: buildSztafetaTheme(),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-        child: child!,
+    ProviderScope(
+      child: MaterialApp(
+        theme: buildSztafetaTheme(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        home: const GalleryScreen(),
       ),
-      home: const GalleryScreen(),
     ),
   );
   await tester.pump();

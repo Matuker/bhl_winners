@@ -563,7 +563,7 @@ class MyPositionMarker extends StatelessWidget {
   static const double _dot = 18;
   static const double _ring = 3;
   static const double _haloOpacity = 0.16;
-  static final Color _halo = SzColors.accent.withValues(alpha: _haloOpacity);
+  static Color get _halo => SzColors.accent.withValues(alpha: _haloOpacity);
 
   @override
   Widget build(BuildContext context) {
