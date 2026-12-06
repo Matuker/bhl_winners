@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../contracts/app_repository.dart';
 import '../features/permissions/permissions_screen.dart';
 import '../ui/gallery_screen.dart';
 import '../ui/theme.dart';
 import 'background_relay.dart';
+import 'background_service.dart';
 import 'gps_source.dart';
 import 'providers.dart';
 import 'shell.dart';
@@ -32,7 +36,9 @@ class SztafetaApp extends StatelessWidget {
 }
 
 /// Ekran uprawnień przed powłoką (spec 07 §6: jedno dotknięcie). Po nadaniu uprawnień
-/// źródło GPS jest podpinane ponownie — strumień założony przy starcie, bez uprawnienia, jest pusty.
+/// źródło GPS jest podpinane ponownie — strumień założony przy starcie, bez uprawnienia, jest pusty —
+/// a na Androidzie startuje synchronizacja w tle ([BackgroundSync]: usługa pierwszoplanowa
+/// i powiadomienia), dopóki aplikacja jest jeszcze na pierwszym planie.
 class PermissionGate extends ConsumerStatefulWidget {
   const PermissionGate({super.key});
 
@@ -42,23 +48,36 @@ class PermissionGate extends ConsumerStatefulWidget {
 
 class _PermissionGateState extends ConsumerState<PermissionGate> {
   bool _granted = false;
+  BackgroundSync? _background;
   BatteryGovernor? _battery;
-
-  @override
-  void dispose() {
-    _battery?.dispose();
-    super.dispose();
-  }
 
   void _onGranted() {
     if (!mounted || _granted) return;
     final stack = ref.read(appStackProvider);
     stack?.position.useGps(geolocatorPositions());
+    // Tylko prawdziwy stos (nie dane wzorcowe); poza Androidem BackgroundSync.start zwraca null,
+    // a regulator baterii nie dostaje odczytów i nic nie robi.
     if (stack != null) {
-      BackgroundRelay.start();
+      unawaited(_startBackground(ref.read(appRepositoryProvider)));
       _battery ??= BatteryGovernor(getMode: () => stack.sync.mode, setMode: stack.sync.setSyncMode)..start();
     }
     setState(() => _granted = true);
+  }
+
+  Future<void> _startBackground(AppRepository repository) async {
+    final background = await BackgroundSync.start(repository);
+    if (!mounted) {
+      await background?.dispose();
+      return;
+    }
+    _background = background;
+  }
+
+  @override
+  void dispose() {
+    unawaited(_background?.dispose());
+    _battery?.dispose();
+    super.dispose();
   }
 
   @override

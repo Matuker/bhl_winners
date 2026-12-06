@@ -1,5 +1,6 @@
-// Praca w tle (Android): usługa pierwszoplanowa utrzymuje proces przy zgaszonym ekranie,
-// a regulator baterii przełącza tryb synchronizacji na oszczędny przy niskim poziomie.
+// Praca w tle (Android): usługa pierwszoplanowa (background_service.dart, SyncForegroundService.kt)
+// utrzymuje proces przy zgaszonym ekranie, a regulator baterii przełącza tryb synchronizacji na
+// oszczędny przy niskim poziomie.
 // Poza Androidem (Windows, testy na hoście) wszystko jest bezczynne i nie rzuca wyjątków.
 
 import 'dart:async';
@@ -9,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../contracts/models.dart';
+import 'background_service.dart';
 
 const MethodChannel _channel = MethodChannel('pl.sztafeta/radio');
 
@@ -20,38 +22,8 @@ bool get _android {
   }
 }
 
-/// Start/stop natywnej usługi pierwszoplanowej (`RelayService.kt`).
-class BackgroundRelay {
-  const BackgroundRelay._();
-
-  static Future<bool> start() async {
-    if (!_android) return false;
-    try {
-      return await _channel.invokeMethod<bool>('startRelay') ?? false;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  static Future<void> stop() async {
-    if (!_android) return;
-    try {
-      await _channel.invokeMethod<void>('stopRelay');
-    } catch (_) {}
-  }
-
-  static Future<bool> isRunning() async {
-    if (!_android) return false;
-    try {
-      return await _channel.invokeMethod<bool>('isRelayRunning') ?? false;
-    } catch (_) {
-      return false;
-    }
-  }
-}
-
 /// Czy usługa pracy w tle działa (linia stanu na ekranie Łączność).
-final relayRunningProvider = FutureProvider.autoDispose<bool>((ref) => BackgroundRelay.isRunning());
+final relayRunningProvider = FutureProvider.autoDispose<bool>((ref) => BackgroundService().isRunning());
 
 /// Odczyt baterii: procent (−1 = nieznany) i ładowanie; `null` = brak odczytu.
 typedef BatteryReader = Future<({int percent, bool charging})?> Function();
