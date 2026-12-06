@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/background_relay.dart';
 import '../../app/providers.dart';
+import '../../app/theme_choice.dart';
 import '../../contracts/models.dart';
 import '../../ui/ui.dart';
 import '../activation/demo_activation_screen.dart';
@@ -110,7 +111,8 @@ class _ConnectivityScreenState extends ConsumerState<ConnectivityScreen> {
                   .map(
                     (m) => Padding(
                       padding: const EdgeInsets.only(bottom: SzSpace.s8),
-                      child: _ModeOption(
+                      child: ChoiceOption(
+                        group: 'Tryb energii',
                         label: syncModeLabel(m),
                         detail: _modeDetail(m),
                         selected: s.mode == m,
@@ -121,6 +123,8 @@ class _ConnectivityScreenState extends ConsumerState<ConnectivityScreen> {
                   .toList(),
             ),
           ),
+          const _Section('Wygląd'),
+          const Padding(padding: _inset, child: ThemeChoiceSelector()),
           _DemoSection(
             status: s,
             drive: _drive,
@@ -327,65 +331,6 @@ class _Banner extends StatelessWidget {
             const SizedBox(height: SzSpace.s12),
             BigActionButton(label: buttonLabel, onPressed: onPressed, variant: BigActionVariant.secondary),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Opcja trybu energii. Zaznaczona: tło [SzColors.accentSubtle], ramka akcentu 2 dp i pełne kółko
-/// (kształt ikony, nie tylko kolor).
-class _ModeOption extends StatelessWidget {
-  const _ModeOption({required this.label, required this.detail, required this.selected, required this.onTap});
-
-  final String label;
-  final String detail;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final side = selected
-        ? const BorderSide(color: SzColors.accent, width: SzSize.borderSelected)
-        : const BorderSide(color: SzColors.border, width: SzSize.border);
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: 'Tryb energii: $label',
-      excludeSemantics: true,
-      child: Material(
-        color: selected ? SzColors.accentSubtle : SzColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: SzRadius.normalAll, side: side),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          splashFactory: NoSplash.splashFactory,
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: SzSize.touch),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: SzSpace.s16, vertical: SzSpace.s12),
-              child: Row(
-                children: [
-                  Icon(
-                    selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                    size: SzSize.icon,
-                    color: selected ? SzColors.accent : SzColors.textSecondary,
-                  ),
-                  const SizedBox(width: SzSpace.s16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(label, style: SzText.bodyStrong),
-                        Text(detail, style: SzText.caption),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );

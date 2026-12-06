@@ -4,7 +4,7 @@
 // `text-field` z motywów Protomaps czytnik stylu nie rysuje. Bez glifów, sprite'ów i adresów:
 // wszystko offline.
 
-import 'dart:ui' show Color;
+import 'dart:ui' show Brightness, Color;
 
 import 'package:vector_map_tiles_pmtiles/vector_map_tiles_pmtiles.dart';
 
@@ -14,14 +14,30 @@ import '../ui/tokens.dart';
 /// każda zmiana warstw wymaga nowej wersji — inaczej telefon pokaże kafle w starym stylu.
 const String sztafetaMapThemeId = 'sztafeta-v1';
 
-/// Motyw podkładu wektorowego (`Theme` z vector_tile_renderer), budowany raz przy pierwszym użyciu.
-/// Typ jest wywnioskowany: pakiet vector_tile_renderer nie jest bezpośrednią zależnością aplikacji.
-final sztafetaMapTheme = const ProtomapsThemes(
+/// Identyfikator stylu jasnego (osobny klucz kafli w pamięci podręcznej, żeby style się nie mieszały).
+const String sztafetaMapThemeLightId = 'sztafeta-light-v1';
+
+/// Motywy podkładu wektorowego (`Theme` z vector_tile_renderer) wg jasności, budowane raz przy pierwszym
+/// użyciu. Kolory są wpisywane do stylu przy budowie (`_hex`), więc każdy motyw powstaje z własnej palety,
+/// niezależnie od bieżącej. Typ jest wywnioskowany: pakiet vector_tile_renderer nie jest bezpośrednią
+/// zależnością aplikacji.
+final sztafetaMapThemes = {
+  Brightness.dark: SzTheme.runWith(
+    Brightness.dark,
+    () => _protomaps.build(sztafetaMapLayers()).copyWith(id: sztafetaMapThemeId),
+  ),
+  Brightness.light: SzTheme.runWith(
+    Brightness.light,
+    () => _protomaps.build(sztafetaMapLayers()).copyWith(id: sztafetaMapThemeLightId),
+  ),
+};
+
+const _protomaps = ProtomapsThemes(
   glyphs: '',
   sources: {
     _source: {'type': 'vector'},
   },
-).build(sztafetaMapLayers()).copyWith(id: sztafetaMapThemeId);
+);
 
 const String _source = 'protomaps';
 

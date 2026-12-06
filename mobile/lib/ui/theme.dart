@@ -1,5 +1,6 @@
-// Motyw: ciemny, jedyny. Płaskie powierzchnie, bez cieni. Poziom odcieniem, ramka tylko przy
-// elementach interaktywnych (pola, przyciski drugorzędne). Główny przycisk jasny z ciemnym tekstem.
+// Motyw: ciemny albo jasny (wg bieżącej palety, [SzTheme]). Płaskie powierzchnie, bez cieni. Poziom odcieniem,
+// ramka tylko przy elementach interaktywnych (pola, przyciski drugorzędne). Główny przycisk kontrastowy do tła.
+// Funkcję wywołuje się po ustawieniu jasności ([SzTheme.apply]); kolory tokenów i tak są czytane przy malowaniu.
 
 import 'package:flutter/material.dart';
 
@@ -9,7 +10,8 @@ import 'tokens.dart';
 const double _selectionAlpha = 0.35;
 
 ThemeData buildSztafetaTheme() {
-  const scheme = ColorScheme.dark(
+  final isLight = SzTheme.brightness == Brightness.light;
+  final scheme = (isLight ? ColorScheme.light : ColorScheme.dark)(
     primary: SzColors.accent,
     onPrimary: SzColors.background,
     secondary: SzColors.accent,
@@ -50,7 +52,7 @@ ThemeData buildSztafetaTheme() {
 
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: SzTheme.brightness,
     colorScheme: scheme,
     fontFamily: SzText.family,
     textTheme: textTheme,

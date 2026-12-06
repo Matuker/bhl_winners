@@ -4,6 +4,7 @@ export 'age_tag.dart';
 export 'availability_chip.dart';
 export 'big_action_button.dart';
 export 'bottom_nav.dart';
+export 'choice_option.dart';
 export 'connectivity_bar.dart';
 export 'countdown.dart';
 export 'credibility_bar.dart';

@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../app/theme_choice.dart';
 import '../contracts/models.dart';
 import 'ui.dart';
 
@@ -37,6 +38,9 @@ class GalleryScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: SzSpace.s48),
           children: [
+            _section('Wygląd (motyw)'),
+            _padded(const ThemeChoiceSelector()),
+
             _section('Kolory'),
             _padded(const _Swatches()),
 

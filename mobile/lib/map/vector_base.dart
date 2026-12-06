@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 import 'package:vector_map_tiles_pmtiles/vector_map_tiles_pmtiles.dart';
 
+import '../ui/tokens.dart';
 import 'map_style.dart';
 
 /// Ścieżka zasobu z kaflami.
@@ -95,7 +96,7 @@ class VectorBaseLayer extends StatelessWidget {
     if (tiles == null) return fallback;
 
     return VectorTileLayer(
-      theme: sztafetaMapTheme,
+      theme: sztafetaMapThemes[SzTheme.brightness]!,
       tileProviders: TileProviders({'protomaps': tiles}),
       fileCacheTtl: fileCacheTtl,
       maximumZoom: maximumZoom,

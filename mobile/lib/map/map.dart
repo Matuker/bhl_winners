@@ -10,7 +10,7 @@ export 'map_markers.dart'
         SiteMarker,
         placeMapLabels,
         stateWordZoom;
-export 'map_style.dart' show sztafetaMapLayers, sztafetaMapTheme, sztafetaMapThemeId;
+export 'map_style.dart' show sztafetaMapLayers, sztafetaMapThemes, sztafetaMapThemeId, sztafetaMapThemeLightId;
 export 'route_transition.dart' show MapLineStyle, MeasuredLine, RouteOverlay, sameRouteLine;
 export 'schematic_layer.dart' show SchematicBaseLayer, SchematicColors, SchematicIndex;
 export 'sztafeta_map.dart';
