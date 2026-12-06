@@ -23,7 +23,9 @@ LatLng _ll(GeoPoint p) => LatLng(p.lat, p.lon);
 
 /// Mapa offline: podkład, trasy, utrudnienia, punkty pomocy i moja pozycja.
 class SztafetaMap extends StatefulWidget {
-  /// Graf drogowy: źródło podkładu schematycznego i `maxBounds` (bbox grafu).
+  /// Graf drogowy: źródło podkładu schematycznego i obszar operacyjny (bbox grafu), na który
+  /// mapa otwiera się bez treści. Granice kamery: zasięg pliku kafli, a na podkładzie
+  /// schematycznym bbox grafu.
   final RoadGraph graph;
   final MapBase base;
   final List<SiteVM> sites;
@@ -77,6 +79,9 @@ class _SztafetaMapState extends State<SztafetaMap> {
 
   late SchematicIndex _index = SchematicIndex.build(widget.graph);
   Future<PmTilesVectorTileProvider>? _vector;
+
+  /// Zasięg otwartego pliku kafli; `null`, dopóki plik się nie otworzy (wtedy granicą jest graf).
+  LatLngBounds? _tileBounds;
   MapController? _ownController;
 
   /// Użytkownik przesunął mapę po ostatnim automatycznym dopasowaniu kadru.
@@ -122,13 +127,31 @@ class _SztafetaMapState extends State<SztafetaMap> {
 
   void _prepareVector() {
     if (widget.base != MapBase.vector) return;
-    _vector ??= (widget.vectorSource ?? VectorBaseSource.sharedProvider)();
+    if (_vector != null) return;
+
+    final opened = widget.vectorSource == null ? VectorBaseSource.opened : null;
+    if (opened != null) _tileBounds = VectorBaseSource.boundsOf(opened);
+    final vector = _vector = (widget.vectorSource ?? VectorBaseSource.sharedProvider)();
+    vector.then((provider) {
+      if (!mounted || _vector != vector) return;
+      setState(() => _tileBounds = VectorBaseSource.boundsOf(provider));
+    }, onError: (Object _) {}); // bez pliku kafli zostaje podkład schematyczny i granice grafu
   }
 
-  LatLngBounds get _maxBounds {
+  /// Obszar operacyjny: bbox grafu drogowego.
+  LatLngBounds get _graphBounds {
     final b = widget.graph.bbox;
 
     return LatLngBounds(LatLng(b.minLat, b.minLon), LatLng(b.maxLat, b.maxLon));
+  }
+
+  /// Dokąd wolno przesunąć środek mapy: zasięg podkładu wektorowego (szerszy niż graf), a bez
+  /// niego obszar grafu.
+  LatLngBounds get _cameraBounds {
+    final tiles = widget.base == MapBase.vector ? _tileBounds : null;
+    if (tiles == null) return _graphBounds;
+
+    return LatLngBounds(tiles.southWest, tiles.northEast)..extendBounds(_graphBounds);
   }
 
   List<LatLng> _routePoints() => [...?widget.currentRoute?.line.map(_ll), ...?widget.proposedRoute?.line.map(_ll)];
@@ -142,7 +165,7 @@ class _SztafetaMapState extends State<SztafetaMap> {
       if (me != null) _ll(me),
       ..._routePoints(),
     ];
-    if (pts.isEmpty) return CameraFit.bounds(bounds: _maxBounds);
+    if (pts.isEmpty) return CameraFit.bounds(bounds: _graphBounds);
 
     return CameraFit.coordinates(coordinates: pts, padding: widget.fitPadding, maxZoom: _fitMaxZoom);
   }
@@ -151,12 +174,12 @@ class _SztafetaMapState extends State<SztafetaMap> {
   Widget build(BuildContext context) {
     final onMapTap = widget.onMapTap;
     final options = MapOptions(
-      initialCenter: _maxBounds.center,
+      initialCenter: _graphBounds.center,
       initialZoom: _initialZoom,
       initialCameraFit: _initialFit(),
       minZoom: _minZoom,
       maxZoom: _maxZoom,
-      cameraConstraint: CameraConstraint.containCenter(bounds: _maxBounds),
+      cameraConstraint: CameraConstraint.containCenter(bounds: _cameraBounds),
       backgroundColor: SzColors.background,
       interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
       onPositionChanged: _onPositionChanged,

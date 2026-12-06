@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as m;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sztafeta/map/map.dart' show pmtilesAsset;
 import 'package:sztafeta/routing/routing.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 import 'package:vector_map_tiles_pmtiles/vector_map_tiles_pmtiles.dart';
@@ -22,8 +23,8 @@ void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     graph = RoadGraph.load(await File('../data/graph/warszawa.szg').readAsBytes());
-    // plik z data/tiles (ten sam, który jest zasobem aplikacji); otwarcie bez sieci
-    provider = await PmTilesVectorTileProvider.fromSource('assets/map/warszawa.pmtiles');
+    // plik z data/tiles/region.pmtiles (ten sam, który jest zasobem aplikacji); otwarcie bez sieci
+    provider = await PmTilesVectorTileProvider.fromSource(pmtilesAsset);
   });
 
   test('PMTiles otwiera się i zwraca kafel dla środka bbox grafu', () async {

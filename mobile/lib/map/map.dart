@@ -14,4 +14,4 @@ export 'map_style.dart' show sztafetaMapLayers, sztafetaMapTheme, sztafetaMapThe
 export 'route_transition.dart' show MapLineStyle, MeasuredLine, RouteOverlay, sameRouteLine;
 export 'schematic_layer.dart' show SchematicBaseLayer, SchematicColors, SchematicIndex;
 export 'sztafeta_map.dart';
-export 'vector_base.dart' show VectorBaseLayer, VectorBaseSource, pmtilesAsset;
+export 'vector_base.dart' show VectorBaseLayer, VectorBaseSource, pmtilesAsset, pmtilesAssetBytes;

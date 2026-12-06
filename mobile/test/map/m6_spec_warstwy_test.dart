@@ -139,7 +139,7 @@ void main() {
     });
 
     test('wbudowany plik kafli istnieje, a źródło to zasób aplikacji', () {
-      expect(File('assets/map/warszawa.pmtiles').existsSync(), isTrue);
+      expect(File(pmtilesAsset).existsSync(), isTrue);
       expect(File('assets/map/warszawa.szg').existsSync(), isTrue);
     });
   });

@@ -63,7 +63,8 @@ build_tiles() {
   "$pm" extract "https://build.protomaps.com/$build.pmtiles" "$ROOT/data/tiles/warszawa.pmtiles" \
     --bbox="$lo0,$la0,$lo1,$la1" --maxzoom="$MAXZOOM"
   ls -l "$ROOT/data/tiles/warszawa.pmtiles"
-  # Szerszy podkład dla panelu web (cała Warszawa z okolicami); telefon zostaje przy mniejszym pliku.
+  # Szerszy podkład (cała Warszawa z okolicami) dla panelu web i aplikacji: po zmianie skopiuj go do
+  # mobile/assets/map/region.pmtiles i popraw pmtilesAssetBytes w mobile/lib/map/vector_base.dart.
   IFS=, read -r la0 lo0 la1 lo1 <<<"$REGION_BBOX"
   "$pm" extract "https://build.protomaps.com/$build.pmtiles" "$ROOT/data/tiles/region.pmtiles" \n    --bbox="$lo0,$la0,$lo1,$la1" --maxzoom="$MAXZOOM"
   ls -l "$ROOT/data/tiles/region.pmtiles"

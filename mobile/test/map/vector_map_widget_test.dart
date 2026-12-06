@@ -25,7 +25,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(412, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final provider = (await tester.runAsync(
-      () => PmTilesVectorTileProvider.fromSource('assets/map/warszawa.pmtiles'),
+      () => PmTilesVectorTileProvider.fromSource(pmtilesAsset),
     ))!;
     const center = GeoPoint(52.2297, 21.0122);
     await tester.pumpWidget(
