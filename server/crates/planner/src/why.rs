@@ -40,6 +40,10 @@ pub fn render_why(s: &WhySpec, n: &WhyNames) -> String {
             "{head}: {} odmówił; zaakceptowane trasy bez zmian",
             n.refused_carrier
         ),
+        WhyKind::AfterExpiry => format!(
+            "{head}: {} nie odpowiedział w terminie; zaakceptowane trasy bez zmian",
+            n.refused_carrier
+        ),
         WhyKind::Unchanged => format!("{head}: bez zmian względem poprzedniego planu"),
         WhyKind::OnlyAvailable => format!("{head}: jedyny dostępny pojazd"),
     };

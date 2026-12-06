@@ -263,8 +263,7 @@ fn finish_plan(core: &mut Core, r: PlanReady) {
     core.orch.route_lines = r.route_lines;
     let keys: BTreeSet<&str> = r.plan.items.iter().filter(|i| !i.frozen).map(|i| i.order_key.as_str()).collect();
     core.plan_approved.retain(|k| keys.contains(k.as_str()));
-    let mut plan = r.plan;
-    offers::fix_expired_why(core, &mut plan);
+    let plan = r.plan;
     core.plan = Some(plan);
     core.touch();
     // Reguła `auto_reoffer` działa tylko na planie liczonym już po ostatniej zmianie.

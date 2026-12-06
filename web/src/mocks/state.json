@@ -155,11 +155,12 @@
    "lon": 21.0447,
    "contact": "kierownik 22 555 03 01",
    "status": {
-    "avail": "full",
+    "avail": "limited",
     "lacking": [
      "food"
     ],
-    "note": "Komplet miejsc",
+    "note": "Ostatnie miejsca",
+    "free_places": 12,
     "info": {
      "at_ms": 1780999580000,
      "author": "bd8195316e629b65",

@@ -178,7 +178,7 @@ pub struct ItemOut  { pub order_key: String, pub vehicle_id: u32, pub carrier_id
                       pub why: String, pub why_spec: WhySpec, pub change: Change, pub frozen: bool }
 pub struct WhySpec  { pub code: WhyKind, pub alt_vehicle_id: u32, pub delta_min: u32, pub free_units: u32,
                       pub refused_carrier_id: u32, pub source_site: u32, pub far_source: bool, pub critical: bool }
-pub enum  WhyKind   { Fastest, OnlyCapacity, AfterRefusal, Unchanged, OnlyAvailable }
+pub enum  WhyKind   { Fastest, OnlyCapacity, AfterRefusal, Unchanged, OnlyAvailable, AfterExpiry }
 pub enum  Change    { New, Kept, Moved }
 pub fn solve(p: &Problem) -> Plan;
 ```

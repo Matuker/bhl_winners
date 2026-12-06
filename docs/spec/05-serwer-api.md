@@ -53,7 +53,7 @@ Aktora wskazuje nagłówek `X-Actor`: `hq` albo `carrier:<id>`. W MVP nie ma log
 | `POST /api/orders/:id/duplicate` | — | druga propozycja dla innego pojazdu |
 | `POST /api/offers/:id/answer` | `{accept: bool}` | `OfferAnswered`; wymaga `carrier:<id>` właściciela oferty |
 | `POST /api/vehicles/:id/availability` | `{available: bool}` | `VehicleAvailability` |
-| `POST /api/sites/:id/status` | `{avail, lacking, note}` | `SiteStatusSet` podpisany przez sztab |
+| `POST /api/sites/:id/status` | `{avail, lacking, note, free_places?}` (0..100000, opcjonalne) | `SiteStatusSet` podpisany przez sztab |
 | `POST /api/stock` | `{site_id, product, qty}` | `StockSet` |
 | `POST /api/obstructions` | `{lat, lon, kind, passable}` | `ObstructionObs` sztabu (przyciągnięte do najbliższego odcinka) |
 | `POST /api/keys/revoke` | `{author}` | `KeyRevoked` |
@@ -90,7 +90,7 @@ type Enrollment = { code: string; label: string; author: string; requested_at_ms
 
 type Site = { id: Id; kind: 'hospital' | 'aid_point' | 'shelter' | 'water_point' | 'warehouse';
   name: string; lat: number; lon: number; contact?: string;
-  status?: { avail: 'open' | 'limited' | 'full' | 'closed'; lacking: Product[]; note?: string; info: Info } };
+  status?: { avail: 'open' | 'limited' | 'full' | 'closed'; lacking: Product[]; note?: string; free_places?: number; info: Info } };
 
 type Need = { id: string; site_id: Id; product: Product; qty: number; lasts_min: number; life_threat: boolean;
   depletes_at_ms: number; urgency: Urgency; state: 'open' | 'ordered' | 'delivered' | 'superseded';

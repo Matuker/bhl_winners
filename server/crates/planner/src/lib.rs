@@ -46,6 +46,8 @@ pub struct OrderIn {
     pub prev: Option<Fixed>,
     pub banned_vehicles: Vec<u32>,
     pub banned_carriers: Vec<u32>,
+    /// Podzbiór `banned_carriers`: przewoźnicy, których ostatnia oferta tego zlecenia wygasła (nie została odrzucona).
+    pub expired_carriers: Vec<u32>,
     pub onboard: bool,
     /// Zlecenie ze wskazanego magazynu (`from_site`): planista rozważa wyłącznie ten magazyn.
     /// Brak towaru w nim = zlecenie nieprzydzielone (nigdy cicha zamiana na inny magazyn).
@@ -123,6 +125,8 @@ pub enum WhyKind {
     Fastest,
     OnlyCapacity,
     AfterRefusal,
+    /// Poprzednia oferta tego zlecenia wygasła (przewoźnik nie odpowiedział w terminie).
+    AfterExpiry,
     Unchanged,
     OnlyAvailable,
 }
