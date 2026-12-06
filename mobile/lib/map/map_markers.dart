@@ -1,8 +1,10 @@
-// Znaczniki nad podkładem mapy (docs/plan-ui-mobile.md §3.3, decyzje D7 i D11): końce trasy,
+// Znaczniki nad podkładem mapy (docs/plan-ui-mobile.md §3.3, decyzje D7 i D11): cel trasy,
 // punkty pomocy, utrudnienia i moja pozycja. Symbole punktów pomocy nie nachodzą na siebie ani na
-// moją pozycję i utrudnienia: przy bieżącym zoomie rozsuwają się o najmniejszą potrzebną odległość.
+// utrudnienia: przy bieżącym zoomie rozsuwają się o najmniejszą potrzebną odległość.
 // Etykiety (wiek informacji) leżą na płytkach i też nie nachodzą na siebie: pod znacznikiem,
 // przy kolizji nad nim, w ostateczności bez etykiety (wiek pokazuje wtedy karta po dotknięciu).
+// Moja pozycja niczego nie przesuwa: kropka jest rysowana na wierzchu, a miejsca i ich etykiety
+// stoją tam, gdzie stały, także gdy kierowca rusza spod punktu albo do niego dojeżdża.
 
 import 'dart:math' as math;
 
@@ -38,7 +40,7 @@ const int _separationPasses = 4;
 
 /// Rozsuwa nachodzące na siebie symbole [movable] (punkty pomocy) w pikselach bieżącego zoomu:
 /// para odsuwa się wzdłuż osi łączącej środki, każdy o połowę brakującej odległości. Symbole
-/// [fixed] (moja pozycja, utrudnienia) zostają na miejscu, a ruchomy odsuwa się od nich sam.
+/// [fixed] (utrudnienia) zostają na miejscu, a ruchomy odsuwa się od nich sam.
 /// Zwraca nowe środki w kolejności [movable]; symbole bez kolizji zostają tam, gdzie były.
 List<Offset> separateMapSymbols(List<MapSymbol> movable, List<MapSymbol> fixed) {
   final centers = [for (final s in movable) s.center];
@@ -147,9 +149,10 @@ Rect _labelRect(MapLabelRequest label, MapLabelSlot slot, TextScaler textScaler)
 
 LatLng _ll(GeoPoint p) => LatLng(p.lat, p.lon);
 
-/// Warstwa znaczników nad trasami: końce trasy, punkty pomocy, utrudnienia, moja pozycja.
+/// Warstwa znaczników nad trasami: cel trasy, punkty pomocy, utrudnienia, moja pozycja.
 /// Rozsuwanie symboli i rozmieszczenie etykiet liczy w pikselach bieżącego zoomu (przesuwanie
-/// mapy go nie zmienia, zmiana zoomu tak).
+/// mapy go nie zmienia, zmiana zoomu tak) i tylko z tego, co stoi w miejscu: moja pozycja do
+/// niego nie wchodzi, więc jej ruch nie przestawia punktów ani etykiet.
 class MapMarkersLayer extends StatelessWidget {
   const MapMarkersLayer({
     super.key,
@@ -164,13 +167,13 @@ class MapMarkersLayer extends StatelessWidget {
   final List<SiteVM> sites;
   final List<ObstructionVM> obstructions;
 
-  /// Trasa, której końce oznaczamy (odbiór i cel).
+  /// Trasa od mojej pozycji do bieżącego celu: oznaczamy jej koniec (początek to moja pozycja).
   final RouteVM? route;
   final GeoPoint? myPosition;
   final ValueChanged<SiteVM>? onSiteTap;
   final ValueChanged<ObstructionVM>? onObstructionTap;
 
-  /// Koniec trasy bliżej niż tyle pikseli od punktu pomocy nie dostaje osobnego znacznika
+  /// Cel trasy bliżej niż tyle pikseli od punktu pomocy nie dostaje osobnego znacznika
   /// (punkt na końcu trasy już go oznacza).
   static const double _endClearance = SzSize.marker;
 
@@ -179,15 +182,11 @@ class MapMarkersLayer extends StatelessWidget {
     final camera = MapCamera.of(context);
     final showStateWord = camera.zoom >= stateWordZoom;
     final me = myPosition;
-    final mePx = me == null ? null : camera.projectAtZoom(_ll(me));
     final truePx = [for (final s in sites) camera.projectAtZoom(_ll(s.pos))];
     final obstructionPx = [for (final o in obstructions) camera.projectAtZoom(_ll(o.pos))];
     final sitePx = separateMapSymbols(
       [for (final px in truePx) (center: px, radius: SzSize.marker / 2)],
-      [
-        for (final px in obstructionPx) (center: px, radius: ObstructionMarker.size / 2),
-        if (mePx != null) (center: mePx, radius: MyPositionMarker.size / 2),
-      ],
+      [for (final px in obstructionPx) (center: px, radius: ObstructionMarker.size / 2)],
     );
     final ends = _visibleEnds(camera, truePx);
 
@@ -202,7 +201,6 @@ class MapMarkersLayer extends StatelessWidget {
         for (final px in obstructionPx) Rect.fromCircle(center: px, radius: ObstructionMarker.size / 2),
         for (final px in sitePx) Rect.fromCircle(center: px, radius: SzSize.marker / 2),
         for (final end in ends) Rect.fromCircle(center: camera.projectAtZoom(end.$2), radius: RouteEndMarker.size / 2),
-        if (mePx != null) Rect.fromCircle(center: mePx, radius: MyPositionMarker.size / 2),
       ],
       textScaler: MediaQuery.textScalerOf(context),
       viewport: camera.pixelBounds,
@@ -255,15 +253,17 @@ class MapMarkersLayer extends StatelessWidget {
     );
   }
 
-  /// Końce trasy, które nie pokrywają się z punktem pomocy.
+  /// Cel trasy, o ile nie pokrywa się z punktem pomocy. Początek trasy to moja pozycja: oznacza
+  /// go kropka, a osobny znacznik przeskakiwałby za nią przy każdym przeliczeniu trasy.
   List<(RouteEnd, LatLng)> _visibleEnds(MapCamera camera, List<Offset> sitePx) {
     final line = route?.line ?? const <GeoPoint>[];
     if (line.length < 2) return const [];
 
-    return [
-      for (final (end, p) in [(RouteEnd.pickup, line.first), (RouteEnd.destination, line.last)])
-        if (!sitePx.any((s) => (s - camera.projectAtZoom(_ll(p))).distance < _endClearance)) (end, _ll(p)),
-    ];
+    final end = line.last;
+    final endPx = camera.projectAtZoom(_ll(end));
+    if (sitePx.any((s) => (s - endPx).distance < _endClearance)) return const [];
+
+    return [(RouteEnd.destination, _ll(end))];
   }
 
   VoidCallback? _siteTap(SiteVM site) {

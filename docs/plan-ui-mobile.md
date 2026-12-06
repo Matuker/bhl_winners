@@ -180,7 +180,7 @@ Plik kafli: Protomaps v4, zoom 0–14, 96 kafli, bbox 20,94–21,09 E × 52,185�
 | Trasa bieżąca | 7 dp `primaryButton`, obrys 2 dp `#0B0D10`, zaokrąglone końce |
 | Objazd proponowany | 6 dp `accent`, kreski [14, 10], obrys 1,5 dp. Rysuje się wzdłuż ulic przez `SzMotion.routeDraw`: podzbiór punktów według skumulowanej długości plus interpolowany koniec. Animacja tylko przy zmianie, nie przy pierwszej klatce, więc testy i zrzuty widzą stan końcowy. |
 | Końce trasy | odbiór: kwadrat 24 dp z `inventory_2_outlined`; cel: `flag_outlined`; jasne na ciemnym |
-| Punkty pomocy | krąg 40 dp (cel dotyku 56 dp) w kolorze `surfaceRaised`, ikona rodzaju 22 dp, pierścień 3 dp w kolorze stanu, glif stanu 18 dp w rogu, pod spodem `AgeTag(onMap: true)` na płytce. Etykiety nie mogą na siebie nachodzić; implementator wybiera najprostszy sposób, np. etykieta nad znacznikiem przy bliskim sąsiedzie. Zmiana stanu: D7. |
+| Punkty pomocy | krąg 40 dp (cel dotyku 56 dp) w kolorze `surfaceRaised`, ikona rodzaju 22 dp, pierścień 3 dp w kolorze stanu, glif stanu 18 dp w rogu, pod spodem `AgeTag(onMap: true)` na płytce. Moja pozycja nie przesuwa punktów ani etykiet (kropka jest na wierzchu), a z końców trasy oznaczany jest tylko cel (początek to moja pozycja). Etykiety nie mogą na siebie nachodzić; implementator wybiera najprostszy sposób, np. etykieta nad znacznikiem przy bliskim sąsiedzie. Zmiana stanu: D7. |
 | Znacznik utrudnienia | kwadrat 36 dp w kolorze raised, ramka 2 dp `critical`, ikona rodzaju, pod nim 3 mini-segmenty wiarygodności (zamyka otwartą sprawę 6 z `STAN-PRAC`) i wiek na płytce |
 | Moja pozycja | 18 dp `accent`, pierścień 3 dp `text`, statyczna aureola 40 dp z akcentem 16%. Bez pulsowania. |
 
