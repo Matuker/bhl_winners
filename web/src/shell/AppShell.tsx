@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Activity, Moon, Sun } from 'lucide-react';
-import { useNow, useStore } from '../store';
-import { Button, ConnectionBanner, fmtClock, Icon, CONN_LABEL } from '../ui';
+import { useStore } from '../store';
+import { Button, ConnectionBanner, Icon, CONN_LABEL } from '../ui';
 import { useTheme } from './theme';
 
 const CONN_DOT = {
@@ -11,11 +11,10 @@ const CONN_DOT = {
   mock: 'bg-accent',
 } as const;
 
-/** Wspólna powłoka: nagłówek (marka, nazwa aplikacji, miejsce na dodatek, scenariusz, połączenie, zegar), baner, treść. */
+/** Wspólna powłoka: nagłówek (marka, nazwa aplikacji, miejsce na dodatek, scenariusz, połączenie), baner, treść. */
 export function AppShell({ name, slot, children }: { name: string; slot?: ReactNode; children: ReactNode }) {
   const conn = useStore((s) => s.conn);
   const scenario = useStore((s) => s.state?.scenario.name);
-  const now = useNow();
   const [theme, setTheme] = useTheme();
   const light = theme === 'light';
   return (
@@ -33,7 +32,6 @@ export function AppShell({ name, slot, children }: { name: string; slot?: ReactN
             <span className={`inline-block size-2 rounded-full ${CONN_DOT[conn]}`} />
             {CONN_LABEL[conn]}
           </span>
-          <span className="num w-[72px] text-right text-[15px] font-medium text-text" title="Czas serwera">{fmtClock(now)}</span>
           <Button size="sm" className="w-7 px-0!" icon={light ? Moon : Sun}
             aria-label={light ? 'Tryb ciemny' : 'Tryb jasny'} title={light ? 'Tryb ciemny' : 'Tryb jasny'}
             onClick={() => setTheme(light ? 'dark' : 'light')} />
