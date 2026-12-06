@@ -224,3 +224,21 @@ fn stare_zdarzenia_po_resecie_sa_ignorowane() {
 fn events_total(st: &Value) -> u64 {
     st["stats"]["events_total"].as_u64().unwrap()
 }
+
+/// Komunikat i utrudnienie wydane przez sztab w panelu przeżywają reset demo (symulator resetuje co ~90 s),
+/// a utrudnienie trafia do kanału zdarzeń.
+#[test]
+fn komunikat_i_utrudnienie_sztabu_przezywaja_reset() {
+    let (dir, db) = tmp_db("reset-operator");
+    let srv = Srv::start(&db);
+    let a = srv.addr.clone();
+    post_ok(&a, "/api/announcements", "hq", json!({"text": "Punkt wody czynny do 20:00", "alarm": false}));
+    post_ok(&a, "/api/obstructions", "hq", json!({"lat": 52.2297, "lon": 21.0122, "kind": "debris", "passable": false}));
+    let feed = arr(&state(&a), "feed").iter().map(|f| f["text"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>();
+    assert!(feed.iter().any(|t| t.contains("gruz na drodze")), "{feed:?}");
+    post_ok(&a, "/api/demo/reset", "hq", Value::Null);
+    let st = state(&a);
+    let obs = arr(&st, "obstructions");
+    assert!(obs.iter().any(|o| o["kind"] == "debris"), "{obs:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
