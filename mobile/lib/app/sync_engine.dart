@@ -70,6 +70,9 @@ class _LinkCtx {
   /// uznałby za kolejne zaproszenie i odpowiedział własnym, bez końca).
   bool beginPending = false;
   bool closed = false;
+
+  /// Strażnik niedokończonej sesji: odpala, gdy przez `sessionStall` nie przyszła żadna ramka.
+  Timer? stall;
   StreamSubscription<Uint8List>? sub;
   Future<void> chain = Future<void>.value();
 
@@ -95,6 +98,7 @@ class SyncEngine implements SyncControl {
     this.demoPhrase = kDemoPhrase,
     this.onDriveSimulation,
     this.serverTimeout = const Duration(seconds: 8),
+    this.sessionStall = const Duration(seconds: 15),
     Duration statusEvery = const Duration(milliseconds: 100),
   })  : _settings = settings ?? MemoryKeyValueStore(),
         _http = httpClient,
@@ -125,6 +129,9 @@ class SyncEngine implements SyncControl {
   /// Wywoływane przy [setDriveSimulation] (źródło pozycji jedzie po trasie).
   final void Function(bool on)? onDriveSimulation;
   final Duration serverTimeout;
+
+  /// Po tylu sekundach bez żadnej ramki niedokończona sesja na łączu jest zaczynana od nowa.
+  final Duration sessionStall;
 
   final KeyValueStore _settings;
   final http.Client? _http;
@@ -227,6 +234,9 @@ class SyncEngine implements SyncControl {
   SyncMode get mode => _mode;
   bool get meshWindowOpen => _scheduler.meshOpen;
   int get linkCount => _links.length;
+
+  /// Łącza z niedokończoną sesją uzgadniania (diagnostyka i testy: w spoczynku ma być 0).
+  int get busyLinkCount => _links.where((c) => c.busy).length;
 
   // ───────────────────────── SyncControl ─────────────────────────
 
@@ -500,6 +510,8 @@ class SyncEngine implements SyncControl {
   Future<void> _drop(_LinkCtx ctx) async {
     if (ctx.closed) return;
     ctx.closed = true;
+    ctx.stall?.cancel();
+    ctx.stall = null;
     _absorb(ctx);
     _links.remove(ctx);
     await ctx.sub?.cancel();
@@ -527,7 +539,26 @@ class SyncEngine implements SyncControl {
     ctx.sessionJson = 0;
     final hello = s.start(node);
     _absorb(ctx);
+    _armStall(ctx);
     await _send(ctx, hello);
+  }
+
+  /// Pilnuje niedokończonej sesji na łączu. Sesja czeka na ramki rozmówcy bez własnego limitu
+  /// czasu, więc gdyby rozmówca zamilkł w połowie (zgubiona ramka, starsza wersja aplikacji, która
+  /// sama zawisła), łącze zostałoby zajęte na stałe i nie przeniosłoby już niczego. Po
+  /// [sessionStall] bez żadnej ramki zaczynamy sesję od nowa: nowe `Hello` zaczyna ją od nowa
+  /// także u rozmówcy. Każda odebrana ramka przesuwa termin, więc długi transfer nie jest przerywany.
+  void _armStall(_LinkCtx ctx) {
+    ctx.stall?.cancel();
+    ctx.stall = null;
+    if (ctx.closed || _disposed || !ctx.busy) return;
+    final watched = ctx.session;
+    ctx.stall = Timer(sessionStall, () {
+      ctx.stall = null;
+      if (ctx.closed || _disposed || !identical(ctx.session, watched) || !ctx.busy) return;
+      lastError = 'Sesja z ${ctx.link.peerId} stanęła na ${sessionStall.inSeconds} s: zaczynam ją od nowa';
+      _requestSession(ctx);
+    });
   }
 
   Future<void> _onFrame(_LinkCtx ctx, Uint8List bytes) async {
@@ -572,6 +603,7 @@ class SyncEngine implements SyncControl {
     }
     _absorbStats(s.stats, snap);
     if (!stray && out.done) _onSessionDone(ctx, s);
+    _armStall(ctx);
     _markStatus();
   }
 
