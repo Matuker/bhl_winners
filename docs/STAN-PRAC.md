@@ -1,15 +1,16 @@
 # SZTAFETA — stan prac i przekazanie
 
-Zapis stanu na **6.12.2026, ok. 00:30**. Zastępuje wcześniejsze wersje tego pliku (stan z 5.12 18:45 i 23:00 jest w historii gita, np. `git show a3a27a2:docs/STAN-PRAC.md`). Specyfikacja: [`docs/spec/`](spec/README.md), plan fal: [`docs/spec/09-plan-implementacji.md`](spec/09-plan-implementacji.md), przegląd: [`docs/OVERVIEW.md`](OVERVIEW.md).
+Zapis stanu na **6.12.2026, ok. 01:20** (koniec drugiej sesji nocnej). Zastępuje wcześniejsze wersje tego pliku (poprzedni zapis z 00:30: `git show 6bb9c7e:docs/STAN-PRAC.md`). Specyfikacja: [`docs/spec/`](spec/README.md), plan fal: [`docs/spec/09-plan-implementacji.md`](spec/09-plan-implementacji.md), przegląd: [`docs/OVERVIEW.md`](OVERVIEW.md).
 
 Pliki `docs/stan/praca-{mobile,panel,serwer}.md` to notatki trzech maszyn z popołudnia 5.12 — **nieaktualne**, zostawione jako historia. Nie kierować się nimi.
 
 ## 1. Jak wznowić
 
-1. `git pull` (zespół dopisuje pliki do `master` — patrz §7).
-2. Przeczytać §2 (zasady), §4 (odkrycia) i §5 (co dalej).
-3. Zatrzymać ewentualny działający `sz-server` (blokuje przebudowę binarki): znaleźć PID przez `netstat -ano | grep ':8080 '` i ubić **po PID**.
-4. Trzy zestawy kontrolne z §3, potem praca wg §5.
+1. **Sprawdzić miejsce na dysku: `df -h /c`.** W tej sesji dysk C: zapełnił się do zera i zatrzymał wszystkich agentów (§4 „Dysk"). Przy mniej niż ok. 10 GB nie puszczać wielu agentów budujących.
+2. `git fetch` i porównać z `origin` — lokalny `master` jest **30 commitów przed `origin/master`, niewypchnięty** (§7). Zespół pracuje też na gałęziach (`origin/ios-nearby` jest już scalona lokalnie).
+3. Przeczytać §2 (zasady), §4 (odkrycia) i §5 (co dalej).
+4. Działający `sz-server` (PID z `netstat -ano | grep ':8080 '`) blokuje przebudowę binarki serwera: ubić **po PID** przed `cargo test --workspace` albo pominąć paczkę `sz-server`.
+5. Zestawy kontrolne z §3, potem praca wg §5.
 
 ## 2. Zasady pracy ustalone z właścicielem
 
@@ -26,37 +27,49 @@ Pliki `docs/stan/praca-{mobile,panel,serwer}.md` to notatki trzech maszyn z popo
 
 Instrukcja dla każdego subagenta (sprawdzona w praktyce): zacząć od `git merge --ff-only master` (izolowane drzewo startuje ze starego commita), pisać tylko w swoich ścieżkach, `git add <jawne ścieżki>`, nie commitować `mobile/windows/flutter/generated_*` ani PNG z `mobile/test/map/goldens/`, własne procesy ubijać po PID, dostać własny port.
 
-## 3. Stan `master` (= `origin/master`)
+## 3. Stan `master` (lokalny, `c6c9fbe` + commit tego dokumentu; niewypchnięty)
 
-### Sprawdzone przez orkiestratora
+### Co doszło w tej sesji (wszystko scalone do `master`)
+
+| Obszar | Zmiana |
+|---|---|
+| iOS (zespół) | gałąź `origin/ios-nearby` scalona: projekt iOS, Nearby przez bibliotekę Google, wspólny `NearbyTransport`; iOS nie był budowany na tej maszynie; współpraca iPhone ↔ Android niesprawdzona |
+| Praca w tle | natywna usługa pierwszoplanowa `RelayService` (typ `connectedDevice`, częściowy wake lock, powiadomienie), start po bramce uprawnień; kończy się po zamknięciu aplikacji z listy ostatnich |
+| Tryb oszczędny | `BatteryGovernor`: < 20 % bez ładowania → `saver`, powrót przy ≥ 25 % albo ładowaniu; tylko z trybu `normal` (demo nietykane) |
+| Drobne w aplikacji | zły typ `server_ms` = nieudany kontakt; reset urządzenia czyści potwierdzenia; `settingsProblem` w „Łączności"; segmenty wiarygodności na znaczniku utrudnienia |
+| Panel | biblioteka `web/src/ui/`: Modal, Field, TextInput, Select, Switch (+ wzornik); `State.announcements` i lista „Wysłane" w oknie komunikatu |
+| Kontenery | E2E 14/14 ze sprawdzeniem restartu (skrypt `scripts/test.*`, osobny projekt compose, port 18080); port serwera przez `SZ_PORT` |
+| **Kontrakt** | `SiteStatusSet.free_places` (`optional uint32`), `WhyCode.AFTER_EXPIRY`; w modelach: `SiteVM.freePlaces`, `NeedVM.eta`/`etaAsOf`, `setMyStatus(..., {freePlaces})`, `Site.status.free_places` w `types.ts`. Wektory i słownik kompresji **nie były regenerowane** (pole opcjonalne, nieobecne w wektorach; w JSON-ie ładunku pomijane, gdy nieustawione — Rust i Dart) |
+| Luka: wolne miejsca | serwer (`POST /api/sites/{id}/status` z `free_places`, `State`), panel (pole w „Status punktu", etykieta znacznika), aplikacja (kontrolka −/+ u placówki dla schronienia i szpitala, liczba u mieszkańca) |
+| Luka: „nie odpowiedział" | planista rozróżnia odmowę od wygaśnięcia oferty (`expired_carriers` → `WhyKind::AfterExpiry`); łatka `offers::fix_expired_why` usunięta; szablon w Rust i Dart identyczny |
+| Luka: godzina dostawy | `mobile/lib/domain/eta.dart`: telefon placówki liczy ją z grafu (pozycja pojazdu → magazyn → placówka, 300 s na odbiór/rozładunek jak planista), z pamięcią podręczną; ekran „Moje potrzeby": „Dostawa ok. HH:mm" |
+| Luka: szacowana pozycja | panel (`web/src/map/estimate.ts`): przy kontakcie starszym niż 5 min znacznik „szacunek" na trasie, okrąg niepewności, zdanie we flocie spedytora; bez zmian w serwerze |
+| Luka: animacja strefy | strona `/strefa` — **pierwsza, uproszczona wersja**; druga wersja zlecona i przerwana przed napisaniem kodu (§5 pkt 1) |
+
+### Sprawdzone przez orkiestratora na scalonym `master`
 
 | Obszar | Komenda | Wynik |
 |---|---|---|
-| Serwer | `cd server && cargo test --workspace --no-fail-fast` | 455 zielonych, 0 czerwonych, 12 pominiętych |
-| E2E natywnie | `tests/e2e/run.sh` | kod 0: 13/14 kroków w pełni, krok 11 (restart) sprawdza skrypt — stan identyczny |
-| E2E w Dockerze | `docker compose build server` + `docker compose --profile test run --rm e2e` | 13/14, kod 0 (usługa nie sprawdza restartu) |
-| Panel | `cd web && npm test && npm run build` | 165 zielonych + 16 integracyjnych pomijanych bez serwera; budowanie zielone |
-| Panel ↔ serwer | `SZ_SERVER=http://127.0.0.1:<port> npx vitest run src/api/live.integration.test.ts` | 13 zielonych, 3 pominięte (wymagają `SZ_FEEDER`; z feederem 16/16) |
-| Aplikacja | `cd mobile && flutter analyze && flutter test` | analiza czysta; 624 zielone, 8 pominiętych, **1 czerwony świadomie** (§6 pkt 1). Po zmianie ponawiania Nearby uruchomione tylko `test/transport` (59 zielonych) — pełnego przebiegu nie powtórzono |
-| Dart ↔ serwer | `SZ_SERVER=… flutter test test/conformance` | 8 z 8 |
-| APK | `cd mobile && flutter build apk --debug` (pełna) / `-t lib/main_nearby_probe.dart` (próbna) | budują się; kopie w `dist/` (katalog poza gitem) |
-
-### Sprawdzone na urządzeniach
-
-- **Emulator (Pixel 3a, Android 14):** ekran uprawnień, synchronizacja z serwerem, mapa, prośba o rolę → nadanie → rola na telefonie, zlecenie → oferta → akceptacja firmy → propozycja → „Przyjmij” → `confirmed`, trasa kierowcy po ustawieniu pozycji. Zero wyjątków.
-- **Telefony właściciela:** Samsung SM-G990B (Android 16), SM-S928B (Android 17), Xiaomi 2201123G (Android 12).
-  - Aplikacja próbna, dwa Samsungi w trybie samolotowym: wykrycie < 1 s, połączenie ok. 7 s, 1 KB potwierdzone po 230 ms, 16 KB po 626 ms.
-  - Pełna aplikacja, łańcuch dwóch: placówka w trybie samolotowym → telefon-brama (Wi-Fi) → serwer → panel. Stan placówki i potrzeba „żywność ×4” dotarły.
-  - Łańcuch trzech (placówka → Xiaomi jako ogniwo → brama): **powiódł się** wg właściciela, ale nawiązywanie połączeń trwało długo i wymagało zbliżenia telefonów. Raz zestawione łącze trzymało ok. 30 m.
-- **Na telefonach jest wersja SPRZED zmiany ponawiania.** Nowe APK (`dist/sztafeta-debug.apk`, commit `b257004`) nie zostało wgrane ani sprawdzone na urządzeniu.
+| Aplikacja | `cd mobile && flutter analyze && flutter test` | analiza czysta; 637 zielonych, 8 pominiętych, **1 czerwony świadomie** (§6 pkt 1) |
+| Panel | `cd web && npm test && npm run build` | 168 zielonych + 16 integracyjnych pomijanych; budowanie i `check-mocks` zielone |
+| Serwer | `cd server && cargo test --workspace --exclude sz-server --no-fail-fast` | 408 zielonych, 0 czerwonych, 10 pominiętych |
+| Serwer, paczka `sz-server` | — | **nie powtórzono na scalonym `master`** (działający serwer blokuje binarkę); agent miał całość zieloną w swoim drzewie przed scaleniem i przed poprawką `json.rs` |
+| Kontenery (agent) | `test-rust`, `test-web`, E2E | 455 / 165+16 / 14 z 14 — sprzed zmiany kontraktu i luk |
+| APK | `flutter build apk --debug` | zbudowane **przed** zmianą kontraktu i lukami (`dist/sztafeta-debug.apk`, stan z gałęzi integracyjnej + iOS); po lukach nie przebudowano |
+| Emulator (Android 14) | APK jw. | usługa w tle startuje, jest pierwszoplanowa (typ `connectedDevice`), trzyma wake lock; przy zgaszonym ekranie proces pozostaje aktywny i niezamrożony; brak wyjątków |
 
 ### Niesprawdzone
 
-Zmiana ponawiania Nearby na telefonach; pełna ścieżka zlecenia (kierowca) na telefonach; widok magazyniera na urządzeniu; LAN w prawdziwej sieci Wi-Fi; panel oglądany w przeglądarce (układ, 1920×1080) — odczytano tylko treść widoku Sztab; widoki Spedytor i Topologia na prawdziwym serwerze; `test-rust`, `test-web`, `test-mobile`, `apk` w kontenerach; `scripts/demo.*` po zmianach.
+- **Na urządzeniach nic z tej sesji:** nowe APK nie było wgrywane na telefony; usługa w tle na Androidzie 16/17 i MIUI; zamknięcie aplikacji z listy ostatnich; okno zgody na powiadomienia; tryb oszczędny przy niskiej baterii.
+- **Nowe ekrany nieoglądane:** kontrolka „Wolne miejsca", „Dostawa ok. HH:mm", lista „Wysłane", pole w „Status punktu", nowe komponenty we wzorniku, szacowana pozycja na mapie sztabu (zrzut mapy WebGL przez rozszerzenie wisi). Oglądana była tylko pierwsza wersja `/strefa`.
+- **Na żywo na serwerze:** ustawienie `free_places` przez API i wygaśnięcie oferty z tekstem „nie odpowiedział w terminie" (pokryte testami, bez próby ręcznej).
+- **Wydajność:** agent zmierzył `refresh()` 85 ms przy 10 000 zdarzeń (wartość wyjściowa ok. 65 ms) — jeden przebieg na obciążonej maszynie, bez porównania z czystym `master`.
+- **Kontenery:** `test-mobile`, `apk`, profil `demo`, `scripts/demo.*` (poprawione, nieuruchomione), `scripts/test.ps1` (nieuruchomiony); wszystko po zmianie kontraktu.
+- Z poprzedniej sesji nadal: zmiana ponawiania Nearby na telefonach, pełna ścieżka zlecenia na telefonach, widok magazyniera, LAN w prawdziwej sieci, widoki panelu na prawdziwym serwerze w 1920×1080.
 
-## 4. Odkrycia z tej sesji
+## 4. Odkrycia
 
-### Kod
+### Z pierwszej sesji nocnej (5.12 wieczór – 6.12 00:30): kod
 
 1. **Błędy E2E były w scenariuszu, nie w serwerze** (krok 4: zatwierdzenie przed przeliczeniem planu; krok 10: magazyn zapamiętany sprzed ponownej oferty; porównanie po restarcie robione w trakcie przeliczania planu). Wyjątek: krok 13 — prawdziwa usterka serwera D1 (planista ignorował wskazany magazyn), naprawiona polem `OrderIn.source_lock`.
 2. **Dwa błędy wyszły dopiero na urządzeniu**, mimo zielonych testów: `LiveRepository` rzucał „Cannot fire new event” po kontakcie z serwerem (ponowne wejście w emisję; naprawione, test `test/domain/repository_reentrancy_test.dart`) oraz pełna aplikacja nigdy nie prosiła o uprawnienia (ekran był tylko w aplikacji próbnej; dodana bramka `PermissionGate` w `mobile/lib/app/app.dart`, bez testu automatycznego). Wniosek: każdą większą zmianę aplikacji sprawdzać w emulatorze.
@@ -85,45 +98,71 @@ Zmiana ponawiania Nearby na telefonach; pełna ścieżka zlecenia (kierowca) na 
 - Zrzut ekranu panelu przez rozszerzenie Chrome wisi (mapa WebGL); treść strony da się odczytać skryptem.
 - Windows: działający `sz-server.exe` blokuje przebudowę; `flutter pub get` zmienia `mobile/windows/flutter/generated_*`, pełny `flutter test` nadpisuje PNG w `mobile/test/map/goldens/` — cofać.
 
+### Z drugiej sesji nocnej (6.12, 00:30–01:20)
+
+**Zgodność z wizją zespołu** (`our input (IMPORTANT)/opis_projektu.md`): główna ścieżka spełniona; pięć luk właściciel kazał zamknąć (§3). Świadomie bez zmian: brak celowania geograficznego (komunikaty ok. 100 B trafiają do wszystkich, najważniejsze najpierw — temat na slajd „skalowanie") oraz rola firm (firma akceptuje ofertę, pojazd wskazuje planista — spec 01 §3). Demo to centrum Warszawy, a wizja mówi o utracie zasięgu na trasie — do pokrycia narracją.
+
+**Materiały zespołu** (`zenujace_fakty/`): w wizji jest błąd — zapora pękła w **Stroniu Śląskim** (15.09.2024), nie w „Ząbkach Zdroju". Slajd otwarcia w spec 11 nie ma pokrycia w materiałach („w kilka sekund znika prąd", „zalane mosty"); mocniejsze fakty ze źródłami: informacja o zaporze nie dotarła do RCB ani mieszkańców (NIK, tylko z relacji mediów), Portoryko 2017: 95,2 % stacji bazowych nie działało i ≥ 10 000 kontenerów stało w porcie, Hiszpania 2025: ratownictwo bez planu na blackout. Bez źródła: „13,5 mln użytkowników mObywatela". Niespójne liczby w naszej dokumentacji: kontakt bez zmian 118 B (README) / ok. 80 B (OVERVIEW) / 65–120 B (spec 11); zgłoszenie 103 B albo 105 B. README twierdzi, że próby Nearby nie było (była) i nie ma zrzutu ekranu, składu zespołu ani linku do APK.
+
+**Dysk.** C: (402 GB) zapełnił się do 0 MB przy sześciu równoległych agentach: stanęli na ENOSPC, Docker Desktop przestał wstawać (błąd 500), nie dało się nawet odczytać wyników komend. Pomiar: dysk wirtualny Dockera `docker_data.vhdx` **87 GB**, `~/.gradle` 8 GB, `server/target` 6 GB, emulator 5,6 GB; drzewo agenta budującego serwer 2,6–4,3 GB, budującego APK ok. 2,3 GB. Dobił go obraz Fluttera pobierany do Dockera. Wnioski: sprawdzać `df` przed rozdaniem pracy; scalone drzewa usuwać od razu; Rust budować z `CARGO_PROFILE_DEV_DEBUG=0`; agentom panelu wystarcza dowiązanie do głównego `web/node_modules`; bezpośrednie kasowanie katalogów (`rm -rf`, `rmdir /s`) jest blokowane — działają `git worktree remove --force`, `cargo clean`, `flutter clean` (git nie usuwa drzew ze zbyt długimi ścieżkami w `mobile/build` — najpierw `flutter clean`).
+
+**Kod i proces.**
+1. Zmiana kontraktu wymaga pełnego `flutter test`, nie tylko analizy: pomocnik wektorów (`mobile/test/core/m1_vectors.dart`) i `messageToMap` (`mobile/lib/core/codec.dart`) zakładały, że każde pole jest w wektorze — po dodaniu pola opcjonalnego dwa testy wektorów były czerwone do poprawki.
+2. Agent wznowiony po awarii może nie mieć w kontekście pierwotnego zlecenia (animacja strefy powstała tylko z §7 wizji) — przy wznawianiu powtarzać pełne wymagania.
+3. Gałąź agenta bez commitów wygląda dla `git branch --merged` jak scalona, choć drzewo ma niezacommitowaną pracę — przed usunięciem drzewa sprawdzać `git status` w nim.
+4. Emulator zachowuje stan między sesjami (ma rolę „Kierowca K3 (emulator)" nadaną w poprzedniej sesji).
+
 ## 5. Co dalej (kolejność proponowana)
 
-1. **Telefony:** wgrać nowe APK na trzy telefony i powtórzyć łańcuch trzech — czy szybsze ponawianie pomaga. Przed zmianami w kodzie odczytać dziennik (`adb logcat -s flutter:V`, linie `[nearby]`) z telefonu-ogniwa: czasy wykrycia, nieudane próby.
-2. **Praca przy wygaszonym ekranie:** najpierw blokada wygaszania na czas działania aplikacji (mała zmiana), ewentualnie usługa pierwszoplanowa (większa). Najbardziej prawdopodobna poprawa dla meshu w ruchu.
-3. **Pełna ścieżka na telefonach:** potrzeba → podpowiedź → zatwierdzenie w panelu → oferta → spedytor → propozycja u kierowcy → odbiór → dostawa → potwierdzenie placówki; z rolami nadawanymi z panelu. To jest właściwa próba pokazu (bramka G3, spec 11).
-4. **„Nie odpowiedział” na telefonie kierowcy:** nowy kod w proto (np. `AFTER_EXPIRY`), planista/domena, szablony aplikacji i panelu, regeneracja kodu Dart i wektorów; usunąć łatkę `fix_expired_why`. Zmiana kontraktu — wymaga zgody.
-5. **Panel:** obejrzeć trzy widoki w przeglądarce 1920×1080 na prawdziwym serwerze; akceptacja wzorników; komponenty biblioteki `web/src/ui/` (Modal, Field, Select, TextInput, Switch); typy `ApproveResult` do `types.ts`; ślad po `POST /api/announcements` w stanie.
-6. **Pokaz:** `scripts/demo.*`, próby, nagranie, zrzut ekranu i skład zespołu w README; uzgodnić README i prezentację z materiałami zespołu (§7).
-7. **Kontenery:** `test-rust`, `test-web`, `test-mobile`, `apk`; restart w usłudze `e2e`.
-8. **Drobne:** nazwy mostów w propozycji objazdu (brak nazw w grafie); segmenty wiarygodności na znaczniku utrudnienia; `settingsProblem` w interfejsie; automatyczny tryb oszczędny przy baterii < 20 %; `_bootstrap` rzuca `TypeError` przy złym typie `server_ms`; `resetDevice` nie zeruje potwierdzeń w silniku; test automatyczny dla `PermissionGate`.
+1. **Animacja `/strefa`, druga wersja.** Obecna (pętla 32 s, przechodzień + samochód) jest za prosta. Do zrobienia w `web/src/views/zone/` (stan sceny jako czysta funkcja czasu — `scene.ts`, skrypt `web/scripts/check-scene.mjs`): kierunek wg wizji §5 (sztab → wytyczne do kierowcy → odpowiedź wraca), drogi, znacznik „ostatni kontakt 14:02" i wyszarzony „szacunek" z rosnącym okręgiem, 4–5 uczestników w ciągłym ruchu, pakiet przypięty do niosącego i przekazywany tylko przy faktycznym minięciu, podpis zsynchronizowany ze zdarzeniami, wskaźnik 6 etapów, sterowanie (pauza, od początku, poprzedni/następny etap, spacja i strzałki), `prefers-reduced-motion`, kadr 16:9 czytelny z kilku metrów.
+2. **Testy po oddaniu** (inny agent niż implementator) dla funkcji z tej sesji: `eta.dart`, kontrolka wolnych miejsc (moment wysłania), `BatteryGovernor`, `estimate.ts`, `free_places` w poleceniu serwera i `State`, `AfterExpiry` w planiście, nowe komponenty UI, lista „Wysłane". Dodać wektor `site_status` z `free_places` (regeneracja wektorów po stronie Rust + zgodność Dart).
+3. **Pełna weryfikacja serwera** na scalonym `master`: ubić serwer na 8080 po PID, `cargo test --workspace --no-fail-fast`, `tests/e2e/run.sh`; próba na żywo `free_places` i wygaśnięcia oferty.
+4. **Nowe APK i telefony:** przebudować (`flutter build apk --debug`), wgrać na trzy telefony; łańcuch trzech z telefonem w kieszeni przy zgaszonym ekranie (czy usługa w tle pomaga; na Xiaomi może być potrzebne wyłączenie oszczędzania baterii dla aplikacji); pełna ścieżka zlecenia z rolami z panelu (bramka G3). Przed zmianami w kodzie odczytać `adb logcat -s flutter:V`, linie `[nearby]`.
+5. **Obejrzeć nowe ekrany** w emulatorze i przeglądarce (lista w §3 „Niesprawdzone"); zmierzyć `[PERF]` na czystej maszynie.
+6. **Dokumentacja i prezentacja:** ujednolicić liczby bajtów (README / OVERVIEW / spec 11) na podstawie pomiaru, odświeżyć README (testy, próba Nearby, adres `/strefa`, zrzut ekranu, skład zespołu, link do APK); nowy slajd otwarcia wg materiałów zespołu — po akceptacji właściciela.
+7. **Kontenery:** po zwolnieniu miejsca w Dockerze — `test-mobile`, `apk`, profil `demo` (`SZ_PORT=18081`), `scripts/test.ps1`.
+8. **Drobne (z poprzedniej listy, nadal otwarte):** nazwy mostów w propozycji objazdu; test automatyczny wyboru bramki w `main.dart`; auto-`saver` zapisuje się w ustawieniach (po ubiciu aplikacji przy niskiej baterii zostaje do ręcznej zmiany); kontrolka wolnych miejsc nie pozwala wrócić do „nie podano"; w `AnnounceDialog` treść pojawia się chwilowo dwa razy (potwierdzenie + lista); szacunek pozycji nie modeluje postojów; `eta.dart` upraszcza kolejność przystanków przy kilku zleceniach w kolejce.
 
 ## 6. Decyzje
 
 ### Czekają na właściciela
 
-1. **Aktywacja demo bez serwera:** czy ma nadawać rolę telefonowi, który nie widzi serwera ani sąsiadów (lokalny `KeyGrant` kluczem sztabu z frazy), czy zostaje jak jest (rola dopiero z nadania przez sync) i zmieniamy spec/test. Czerwony test: `mobile/test/app/m10_spec_identity_test.dart`, „aktywacja demo zastępuje rejestrację”.
-2. Akceptacja wzornika panelu (`/wzornik`) i aplikacji (`--dart-define=GALLERY=true`); wybór podkładu mapy w aplikacji.
-3. Czy usunąć zdalne gałęzie `praca/mobile`, `praca/panel`, `praca/serwer` (w całości scalone).
-4. Czy skrócić opóźnienie strony niekanonicznej w Nearby (ryzyko kolizji próśb).
+1. **Aktywacja demo bez serwera:** czy ma nadawać rolę telefonowi, który nie widzi serwera ani sąsiadów (lokalny `KeyGrant` kluczem sztabu z frazy), czy zostaje jak jest i zmieniamy spec/test. Czerwony test: `mobile/test/app/m10_spec_identity_test.dart`, „aktywacja demo zastępuje rejestrację".
+2. Akceptacja wzornika panelu (`/wzornik`, z nowymi polami formularza) i aplikacji (`--dart-define=GALLERY=true`); wybór podkładu mapy w aplikacji.
+3. **Wypchnięcie `master` na `origin`** (30 commitów) — w tej sesji właściciel zlecił tylko scalenie do `master`.
+4. **Docker:** zwolnienie miejsca (dysk wirtualny 87 GB zawiera też zasoby spoza repo; po usunięciu obrazów trzeba go skompaktować w Docker Desktop) i ponowne uruchomienie Docker Desktop.
+5. Nowy tekst slajdu otwarcia i skład zespołu do README.
+6. Usunięcie scalonych drzew roboczych z tej sesji (§7) oraz zdalnych gałęzi `praca/mobile`, `praca/panel`, `praca/serwer`.
+7. Czy skrócić opóźnienie strony niekanonicznej w Nearby (ryzyko kolizji próśb).
 
-### Podjęte w tej sesji
+### Podjęte
 
 | Temat | Decyzja |
 |---|---|
+| Luki względem wizji (6.12) | robimy pięć: godzina dostawy u placówki, szacowana pozycja kierowcy, animacja strefy, liczba wolnych miejsc, „nie odpowiedział"; zgoda na jedną zmianę protokołu |
+| Scalanie (6.12) | całość do `master` na polecenie właściciela; push osobno |
+| Godzina dostawy | liczona na telefonie z grafu, nie przesyłana |
+| Szacowana pozycja | liczona w panelu z trasy i planu; prędkość z planu obcięta do 10–80 km/h, bez planu 30 km/h; brak szacunku > 1 km od trasy |
 | D1 | `source_lock` w planiście; brak towaru we wskazanym magazynie → zlecenie nieprzydzielone z powodem |
 | D2 | `feed`, `devices`, liczniki `stats` żyją tylko w pamięci (spec 05 §6) |
-| D3–D5, zmiana roli | kod zostaje, spec doprecyzowana (stan = widok sztabu; min. 1 zdarzenie ponad `max_bytes`; seria prognozy 12 punktów albo pusta; obowiązuje pierwsze nadanie klucza) |
-| Limit kontaktu bez zmian | ≤ 100 B przy nazwach do 2 znaków, ≤ 120 B z nazwami opisowymi; protokół bez zmian |
+| D3–D5, zmiana roli | kod zostaje, spec doprecyzowana |
+| Limit kontaktu bez zmian | ≤ 100 B przy nazwach do 2 znaków, ≤ 120 B z nazwami opisowymi |
 | Trasa kierowcy | ze źródła objazdów (`RerouteSource.route`), zmiana dopiero po decyzji kierowcy |
-| APK | `permission_handler` 12.0.3 |
-| Nearby | tylko szybsze ponawianie; mechanizm Nearby bez zmian |
+| APK | `permission_handler` 12.0.3; bez nowych wtyczek (usługa w tle i bateria natywnie przez kanał `pl.sztafeta/radio`) |
+| Nearby | tylko szybsze ponawianie; mechanizm bez zmian |
 
 ## 7. Repozytorium i otoczenie
 
-- `master` = `origin/master`. Lokalnych gałęzi i drzew roboczych agentów już nie ma.
-- **Zespół wypycha do `master`** (w tej sesji dwa razy: `our input (IMPORTANT)/opis_projektu.md` — koncepcja systemu; `zenujace_fakty/` — materiały i zdjęcia do prezentacji). Przed pushem: `git fetch`, scalić (bez rebase), dopiero potem push. Materiałów zespołu nie czytano pod kątem zgodności z README i spec 11.
-- Do ręcznego usunięcia: `.claude/worktrees/agent-a79d779bbb7e7b94f` (resztki skasowanego drzewa), ewentualnie `.claude/worktrees/vec_bak` i `dev.log` (starsze, nie z tej sesji).
-- W chwili zapisu działał `sz-server` dla telefonów na `0.0.0.0:8080` z bazą w katalogu tymczasowym sesji (zniknie po sprzątaniu systemu). Baza zawiera role: SM-G990B = placówka Szpital Praski, pozostałe dwa telefony bez roli. Po utracie bazy telefony trzeba zresetować („Łączność” → „Reset urządzenia”) i nadać role od nowa.
-- W systemie mogły zostać dwa procesy `emulator.exe` niewiadomego pochodzenia.
+- **`master` lokalny jest 30 commitów przed `origin/master` i nie został wypchnięty.** Przed pushem: `git fetch`, scalić (bez rebase), dopiero potem push — na polecenie właściciela.
+- Gałąź `integracja/2026-12-06` jest w całości w `master` (do usunięcia).
+- **Drzewa robocze agentów w `.claude/worktrees/` — wszystkie scalone, bez niezacommitowanej pracy** (sprawdzone 6.12 01:15; poza plikami generowanymi): `agent-aec2270d4e4d5ee44` (serwer + panel, z katalogiem budowania), `agent-a5ec934591ba92d75`, `agent-a83149088e0ec12b2`, `agent-a84cea750bd7c8bee`, `agent-a603b60a3ad146286` (animacja; ma dowiązanie `web/node_modules` → główny katalog — usunąć przez `rmdir web\node_modules`, nie ruszając celu), `agent-aaf68c628aaa39f51`. Razem ok. 2,5 GB. Usunięcie wymaga zgody właściciela (zgodę z 6.12 dostało konkretne pięć drzew z pierwszej tury).
+- Resztki do ręcznego usunięcia: `.claude/worktrees/agent-abf9ec6ac4ede62b2` (29 MB źródeł; git już go nie zna), `agent-a79d779bbb7e7b94f`, `vec_bak`, `dev.log`, `tmp_ins.txt` (pochodzenie nieustalone).
+- **Dysk C:** 8,4 GB wolnego w chwili zapisu.
+- **Docker Desktop nie działa** (błąd 500 po zapełnieniu dysku); nie próbowano go uruchamiać.
+- Natywny `sz-server` dla telefonów nadal działa na `0.0.0.0:8080` (PID 30756 w chwili zapisu) — **stara binarka sprzed tej sesji**: nie zna `announcements` ani `free_places`, więc nowy panel z `web/dist` może się z nią rozjechać (okno komunikatu). Baza w katalogu tymczasowym poprzedniej sesji; role: SM-G990B = placówka Szpital Praski. Po przebudowie serwera uruchomić go na nowo.
+- `dist/sztafeta-debug.apk` — sprzed luk (z usługą w tle i iOS-owymi zmianami wspólnego kodu); `dist/sztafeta-nearby-probe-debug.apk` — aplikacja próbna.
+- Emulator zamknięty; serwer podglądu panelu (port 5190) zatrzymany.
+- Zespół wypycha do `master` i na gałęzie (`our input (IMPORTANT)/`, `zenujace_fakty/`, `ios-nearby`).
 
 ## 8. Uruchamianie
 
@@ -131,7 +170,7 @@ Zmiana ponawiania Nearby na telefonach; pełna ścieżka zlecenia (kierowca) na 
 # serwer + panel (lokalnie)
 cd server && cargo run -p sz-server -- --listen 127.0.0.1:8080 --db ../var/sztafeta.db --data ../data --web ../web/dist
 # serwer dla telefonów w Wi-Fi: --listen 0.0.0.0:8080
-# panel: http://localhost:8080/  (/spedytor, /topologia, /wzornik; ?mock=1 = dane wzorcowe)
+# panel: http://localhost:8080/  (/spedytor, /topologia, /strefa, /wzornik; ?mock=1 = dane wzorcowe)
 
 # symulator: scenariusz pokazu w pętli / pomiar transferu
 server/target/debug/sz-sim scenario demo --server http://localhost:8080 --pace demo --loop
