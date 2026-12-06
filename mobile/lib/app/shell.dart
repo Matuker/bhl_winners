@@ -360,7 +360,7 @@ class _ShellState extends ConsumerState<Shell> {
 
   static Widget _revealTransition(Widget child, Animation<double> animation) => SizeTransition(
     sizeFactor: animation,
-    alignment: Alignment.topCenter,
+    axisAlignment: -1, // góra; parametr `alignment` istnieje dopiero w nowszym Flutterze niż 3.35
     child: FadeTransition(opacity: animation, child: child),
   );
 }

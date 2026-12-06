@@ -338,7 +338,7 @@ class _DockTransition extends AnimatedWidget {
       ignoring: animation.status == AnimationStatus.reverse,
       child: SizeTransition(
         sizeFactor: animation,
-        alignment: Alignment.bottomCenter,
+        axisAlignment: 1, // dół; parametr `alignment` istnieje dopiero w nowszym Flutterze niż 3.35
         child: FadeTransition(opacity: animation, child: child),
       ),
     );
