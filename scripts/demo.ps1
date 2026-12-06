@@ -1,7 +1,8 @@
 # Pelne demo bez telefonow: serwer + panel + symulowane telefony w petli (profil demo).
 # Czeka, az GET /v1/bootstrap zwroci 200, i wypisuje adresy.
 # Zatrzymanie: docker compose --profile demo down   (czysty start, kasuje dziennik: docker compose down -v)
-# Parametry: -Port (domyslnie 8080), -WaitSeconds (domyslnie 300), -NoBuild.
+# Parametry: -Port (port hosta, domyslnie 8080), -WaitSeconds (domyslnie 300), -NoBuild.
+# Zmienna srodowiskowa SZ_COMPOSE_PROJECT (opcjonalnie): nazwa projektu compose.
 # Windows PowerShell 5.1.
 param(
     [int]$Port = 8080,
@@ -11,7 +12,10 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 
-$composeArgs = @('compose', '--profile', 'demo', 'up', '-d')
+$env:SZ_PORT = "$Port"
+$composeArgs = @('compose')
+if ($env:SZ_COMPOSE_PROJECT) { $composeArgs += @('-p', $env:SZ_COMPOSE_PROJECT) }
+$composeArgs += @('--profile', 'demo', 'up', '-d')
 if (-not $NoBuild) { $composeArgs += '--build' }
 & docker @composeArgs
 if ($LASTEXITCODE -ne 0) { Write-Host "docker compose up zakonczylo sie kodem $LASTEXITCODE"; exit $LASTEXITCODE }

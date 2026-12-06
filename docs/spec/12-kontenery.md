@@ -34,15 +34,15 @@ Obraz serwera jest wieloetapowy: etap Node buduje panel, etap Rust buduje `sz-se
 
 | Cel | Komenda |
 |---|---|
-| Serwer i panel | `docker compose up` → `http://localhost:8080` |
+| Serwer i panel | `docker compose up` → `http://localhost:8080` (inny port hosta: `SZ_PORT=8081 docker compose up`) |
 | Pełne demo bez telefonów | `docker compose --profile demo up` |
-| Wszystkie testy | `docker compose --profile test up --build --abort-on-container-exit --exit-code-from e2e` oraz `docker compose run --rm test-rust`, `test-web` |
+| Wszystkie testy | `scripts/test.sh` / `scripts	est.ps1`: `docker compose --profile test run --rm test-rust`, `test-web`, (`mobile`: `test-mobile`), potem E2E: serwer w osobnym projekcie `<projekt>-e2e`, `run --rm e2e` (kroki 1-10, 12-14), `check-state --save` na wolumenie `e2e-state`, `restart server`, `check-state --compare` (krok 11) |
 | Kod z proto | `docker compose run --rm proto` |
 | Dane map | `docker compose run --rm data` |
 | APK | `docker compose run --rm apk` |
 | Czysty start | `docker compose down -v` |
 
-`scripts/demo.*` i `scripts/test.*` to cienkie skróty do tych komend.
+`scripts/demo.*` i `scripts/test.*` to cienkie skróty do tych komend. Dodatkowe opcje skryptów testowych: `e2e` / `-OnlyE2E` (tylko E2E), `SZ_COMPOSE_PROJECT` / `-Project` (nazwa projektu compose, by użyć istniejących wolumenów cache), `SZ_E2E_PORT` / `-E2EPort` (port hosta serwera E2E, domyślnie 18080).
 
 ## 4. Czego nie da się skonteneryzować
 
