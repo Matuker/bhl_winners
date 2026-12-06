@@ -12,6 +12,7 @@ import '../core/store.dart' show StoredEvent;
 import '../gen/sztafeta.pb.dart' as pb;
 import '../routing/road_graph.dart' show RoadGraph;
 import 'convert.dart';
+import 'eta.dart';
 import 'fingerprint.dart';
 import 'observable_node.dart';
 import 'ports.dart';
@@ -112,6 +113,7 @@ class LiveRepository implements AppRepository {
   String? _routeKey;
   RouteVM? _routeVal;
   final Map<String, DateTime?> _etaCache = {};
+  late final EtaEstimator _needEtas = EtaEstimator(graph);
 
   /// Czas ostatniego pełnego przeliczenia projekcji (diagnostyka).
   Duration get lastRebuild => _lastRebuild;
@@ -350,8 +352,19 @@ class LiveRepository implements AppRepository {
 
   List<NeedVM> _needList() => _memoized(
         'needList',
-        () => _viewer.role == Role.facility ? needsView(_w, _viewer, _ackOf) : const <NeedVM>[],
+        () => _viewer.role == Role.facility ? needsView(_w, _viewer, _ackOf, etaOf: _needEta) : const <NeedVM>[],
       );
+
+  /// Szacunek dostawy dla zgłoszenia placówki (lokalny graf, bez mesh); blokady jak w trasie kierowcy.
+  EtaResult? _needEta(NeedRt n) {
+    final g = graph;
+    if (g == null) return null;
+    final blocked = {
+      for (final o in _obstructionList())
+        if (o.blocksRouting && o.edgeId >= 0 && o.edgeId < g.edgeCount) o.edgeId,
+    };
+    return _needEtas.forNeed(_w, n, blocked);
+  }
 
   /// Chwila potwierdzenia przez serwer własnego zdarzenia [m]; cudzych nie dotyczy.
   DateTime? _ackOf(Meta m) {
