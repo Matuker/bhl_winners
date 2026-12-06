@@ -65,6 +65,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('przełącznik symulacji jazdy pokazuje stan faktyczny także po ponownym otwarciu ekranu', (tester) async {
+    final env = Env();
+    await env.repo.setDriveSimulation(true); // włączona wcześniej, ekran otwierany od nowa
+    await pumpScreen(tester, const ConnectivityScreen(), env, scaffold: false, height: 3000);
+
+    final row = find.ancestor(of: find.text('Symulacja jazdy po trasie (×20)'), matching: find.byType(InkWell));
+    final toggle = tester.widget<Switch>(find.descendant(of: row.first, matching: find.byType(Switch)));
+    expect(toggle.value, isTrue);
+  });
+
   testWidgets('baner radia pojawia się, gdy brakuje Bluetooth', (tester) async {
     var opened = <RadioSetting>[];
     await pumpScreen(

@@ -18,9 +18,6 @@ class ConnectivityScreen extends ConsumerStatefulWidget {
 }
 
 class _ConnectivityScreenState extends ConsumerState<ConnectivityScreen> {
-  // Kontrakt nie wystawia stanu symulacji jazdy, więc pamiętamy go lokalnie.
-  bool _drive = false;
-
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(syncStatusProvider).value ?? const SyncStatus();
@@ -127,11 +124,10 @@ class _ConnectivityScreenState extends ConsumerState<ConnectivityScreen> {
           const Padding(padding: _inset, child: ThemeChoiceSelector()),
           _DemoSection(
             status: s,
-            drive: _drive,
-            onDrive: (v) {
-              setState(() => _drive = v);
-              repo.setDriveSimulation(v);
-            },
+            // Stan z SyncStatus, nie lokalny: od symulacji zależy przycisk etapu kierowcy, więc
+            // przełącznik po ponownym otwarciu ekranu ma pokazywać to, co naprawdę obowiązuje.
+            drive: s.driveSimulation,
+            onDrive: repo.setDriveSimulation,
           ),
         ],
       ),
