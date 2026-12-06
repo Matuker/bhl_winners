@@ -7,7 +7,7 @@ Pliki `docs/stan/praca-{mobile,panel,serwer}.md` to notatki trzech maszyn z popo
 ## 1. Jak wznowić
 
 1. **Sprawdzić miejsce na dysku: `df -h /c`.** W tej sesji dysk C: zapełnił się do zera i zatrzymał wszystkich agentów (§4 „Dysk"). Przy mniej niż ok. 10 GB nie puszczać wielu agentów budujących.
-2. `git fetch` i porównać z `origin` — lokalny `master` jest **30 commitów przed `origin/master`, niewypchnięty** (§7). Zespół pracuje też na gałęziach (`origin/ios-nearby` jest już scalona lokalnie).
+2. `git fetch` i porównać z `origin` — `master` został wypchnięty 6.12 ok. 01:30 (§7). Zespół pracuje też na gałęziach (`origin/ios-nearby` jest już scalona).
 3. Przeczytać §2 (zasady), §4 (odkrycia) i §5 (co dalej).
 4. Działający `sz-server` (PID z `netstat -ano | grep ':8080 '`) blokuje przebudowę binarki serwera: ubić **po PID** przed `cargo test --workspace` albo pominąć paczkę `sz-server`.
 5. Zestawy kontrolne z §3, potem praca wg §5.
@@ -27,7 +27,7 @@ Pliki `docs/stan/praca-{mobile,panel,serwer}.md` to notatki trzech maszyn z popo
 
 Instrukcja dla każdego subagenta (sprawdzona w praktyce): zacząć od `git merge --ff-only master` (izolowane drzewo startuje ze starego commita), pisać tylko w swoich ścieżkach, `git add <jawne ścieżki>`, nie commitować `mobile/windows/flutter/generated_*` ani PNG z `mobile/test/map/goldens/`, własne procesy ubijać po PID, dostać własny port.
 
-## 3. Stan `master` (lokalny, `c6c9fbe` + commit tego dokumentu; niewypchnięty)
+## 3. Stan `master` (= `origin/master` po wypchnięciu 6.12 ok. 01:30)
 
 ### Co doszło w tej sesji (wszystko scalone do `master`)
 
@@ -129,10 +129,10 @@ Instrukcja dla każdego subagenta (sprawdzona w praktyce): zacząć od `git merg
 
 1. **Aktywacja demo bez serwera:** czy ma nadawać rolę telefonowi, który nie widzi serwera ani sąsiadów (lokalny `KeyGrant` kluczem sztabu z frazy), czy zostaje jak jest i zmieniamy spec/test. Czerwony test: `mobile/test/app/m10_spec_identity_test.dart`, „aktywacja demo zastępuje rejestrację".
 2. Akceptacja wzornika panelu (`/wzornik`, z nowymi polami formularza) i aplikacji (`--dart-define=GALLERY=true`); wybór podkładu mapy w aplikacji.
-3. **Wypchnięcie `master` na `origin`** (30 commitów) — w tej sesji właściciel zlecił tylko scalenie do `master`.
-4. **Docker:** zwolnienie miejsca (dysk wirtualny 87 GB zawiera też zasoby spoza repo; po usunięciu obrazów trzeba go skompaktować w Docker Desktop) i ponowne uruchomienie Docker Desktop.
+3. ~~Wypchnięcie `master` na `origin`~~ — zrobione 6.12 na polecenie właściciela.
+4. **Docker:** zwolnienie miejsca (dysk wirtualny 87 GB zawiera też zasoby spoza repo; po usunięciu obrazów trzeba go skompaktować w Docker Desktop). Docker Desktop jest wyłączony — uruchomić dopiero po zwolnieniu miejsca.
 5. Nowy tekst slajdu otwarcia i skład zespołu do README.
-6. Usunięcie scalonych drzew roboczych z tej sesji (§7) oraz zdalnych gałęzi `praca/mobile`, `praca/panel`, `praca/serwer`.
+6. Usunięcie zdalnych gałęzi `praca/mobile`, `praca/panel`, `praca/serwer` (w całości scalone) oraz `ios-nearby` po uzgodnieniu z zespołem.
 7. Czy skrócić opóźnienie strony niekanonicznej w Nearby (ryzyko kolizji próśb).
 
 ### Podjęte
@@ -153,12 +153,12 @@ Instrukcja dla każdego subagenta (sprawdzona w praktyce): zacząć od `git merg
 
 ## 7. Repozytorium i otoczenie
 
-- **`master` lokalny jest 30 commitów przed `origin/master` i nie został wypchnięty.** Przed pushem: `git fetch`, scalić (bez rebase), dopiero potem push — na polecenie właściciela.
-- Gałąź `integracja/2026-12-06` jest w całości w `master` (do usunięcia).
-- **Drzewa robocze agentów w `.claude/worktrees/` — wszystkie scalone, bez niezacommitowanej pracy** (sprawdzone 6.12 01:15; poza plikami generowanymi): `agent-aec2270d4e4d5ee44` (serwer + panel, z katalogiem budowania), `agent-a5ec934591ba92d75`, `agent-a83149088e0ec12b2`, `agent-a84cea750bd7c8bee`, `agent-a603b60a3ad146286` (animacja; ma dowiązanie `web/node_modules` → główny katalog — usunąć przez `rmdir web\node_modules`, nie ruszając celu), `agent-aaf68c628aaa39f51`. Razem ok. 2,5 GB. Usunięcie wymaga zgody właściciela (zgodę z 6.12 dostało konkretne pięć drzew z pierwszej tury).
-- Resztki do ręcznego usunięcia: `.claude/worktrees/agent-abf9ec6ac4ede62b2` (29 MB źródeł; git już go nie zna), `agent-a79d779bbb7e7b94f`, `vec_bak`, `dev.log`, `tmp_ins.txt` (pochodzenie nieustalone).
-- **Dysk C:** 8,4 GB wolnego w chwili zapisu.
-- **Docker Desktop nie działa** (błąd 500 po zapełnieniu dysku); nie próbowano go uruchamiać.
+- **`master` = `origin/master`** (wypchnięty 6.12 ok. 01:30 na polecenie właściciela). Przed kolejnym pushem: `git fetch`, scalić (bez rebase), dopiero potem push — na polecenie właściciela.
+- Lokalnych gałęzi roboczych i drzew roboczych agentów już nie ma (usunięte 6.12 za zgodą właściciela, po sprawdzeniu, że wszystko jest w `master`).
+- W `.claude/worktrees/` zostały tylko resztki, których nie da się usunąć z poziomu sesji (kasowanie katalogów jest blokowane uprawnieniami) — do ręcznego usunięcia: `agent-abf9ec6ac4ede62b2` (29 MB źródeł; git już go nie zna), `agent-a79d779bbb7e7b94f` (3 MB, starsza sesja), `vec_bak`, `dev.log`, `tmp_ins.txt` (pochodzenie nieustalone).
+- Pamięci podręczne do odzyskania miejsca w razie potrzeby (odtwarzalne): `server/target` 6 GB, `mobile/build` 2,3 GB, `~/.gradle` 8 GB.
+- **Dysk C:** 9,3 GB wolnego w chwili zapisu.
+- **Docker Desktop jest wyłączony** (brak procesów, usługa i dystrybucja WSL zatrzymane); po zapełnieniu dysku zgłaszał błąd 500 — czy wstaje po zwolnieniu miejsca, nie sprawdzano.
 - Natywny `sz-server` dla telefonów nadal działa na `0.0.0.0:8080` (PID 30756 w chwili zapisu) — **stara binarka sprzed tej sesji**: nie zna `announcements` ani `free_places`, więc nowy panel z `web/dist` może się z nią rozjechać (okno komunikatu). Baza w katalogu tymczasowym poprzedniej sesji; role: SM-G990B = placówka Szpital Praski. Po przebudowie serwera uruchomić go na nowo.
 - `dist/sztafeta-debug.apk` — sprzed luk (z usługą w tle i iOS-owymi zmianami wspólnego kodu); `dist/sztafeta-nearby-probe-debug.apk` — aplikacja próbna.
 - Emulator zamknięty; serwer podglądu panelu (port 5190) zatrzymany.
