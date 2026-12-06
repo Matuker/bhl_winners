@@ -59,7 +59,7 @@ services:
       # (profil demo) uruchom z SZ_REAL_DRIVERS_ONLY=false.
       - "--real-drivers-only"
       - "${SZ_REAL_DRIVERS_ONLY:-true}"
-      # Scenariusz pokazu: jedna firma spedycyjna. Symulator i E2E zakładają trzy firmy (SZ_SCENARIO=warszawa.json).
+      # Scenariusz pokazu: dwie firmy spedycyjne. Symulator i E2E zakładają trzy firmy (SZ_SCENARIO=warszawa.json).
       - "--scenario"
       - "${SZ_SCENARIO:-pokaz.json}"
 

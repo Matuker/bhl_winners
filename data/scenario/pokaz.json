@@ -139,6 +139,10 @@
     {
       "id": 1,
       "name": "TransMaz"
+    },
+    {
+      "id": 2,
+      "name": "SpedPol"
     }
   ],
   "vehicles": [
@@ -168,7 +172,7 @@
     },
     {
       "id": 4,
-      "carrier_id": 1,
+      "carrier_id": 2,
       "name": "K4",
       "driver_name": "Ewa Kamińska",
       "capacity": 12,
@@ -176,7 +180,7 @@
     },
     {
       "id": 5,
-      "carrier_id": 1,
+      "carrier_id": 2,
       "name": "K5",
       "driver_name": "Tomasz Lewandowski",
       "capacity": 6,
@@ -184,7 +188,7 @@
     },
     {
       "id": 6,
-      "carrier_id": 1,
+      "carrier_id": 2,
       "name": "K6",
       "driver_name": "Julia Dąbrowska",
       "capacity": 8,
