@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Obraz serwera SZTAFETA: panel (Node) -> sz-server + sz-sim (Rust) -> debian:bookworm-slim.
+# Obraz serwera ARKA: panel (Node) -> sz-server + sz-sim (Rust) -> debian:bookworm-slim.
 # Ten sam Dockerfile buduje się dla linux/arm64 przez buildx.
 
 # ---------- Etap 1: panel ----------

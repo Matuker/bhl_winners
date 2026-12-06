@@ -59,7 +59,7 @@ fn osm2graph(args: &[String]) -> Result<(), String> {
         let tmp = cache.with_extension("part");
         eprintln!("pobieram z Overpass: {url}");
         let st = Command::new("curl")
-            .args(["-sS", "-f", "--max-time", "600", "-A", "sz-tools/0.1 (hackathon SZTAFETA)"])
+            .args(["-sS", "-f", "--max-time", "600", "-A", "sz-tools/0.1 (hackathon ARKA)"])
             .arg("--data-urlencode")
             .arg(format!("data@{}", qfile.display()))
             .arg("-o")

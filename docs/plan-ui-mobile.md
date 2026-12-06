@@ -1,4 +1,4 @@
-# Plan dopracowania wyglądu aplikacji mobilnej SZTAFETA
+# Plan dopracowania wyglądu aplikacji mobilnej ARKA
 
 Stan na **6.12.2026, ok. 02:50**. Sesja kończy się planem; kodu produkcyjnego nie zmieniano. Zrzuty „przed” i narzędzia do zrzutów leżą w [`docs/plan-ui-mobile/`](plan-ui-mobile/).
 
@@ -128,7 +128,7 @@ abstract final class SzMotion {
 
 | # | Odstępstwo | Dlaczego (kryterium) | Rekomendacja |
 |---|---|---|---|
-| D1 | Domyślny podkład mapy: **wektorowy ze stylem SZTAFETY**. Schematyczny zostaje jako zaślepka ładowania i tryb oszczędny | Design 20%: mapa przestaje wyglądać sztucznie, a Wisła i mosty niosą scenariusz demo | tak, warunkowo po bramce G1 na SM-G990B |
+| D1 | Domyślny podkład mapy: **wektorowy ze stylem ARKI**. Schematyczny zostaje jako zaślepka ładowania i tryb oszczędny | Design 20%: mapa przestaje wyglądać sztucznie, a Wisła i mosty niosą scenariusz demo | tak, warunkowo po bramce G1 na SM-G990B |
 | D2 | Karty informacyjne bez ramki 1 px; poziom powierzchni odcieniem (`surfaceRaised`); ramka tylko przy elementach interaktywnych i zaznaczonych | jasna hierarchia, mniej „wszystko w ramkach” | tak |
 | D3 | `textDim` z `#7B8490` na `#848D99` | kontrast ≥ 4,5 na nowej powierzchni (było 4,22) | tak; w panelu tylko jeśli używa tego odcienia |
 | D4 | Paleta mapy: woda `#16304A`, zieleń `#13201B`. Panel ma `#0E1A26` i `#141A1A` (woda 1,03:1, niewidoczna) | czytelna Wisła; spójność zrzutów panelu i telefonu | tak, w obu aplikacjach (pytanie P3) |
@@ -152,13 +152,13 @@ abstract final class SzMotion {
 | Schematyczny, warstwy demo | [A](plan-ui-mobile/mapa_A_schematic.png) | Siatka linii bez kontekstu. Nie widać rzeki ani mostu, więc blokada mostu nic nie mówi. |
 | Schematyczny, z15 przy moście | [F](plan-ui-mobile/mapa_F_schematic_z15.png) | Pusta czerń w miejscu Wisły. |
 | Wektorowy `darkV4` bez zmian, z15 | [C](plan-ui-mobile/mapa_C_vector_darkV4_z15.png) | Rzeka i zabudowa są, ale w neutralnej szarości niezgodnej z tokenami, a woda jest jaśniejsza od lądu. Etykiet nie ma ani w teście, ani na emulatorze (przyczyna w opisie poniżej). |
-| **Wektorowy, szkic stylu SZTAFETY**, z13 | [D](plan-ui-mobile/mapa_D_style_sztafeta_z13.png) | Wisła czytelna, polskie nazwy ulic w Inter, mosty jaśniejsze, blokada mostu Śląsko-Dąbrowskiego na czerwono, objazd w akcencie wzdłuż ulic. **To jest kierunek.** |
+| **Wektorowy, szkic stylu ARKI**, z13 | [D](plan-ui-mobile/mapa_D_style_sztafeta_z13.png) | Wisła czytelna, polskie nazwy ulic w Inter, mosty jaśniejsze, blokada mostu Śląsko-Dąbrowskiego na czerwono, objazd w akcencie wzdłuż ulic. **To jest kierunek.** |
 
 Plik kafli: Protomaps v4, zoom 0–14, 96 kafli, bbox 20,94–21,09 E × 52,185–52,275 N, 7,7 MB. Warstwy mają pole `name:pl` i flagę `is_bridge`. Rysunek etykiet bierze rodzinę czcionki z `text-font[0]`, więc `["Inter"]` daje wbudowany Inter.
 
 **Na emulatorze** (szczegóły w §3.6): kafle są narysowane po 2 s od zimnego startu w trybie samolotowym; po przybliżeniu gotowe po 0,4 s; logcat bez błędów sieci. `darkV4` bez zmian nie rysuje żadnych etykiet. Najpewniej czytnik stylu nie obsługuje jego złożonych wyrażeń `text-field`: brakująca czcionka „Noto Sans” dałaby etykiety czcionką zastępczą, a nie ich brak. Szkic stylu z prostym `coalesce` i `Inter` je rysuje, więc własny styl jest konieczny, a nie tylko ładniejszy.
 
-**Rekomendacja:** podkład wektorowy ze stylem SZTAFETY jako domyślny (D1) pod warunkiem przejścia bramki G1 na SM-G990B: płynne przesuwanie, a pierwszy kadr widoczny w czasie poniżej 2 s po wejściu na mapę.
+**Rekomendacja:** podkład wektorowy ze stylem ARKI jako domyślny (D1) pod warunkiem przejścia bramki G1 na SM-G990B: płynne przesuwanie, a pierwszy kadr widoczny w czasie poniżej 2 s po wejściu na mapę.
 
 ### 3.2 Styl
 

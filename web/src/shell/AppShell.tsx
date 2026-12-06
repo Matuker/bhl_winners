@@ -22,7 +22,7 @@ export function AppShell({ name, slot, children }: { name: string; slot?: ReactN
       <header className="flex h-12 shrink-0 items-center gap-6 border-b border-line bg-surface px-4">
         <div className="flex items-center gap-2 text-[15px] font-semibold tracking-[0.12em]">
           <Icon icon={Activity} size={18} className="text-accent" />
-          SZTAFETA
+          ARKA
         </div>
         <div className="border-l border-line pl-6 text-[15px] font-medium text-accent">{name}</div>
         {slot}

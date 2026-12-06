@@ -16,7 +16,7 @@ beforeEach(() => {
 describe('panel: trzy aplikacje', () => {
   it('sztab: nazwa, widok sztabu, stanowisko hq, scenariusz i status połączenia', () => {
     renderApp('sztab');
-    expect(screen.getByText('SZTAFETA')).toBeInTheDocument();
+    expect(screen.getByText('ARKA')).toBeInTheDocument();
     expect(screen.getByText('Sztab centralny')).toBeInTheDocument();
     expect(screen.getByText('Podpowiedź planu')).toBeInTheDocument();
     expect(useStore.getState().actor).toBe('hq');

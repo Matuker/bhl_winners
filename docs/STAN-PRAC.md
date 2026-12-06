@@ -1,4 +1,4 @@
-# SZTAFETA — stan prac i przekazanie
+# ARKA — stan prac i przekazanie
 
 Zapis stanu na **6.12.2026, ok. 01:20** (koniec drugiej sesji nocnej). Zastępuje wcześniejsze wersje tego pliku (poprzedni zapis z 00:30: `git show 6bb9c7e:docs/STAN-PRAC.md`). Specyfikacja: [`docs/spec/`](spec/README.md), plan fal: [`docs/spec/09-plan-implementacji.md`](spec/09-plan-implementacji.md), przegląd: [`docs/OVERVIEW.md`](OVERVIEW.md).
 

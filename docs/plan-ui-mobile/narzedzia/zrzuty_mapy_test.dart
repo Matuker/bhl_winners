@@ -1,4 +1,4 @@
-// Narzędzie planu UI: ten sam kadr na podkładzie schematycznym i wektorowym w stylu SZTAFETY
+// Narzędzie planu UI: ten sam kadr na podkładzie schematycznym i wektorowym w stylu ARKI
 // (produkcyjny `SztafetaMap` + `lib/map/map_style.dart`), zbliżenia na most i klatki ruchu objazdu.
 // Uruchamiać z katalogu mobile/:
 //   flutter test ../docs/plan-ui-mobile/narzedzia/zrzuty_mapy_test.dart --dart-define=OUT=<katalog>
@@ -215,7 +215,7 @@ void main() {
     (t) => render(t, 'A_schematic', MapBase.schematic),
   );
   testWidgets(
-    'D wektorowy SZTAFETA z warstwami (ten sam kadr co A)',
+    'D wektorowy ARKA z warstwami (ten sam kadr co A)',
     (t) => render(t, 'D_vector', MapBase.vector),
   );
   testWidgets(

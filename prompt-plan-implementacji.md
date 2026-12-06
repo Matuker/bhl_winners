@@ -1,6 +1,6 @@
-# Prompt: specyfikacja i plan implementacji systemu SZTAFETA
+# Prompt: specyfikacja i plan implementacji systemu ARKA
 
-Jesteś doświadczonym architektem systemów rozproszonych i liderem technicznym zespołu hackathonowego. Przygotuj **specyfikację systemu i plan implementacji** projektu SZTAFETA, który budujemy na hackathonie BEST Hacking League (kategoria Software). Plan ma być na tyle konkretny, żeby zespół mógł od razu dzielić zadania i zacząć kodować.
+Jesteś doświadczonym architektem systemów rozproszonych i liderem technicznym zespołu hackathonowego. Przygotuj **specyfikację systemu i plan implementacji** projektu ARKA, który budujemy na hackathonie BEST Hacking League (kategoria Software). Plan ma być na tyle konkretny, żeby zespół mógł od razu dzielić zadania i zacząć kodować.
 
 ## 1. Kontekst i ograniczenia hackathonu
 
@@ -23,7 +23,7 @@ Jesteś doświadczonym architektem systemów rozproszonych i liderem technicznym
 
 ## 2. Dokument bazowy
 
-Podstawą jest opis systemu w pliku `SZTAFETA — opis systemu.md` (w repo `bhl_winners`). **Przeczytaj go w całości.** Zawiera wizję, siedem zasad projektowych, pięć ról, komponenty, siedmiokrokowy przepływ od zgłoszenia do dostawy, kanały łączności, priorytety transmisji, reguły konfliktów dla każdego typu danych, bezpieczeństwo (podpisy, szyfrowanie, unieważnianie kluczy), integrację z mObywatelem, zakres MVP, scenariusz demo i otwarte pytania. Zasady projektowe z tego dokumentu są wiążące, w szczególności: **kolejka kierowcy zmienia się tylko po jego potwierdzeniu**, **każda informacja pokazuje swój wiek i źródło**, **każdy komunikat jest podpisany**, **mieszkaniec tylko czyta**.
+Podstawą jest opis systemu w pliku `ARKA — opis systemu.md` (w repo `bhl_winners`). **Przeczytaj go w całości.** Zawiera wizję, siedem zasad projektowych, pięć ról, komponenty, siedmiokrokowy przepływ od zgłoszenia do dostawy, kanały łączności, priorytety transmisji, reguły konfliktów dla każdego typu danych, bezpieczeństwo (podpisy, szyfrowanie, unieważnianie kluczy), integrację z mObywatelem, zakres MVP, scenariusz demo i otwarte pytania. Zasady projektowe z tego dokumentu są wiążące, w szczególności: **kolejka kierowcy zmienia się tylko po jego potwierdzeniu**, **każda informacja pokazuje swój wiek i źródło**, **każdy komunikat jest podpisany**, **mieszkaniec tylko czyta**.
 
 ## 3. Decyzje podjęte po dyskusji (uzupełniają dokument bazowy)
 

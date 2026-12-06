@@ -151,7 +151,7 @@ fn field_u64(v: &Value, k: &str) -> ApiResult<u64> {
 /// co przy zwykłym przyjęciu (podpis, rola, unieważnienia) względem korzenia zaufania sztabu.
 fn parse(core: &Core, doc: &Value) -> ApiResult<Parsed> {
     if doc.get("format").and_then(Value::as_str) != Some(FORMAT) {
-        return Err(bad(format!("To nie jest migawka SZTAFETY (pole „format” musi mieć wartość „{FORMAT}”).")));
+        return Err(bad(format!("To nie jest migawka ARKI (pole „format” musi mieć wartość „{FORMAT}”).")));
     }
     if doc.get("version").and_then(Value::as_u64) != Some(VERSION) {
         return Err(bad(format!("Nieobsługiwana wersja migawki (obsługuję wersję {VERSION}).")));

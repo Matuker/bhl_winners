@@ -85,7 +85,7 @@ Procedura przed pokazem: `scripts/demo` (start serwera) → `scripts/dane` → r
 | Czas | Slajd | Treść |
 |---|---|---|
 | 0:00 – 0:35 | **Otwarcie** | 28 kwietnia 2025, Hiszpania i Portugalia: w kilka sekund znika prąd w całym kraju, po kilku godzinach padają stacje bazowe na bateriach. Wrzesień 2024, południe Polski: zalane mosty, odcięte miejscowości. W obu przypadkach pomoc istniała — brakowało informacji, gdzie jest i którędy dojedzie. *(Liczby zweryfikować w źródłach przed prezentacją.)* |
-| 0:35 – 1:00 | **Teza** | SZTAFETA: informacja o pomocy dociera tak jak pomoc — przekazywana z rąk do rąk. Telefony mieszkańców i pojazdy floty przenoszą podpisane komunikaty bez internetu. |
+| 0:35 – 1:00 | **Teza** | ARKA: informacja o pomocy dociera tak jak pomoc — przekazywana z rąk do rąk. Telefony mieszkańców i pojazdy floty przenoszą podpisane komunikaty bez internetu. |
 | 1:00 – 4:00 | **Demo na żywo** | Scenariusz z sekcji 3. Jedna osoba mówi, druga obsługuje telefony. |
 | 4:00 – 4:30 | **Jak to działa** | Jeden diagram: podpisany dziennik zdarzeń → skrót stanu kilkaset bajtów → tylko brakujące zmiany, najważniejsze najpierw. Serwer to jeden plik na laptopie albo Raspberry Pi. |
 | 4:30 – 4:50 | **Kryteria** | Tabela: kryterium → co pokazaliśmy (sekcja 6). |

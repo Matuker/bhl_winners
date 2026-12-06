@@ -82,7 +82,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const Spacer(),
-                          const Text('SZTAFETA', style: SzText.display),
+                          const Text('ARKA', style: SzText.display),
                           const SizedBox(height: SzSpace.s24),
                           const _ReasonLine(
                             icon: Icons.bluetooth_outlined,

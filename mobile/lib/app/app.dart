@@ -72,7 +72,7 @@ class _SztafetaAppState extends ConsumerState<SztafetaApp> with WidgetsBindingOb
       );
       return MaterialApp(
         key: ValueKey(brightness),
-        title: 'SZTAFETA',
+        title: 'ARKA',
         debugShowCheckedModeBanner: false,
         theme: buildSztafetaTheme(),
         darkTheme: buildSztafetaTheme(),

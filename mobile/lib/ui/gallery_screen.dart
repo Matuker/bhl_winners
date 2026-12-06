@@ -7,7 +7,7 @@ import '../app/theme_choice.dart';
 import '../contracts/models.dart';
 import 'ui.dart';
 
-/// Wzornik SZTAFETY: tokeny, komponenty i ich stany na jednej przewijanej liście.
+/// Wzornik ARKI: tokeny, komponenty i ich stany na jednej przewijanej liście.
 class GalleryScreen extends StatelessWidget {
   const GalleryScreen({super.key});
 
@@ -33,7 +33,7 @@ class GalleryScreen extends StatelessWidget {
     final now = DateTime.now();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Wzornik SZTAFETA')),
+      appBar: AppBar(title: const Text('Wzornik ARKA')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.only(bottom: SzSpace.s48),

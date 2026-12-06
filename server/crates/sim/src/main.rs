@@ -1,4 +1,4 @@
-//! sz-sim — symulator telefonów SZTAFETA (spec 10 §4, spec 11). Własność paczki R8.
+//! sz-sim — symulator telefonów ARKA (spec 10 §4, spec 11). Własność paczki R8.
 
 use std::path::PathBuf;
 
@@ -9,7 +9,7 @@ use sz_sim::scenario::{self, Options, Pace};
 use sz_sim::{checkstate, measure, panel::PanelClient, seed};
 
 #[derive(Debug, Parser)]
-#[command(name = "sz-sim", version, about = "Symulator telefonów SZTAFETA: scenariusz E2E, pokaz bez sprzętu, pomiar transferu")]
+#[command(name = "sz-sim", version, about = "Symulator telefonów ARKA: scenariusz E2E, pokaz bez sprzętu, pomiar transferu")]
 struct Cli {
     #[command(subcommand)]
     command: Cmd,

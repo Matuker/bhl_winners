@@ -22,7 +22,7 @@ object Notifications {
     private const val CHANNEL_SYNC = "sync"
     private const val CHANNEL_EVENTS = "events"
     private const val CHANNEL_ALARMS = "alarms"
-    private const val SYNC_TITLE = "SZTAFETA przekazuje komunikaty"
+    private const val SYNC_TITLE = "ARKA przekazuje komunikaty"
     private const val ALARM_COLOR = 0xFFD32F2F.toInt()
 
     /** Tworzy kanały (idempotentne). Na Androidzie 13+ zgoda na powiadomienia wymaga istniejącego kanału. */

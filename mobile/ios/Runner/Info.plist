@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>SZTAFETA</string>
+	<string>ARKA</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,9 +25,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>SZTAFETA wymienia dane z telefonami w pobliżu przez Bluetooth, także bez internetu i w trybie samolotowym.</string>
+	<string>ARKA wymienia dane z telefonami w pobliżu przez Bluetooth, także bez internetu i w trybie samolotowym.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>SZTAFETA łączy się z telefonami w pobliżu przez Wi-Fi, gdy nie ma internetu.</string>
+	<string>ARKA łączy się z telefonami w pobliżu przez Wi-Fi, gdy nie ma internetu.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<!-- Nearby Connections, Wi-Fi LAN: "_" + HEX(SHA-256(serviceId)[0:6]) + "._tcp" dla usługi pl.sztafeta.mesh i jej wariantu _UPGRADE. -->

@@ -1,4 +1,4 @@
-# SZTAFETA — opis systemu
+# ARKA — opis systemu
 
 System koordynacji logistyki kryzysowej · nazwa robocza
 
@@ -6,7 +6,7 @@ Dec 5, 2026 · @Someone
 
 ## Wizja i problem
 
-SZTAFETA utrzymuje przepływ informacji między placówkami pomocy, sztabem kryzysowym, spedytorami i kierowcami także wtedy, gdy padnie internet i sieć komórkowa. Kierowca zawsze ma najświeższe dane, jakie da się do niego dostarczyć, a mieszkańcy widzą, gdzie i jaka pomoc jest dostępna.
+ARKA utrzymuje przepływ informacji między placówkami pomocy, sztabem kryzysowym, spedytorami i kierowcami także wtedy, gdy padnie internet i sieć komórkowa. Kierowca zawsze ma najświeższe dane, jakie da się do niego dostarczyć, a mieszkańcy widzą, gdzie i jaka pomoc jest dostępna.
 
 **Problem.** Podczas blackoutu, powodzi czy awarii infrastruktury scentralizowane systemy przestają działać w pierwszych minutach. Kierowcy jadą według nieaktualnych informacji, sztab nie wie, czego brakuje w szpitalach, a mieszkańcy nie wiedzą, gdzie szukać pomocy. Brak informacji rodzi plotki i panikę.
 
@@ -183,4 +183,4 @@ Decyzje, które zespół musi podjąć przed rozpoczęciem kodowania.
 - [ ] Jaki obszar map offline kierowca pobiera domyślnie: cały region czy korytarze tras?
 - [ ] Kto aktualizuje dostępność punktów bez własnego konta, np. gminnego punktu poboru wody?
 - [ ] Jak bardzo mesh może obciążać baterię telefonów mieszkańców?
-- [ ] Ostateczna nazwa projektu (SZTAFETA to nazwa robocza).
+- [ ] Ostateczna nazwa projektu (ARKA to nazwa robocza).

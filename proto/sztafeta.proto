@@ -1,4 +1,4 @@
-// SZTAFETA — wspólny schemat zdarzeń i protokołu synchronizacji (Rust i Dart).
+// ARKA — wspólny schemat zdarzeń i protokołu synchronizacji (Rust i Dart).
 // Opis: docs/spec/03-model-danych-i-protokol.md. Kontrakt: zmienia wyłącznie orkiestrator.
 syntax = "proto3";
 package sztafeta.v1;

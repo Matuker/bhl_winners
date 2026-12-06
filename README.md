@@ -1,8 +1,8 @@
-# SZTAFETA
+# ARKA
 
 System, który utrzymuje przepływ informacji o pomocy (potrzeby placówek, stany magazynów, zlecenia przewozu, blokady dróg) bez internetu: podpisane komunikaty wędrują z telefonu na telefon, także w pojazdach floty, aż trafią do serwera sztabu działającego na laptopie. BEST Hacking League 2026, kategoria Software, temat „Cyfrowa Tarcza: Systemy Odporne na Kryzys”.
 
-> **DO UZUPEŁNIENIA (zrzut ekranu):** zrzut panelu sztabu, ekranu telefonu i topologii, zapisany jako `docs/prezentacja/zrzut-ekranu.png` i wstawiony tutaj: `![SZTAFETA: panel, telefon, topologia](docs/prezentacja/zrzut-ekranu.png)`. Pliku jeszcze nie ma; zrzut do wykonania przez właściciela (po uruchomieniu pokazu).
+> **DO UZUPEŁNIENIA (zrzut ekranu):** zrzut panelu sztabu, ekranu telefonu i topologii, zapisany jako `docs/prezentacja/zrzut-ekranu.png` i wstawiony tutaj: `![ARKA: panel, telefon, topologia](docs/prezentacja/zrzut-ekranu.png)`. Pliku jeszcze nie ma; zrzut do wykonania przez właściciela (po uruchomieniu pokazu).
 
 ## 1. Uruchomienie
 

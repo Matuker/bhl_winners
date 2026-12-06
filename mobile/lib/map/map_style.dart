@@ -1,4 +1,4 @@
-// Styl podkładu wektorowego SZTAFETY (docs/plan-ui-mobile.md §3.2) na kaflach Protomaps v4.
+// Styl podkładu wektorowego ARKI (docs/plan-ui-mobile.md §3.2) na kaflach Protomaps v4.
 // Filtry warstw przepisane z motywu Protomaps „dark” (licencja CC0), kolory z `SzMapColors`.
 // Etykiety: Inter (zasób aplikacji) i prosty `coalesce` nazw po polsku — złożonych wyrażeń
 // `text-field` z motywów Protomaps czytnik stylu nie rysuje. Bez glifów, sprite'ów i adresów:
@@ -69,7 +69,7 @@ const List<double> _widthMajor = [10, 0.8, 12, 1.6, 15, 3.5, 18, 13];
 const List<double> _widthHighway = [10, 1.2, 12, 2, 15, 5, 18, 15];
 const List<double> _widthWaterLine = [12, 0.5, 18, 4];
 
-/// Warstwy stylu SZTAFETY w kolejności rysowania. Kolejność etykiet = priorytet
+/// Warstwy stylu ARKI w kolejności rysowania. Kolejność etykiet = priorytet
 /// (czytnik stylu przyjmuje pierwszą etykietę, która się mieści).
 List<Map<String, Object>> sztafetaMapLayers() => [
   {

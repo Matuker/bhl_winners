@@ -1,4 +1,4 @@
-//! sz-server — jeden proces serwera SZTAFETA (spec 05 §1).
+//! sz-server — jeden proces serwera ARKA (spec 05 §1).
 //!
 //! Powłoka (R6): aktor stanu, start z dziennika, endpointy dla urządzeń, odczyt stanu, WebSocket
 //! i pliki statyczne. Logikę poleceń (plan, oferty, liczniki) dopisuje R7 w `commands.rs`,

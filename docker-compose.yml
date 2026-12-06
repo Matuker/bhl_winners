@@ -1,4 +1,4 @@
-# SZTAFETA — kontenery (docs/spec/12-kontenery.md).
+# ARKA — kontenery (docs/spec/12-kontenery.md).
 #
 #   docker compose up                                  serwer; trzy aplikacje panelu: sztab :8080, spedycja :8081, topologia :8082
 #   docker compose --profile demo up                   + symulowane telefony w pętli

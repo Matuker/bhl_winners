@@ -3,7 +3,7 @@ name = "sz-tools"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Narzędzia danych SZTAFETA: budowa grafu drogowego z OSM, kontrola punktów scenariusza"
+description = "Narzędzia danych ARKA: budowa grafu drogowego z OSM, kontrola punktów scenariusza"
 
 [[bin]]
 name = "sz-tools"

@@ -1,6 +1,6 @@
 // Podkład A: kafle wektorowe z PMTiles wbudowanego w aplikację (docs/spec/06, sekcja 6).
 // Plik z zasobów jest kopiowany do katalogu danych aplikacji przy pierwszym uruchomieniu.
-// Żadnych żądań sieciowych: źródło to plik lokalny, styl SZTAFETY jest w kodzie (map_style.dart).
+// Żadnych żądań sieciowych: źródło to plik lokalny, styl ARKI jest w kodzie (map_style.dart).
 // Zasób to szeroki podkład (cała Warszawa z okolicami, ten sam co w panelu): mapa nie kończy się
 // na granicy grafu drogowego, a granice kamery wynikają z nagłówka pliku ([VectorBaseSource.boundsOf]).
 
@@ -99,7 +99,7 @@ abstract final class VectorBaseSource {
   }
 }
 
-/// Podkład wektorowy w stylu SZTAFETY. Dopóki dostawca kafli się nie otworzy (pierwsze kopiowanie
+/// Podkład wektorowy w stylu ARKI. Dopóki dostawca kafli się nie otworzy (pierwsze kopiowanie
 /// pliku), albo gdy otwarcie się nie uda, rysuje [fallback] (podkład schematyczny), a nie puste tło.
 class VectorBaseLayer extends StatelessWidget {
   const VectorBaseLayer({super.key, required this.provider, required this.fallback, this.initialProvider});

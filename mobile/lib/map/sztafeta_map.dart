@@ -15,7 +15,7 @@ import 'route_transition.dart';
 import 'schematic_layer.dart';
 import 'vector_base.dart';
 
-/// Podkład mapy. Domyślnie wektorowy w stylu SZTAFETY (decyzja D1); schematyczny zostaje jako
+/// Podkład mapy. Domyślnie wektorowy w stylu ARKI (decyzja D1); schematyczny zostaje jako
 /// zaślepka ładowania i tryb oszczędny.
 enum MapBase { vector, schematic }
 

@@ -6,9 +6,9 @@ React + TypeScript + Vite, Tailwind v4, MapLibre GL JS. Trzy osobne aplikacje dl
 
 | Aplikacja | Wynik budowania | Flaga serwera (zmienna) | Domyślnie | Adres | Nagłówek | Akcent |
 |---|---|---|---|---|---|---|
-| Sztab centralny | `web/dist/sztab/` | `--listen` (`SZ_LISTEN`) | `0.0.0.0:8080` | `http://localhost:8080/` | SZTAFETA · Sztab centralny | niebieski |
-| Spedycja | `web/dist/spedycja/` | `--listen-dispatch` (`SZ_LISTEN_DISPATCH`) | `0.0.0.0:8081` | `http://localhost:8081/` | SZTAFETA · Spedycja | morski (teal) |
-| Topologia (na projektor) oraz strona deweloperska `/wzornik` | `web/dist/topologia/` | `--listen-topology` (`SZ_LISTEN_TOPOLOGY`) | `0.0.0.0:8082` | `http://localhost:8082/` | SZTAFETA · Topologia sieci | fioletowy |
+| Sztab centralny | `web/dist/sztab/` | `--listen` (`SZ_LISTEN`) | `0.0.0.0:8080` | `http://localhost:8080/` | ARKA · Sztab centralny | niebieski |
+| Spedycja | `web/dist/spedycja/` | `--listen-dispatch` (`SZ_LISTEN_DISPATCH`) | `0.0.0.0:8081` | `http://localhost:8081/` | ARKA · Spedycja | morski (teal) |
+| Topologia (na projektor) oraz strona deweloperska `/wzornik` | `web/dist/topologia/` | `--listen-topology` (`SZ_LISTEN_TOPOLOGY`) | `0.0.0.0:8082` | `http://localhost:8082/` | ARKA · Topologia sieci | fioletowy |
 
 Uzasadnienie:
 

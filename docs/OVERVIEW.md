@@ -1,4 +1,4 @@
-# SZTAFETA — przegląd w jednym dokumencie
+# ARKA — przegląd w jednym dokumencie
 
 BEST Hacking League 2026, kategoria Software, temat „Cyfrowa Tarcza: Systemy Odporne na Kryzys”. Ten dokument streszcza specyfikację z [`docs/spec/`](spec/README.md). Czyta się go w 10 minut.
 

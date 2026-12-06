@@ -1,4 +1,4 @@
-//! sz-sim — symulowane telefony SZTAFETA (spec 10 §4, spec 11 §2–3). Własność paczki R8.
+//! sz-sim — symulowane telefony ARKA (spec 10 §4, spec 11 §2–3). Własność paczki R8.
 //!
 //! Symulator używa tego samego kodu rdzenia i protokołu co prawdziwe telefony (`sz-core`, `sz-sync`,
 //! `sz-domain`, `sz-routing`); nie ma własnej kopii logiki protokołu.

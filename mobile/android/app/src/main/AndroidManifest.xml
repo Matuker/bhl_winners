@@ -26,7 +26,7 @@
     <!-- Android 13+: powiadomienia o zdarzeniach (opcjonalne, odmowa nie blokuje mesh). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
-        android:label="SZTAFETA"
+        android:label="ARKA"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:name="${applicationName}"

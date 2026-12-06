@@ -1,4 +1,4 @@
-# SZTAFETA — workspace serwera. Zależności wspólne dobrała paczka S1.
+# ARKA — workspace serwera. Zależności wspólne dobrała paczka S1.
 [workspace]
 resolver = "2"
 members = ["crates/*"]

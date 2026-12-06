@@ -272,7 +272,7 @@ class LanTransport implements MeshTransport {
       final hello = await reader.next(const Duration(seconds: 3));
       final p = hello == null ? null : _parseHello(String.fromCharCodes(hello));
       if (p == null) {
-        // Brak odpowiedzi: sąsiad wyższy zerwał połączenie (sam oddzwoni) albo to nie SZTAFETA.
+        // Brak odpowiedzi: sąsiad wyższy zerwał połączenie (sam oddzwoni) albo to nie ARKA.
         sock.destroy();
         return;
       }

@@ -1,8 +1,8 @@
-# SZTAFETA — specyfikacja systemu (do przeglądu)
+# ARKA — specyfikacja systemu (do przeglądu)
 
 Status: **wersja robocza do akceptacji**, 5.12.2026. Po akceptacji powstaje z niej plan wykonawczy dla agentów (fale i paczki pracy z rozdziału 09).
 
-Źródła: `prompt-plan-implementacji.md`, `SZTAFETA — opis systemu.md`, `Zadanie-SW.pdf`. Zasady projektowe z opisu systemu są wiążące.
+Źródła: `prompt-plan-implementacji.md`, `ARKA — opis systemu.md`, `Zadanie-SW.pdf`. Zasady projektowe z opisu systemu są wiążące.
 
 ## Jak czytać
 

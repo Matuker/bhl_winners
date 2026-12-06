@@ -87,7 +87,7 @@ Ocena ryzyka: kod piszą agenci, nie ludzie uczący się języka, więc znajomo�
 | 5 | Jaki obszar map pobiera kierowca? | Całe miasto demo: graf ok. 1 MB i kafle ok. 15–25 MB wbudowane w aplikację. Korytarze tras nie są potrzebne, bo trasę liczy telefon. |
 | 6 | Kto aktualizuje punkty bez konta? | Sztab, w ich imieniu, z panelu. Wpis jest podpisany kluczem sztabu i ma to źródło widoczne w aplikacji. |
 | 7 | Obciążenie baterii przez mesh? | Synchronizacja w oknach: 15 s co 60 s, w trybie niskiej baterii 10 s co 5 min. Mieszkaniec widzi ekran „Twój telefon pomaga” z liczbą przekazanych komunikatów. Realny pomiar zużycia: po hackathonie. |
-| 8 | Nazwa | Zostaje **SZTAFETA**: dobrze opisuje zasadę „przechowaj, przewieź, przekaż”. |
+| 8 | Nazwa | **ARKA** (decyzja właściciela z 6.12.2026; wcześniej SZTAFETA). Identyfikatory techniczne zostają przy starej nazwie: pakiet aplikacji `pl.sztafeta.sztafeta`, pakiet Dart `sztafeta`, obrazy i wolumeny Dockera, format migawki, kanały i klucze ustawień. Zmiana pakietu aplikacji zrobiłaby z niej na telefonach nową aplikację bez nadanych ról. |
 
 ## 4. Ryzyka i punkty decyzyjne
 

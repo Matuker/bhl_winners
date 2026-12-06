@@ -1,4 +1,4 @@
-// Tokeny wizualne SZTAFETY (docs/spec/07-mobile.md, sekcja 5).
+// Tokeny wizualne ARKI (docs/spec/07-mobile.md, sekcja 5).
 // Dwa motywy: ciemny (domyślny w kodzie) i jasny, wybierane w ustawieniach lub wg systemu.
 // Jeden akcent. Kolory znaczeniowe tylko dla stanu.
 //
@@ -422,7 +422,7 @@ abstract final class SzSize {
   static const double iconLarge = 28;
 }
 
-/// Kolory podkładu mapy (styl SZTAFETY na kaflach Protomaps). Kontrasty w docs/plan-ui-mobile.md §2.1.
+/// Kolory podkładu mapy (styl ARKI na kaflach Protomaps). Kontrasty w docs/plan-ui-mobile.md §2.1.
 /// Jak [SzColors]: wartość zależy od bieżącej palety.
 abstract final class SzMapColors {
   static const Color earth = SzColor(SzToken.earth);

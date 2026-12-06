@@ -24,7 +24,7 @@ class ProbeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'SZTAFETA — próba Nearby',
+      title: 'ARKA — próba Nearby',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,

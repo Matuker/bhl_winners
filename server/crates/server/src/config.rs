@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use clap::{ArgAction, Parser};
 
 #[derive(Debug, Clone, Parser)]
-#[command(name = "sz-server", version, about = "Serwer SZTAFETA")]
+#[command(name = "sz-server", version, about = "Serwer ARKA")]
 pub struct Config {
     /// Adres nasłuchu głównego (telefony i panel Sztabu).
     #[arg(long, env = "SZ_LISTEN", default_value = "0.0.0.0:8080")]
