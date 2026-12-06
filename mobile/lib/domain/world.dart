@@ -110,10 +110,11 @@ class Ident {
 }
 
 class StatusRt {
-  const StatusRt({required this.avail, required this.lacking, required this.note, required this.meta});
+  const StatusRt({required this.avail, required this.lacking, required this.note, required this.meta, this.freePlaces});
   final Availability avail;
   final List<Product> lacking;
   final String note;
+  final int? freePlaces; // null = nie podano
   final Meta meta;
 }
 
@@ -573,6 +574,7 @@ class World {
         avail: availFromPb(r.p.avail.value)!,
         lacking: [for (final p in r.p.lacking) ?productFromPb(p.value)],
         note: r.p.note,
+        freePlaces: r.p.hasFreePlaces() ? r.p.freePlaces : null,
         meta: r.meta,
       );
     }

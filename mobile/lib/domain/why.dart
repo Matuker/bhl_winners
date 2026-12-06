@@ -16,6 +16,8 @@ String whySentence(pb.Why w, int vehicleId, Names n) {
     s = '$veh: jedyny pojazd z wolną pojemnością ${w.freeUnits} j.ł.';
   } else if (w.code == pb.WhyCode.AFTER_REFUSAL) {
     s = '$carrier: ${n.carrier(w.refusedCarrierId)} odmówił; zaakceptowane trasy bez zmian';
+  } else if (w.code == pb.WhyCode.AFTER_EXPIRY) {
+    s = '$carrier: ${n.carrier(w.refusedCarrierId)} nie odpowiedział w terminie; zaakceptowane trasy bez zmian';
   } else if (w.code == pb.WhyCode.UNCHANGED) {
     s = '$veh: bez zmian względem poprzedniego planu';
   } else if (w.code == pb.WhyCode.ONLY_AVAILABLE) {

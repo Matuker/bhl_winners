@@ -515,6 +515,7 @@ class LiveRepository implements AppRepository {
           avail: availToPb(avail),
           lacking: [for (final p in lacking) productToPb(p)],
           note: note,
+          freePlaces: freePlaces,
         ));
   }
 
