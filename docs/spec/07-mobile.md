@@ -213,7 +213,7 @@ Aplikacja nie pyta o rolę. Po instalacji otwiera się jako mieszkaniec i od raz
 | Ekran | Zawartość | Główna akcja | Dotknięcia |
 |---|---|---|---|
 | **Kolejka** (start) | Karta bieżącego zadania: co, skąd, dokąd, termin z odliczaniem, kontakt. Niżej następne zadania. Na górze baner propozycji z wyjaśnieniem `why`. | **Przyjmij** / Odrzuć propozycję | 1 |
-| | | **Odebrano** / **Dostarczono** (przycisk zmienia się z etapem) | 1 |
+| | | **Odebrano** / **Dostarczono** (przycisk zmienia się z etapem; przy włączonej symulacji jazdy działa dopiero na miejscu: do 100 m od punktu albo na końcu trasy, wcześniej jest wyłączony i mówi, dokąd dojechać) | 1 |
 | | | **Zgłoś utrudnienie** (stały przycisk; rodzaj opcjonalnie w ciągu 5 s) | 1 (+1) |
 | **Mapa** | Trasa, punkty, utrudnienia z wiarygodnością i wiekiem. Baner objazdu. Pytanie „Nadal nieprzejezdne?” w pobliżu utrudnienia. | **Jadę objazdem** / Zostaję | 1 |
 | | | **Tak, nieprzejezdne** / Przejezdne | 1 |

@@ -817,7 +817,10 @@ class MockRepository implements AppRepository {
   }
 
   @override
-  Future<void> setDriveSimulation(bool on) async => _driveSimulation = on;
+  Future<void> setDriveSimulation(bool on) async {
+    _driveSimulation = on;
+    _updateSync();
+  }
 
   @override
   Future<void> setServerAddress(String url) async {}
@@ -845,6 +848,7 @@ class MockRepository implements AppRepository {
       rawBytes: s.rawBytes,
       jsonEquivBytes: s.jsonEquivBytes,
       clockSkewMs: s.clockSkewMs,
+      driveSimulation: _driveSimulation,
     ));
   }
 }

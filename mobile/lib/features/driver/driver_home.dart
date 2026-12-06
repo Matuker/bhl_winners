@@ -1,7 +1,8 @@
 // Kierowca: kolejka (ekran startowy). Treść bez Scaffold: powłoka dodaje pasek łączności,
 // nagłówek roli i dolną nawigację. Ekran zna tylko kontrakty (przez providery) i widżety ui/.
 // Hierarchia (decyzja D8): dopóki czeka propozycja, jej jasny przycisk jest jedyną główną akcją,
-// a przycisk etapu w doku jest drugorzędny.
+// a przycisk etapu w doku jest drugorzędny. Przy włączonej symulacji jazdy przycisk etapu działa
+// dopiero na miejscu (stage_gate.dart).
 
 import 'dart:async';
 
@@ -13,6 +14,7 @@ import '../../contracts/models.dart';
 import '../../ui/ui.dart';
 import 'driver_task_details.dart';
 import 'driver_widgets.dart';
+import 'stage_gate.dart';
 
 /// Kolejka kierowcy: propozycje sztabu (banery), bieżące zadanie, następne zadania i dok akcji
 /// („Odebrano”/„Dostarczono”, „Zgłoś utrudnienie” z 5-sekundowym doprecyzowaniem rodzaju).
@@ -97,9 +99,16 @@ class _DriverHomeState extends ConsumerState<DriverHome> {
     final queue = ref.watch(queueProvider).value ?? const <QueueItemVM>[];
     final proposals = ref.watch(proposalsProvider).value ?? const <ProposalVM>[];
     final hasPosition = ref.watch(myPositionProvider.select((p) => p.value != null));
+    // Dokładną pozycję i trasę śledzimy tylko w symulacji jazdy: bez niej nie wpływają na przycisk etapu.
+    final simulation = ref.watch(syncStatusProvider.select((s) => s.value?.driveSimulation ?? false));
+    final position = simulation ? ref.watch(myPositionProvider).value : null;
+    final route = simulation ? ref.watch(currentRouteProvider).value : null;
 
     final current = queue.firstOrNull;
     final next = queue.skip(1).toList();
+    final gate = current == null
+        ? null
+        : stageGate(item: current, simulation: simulation, position: position, route: route);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,6 +137,7 @@ class _DriverHomeState extends ConsumerState<DriverHome> {
         ),
         _ActionDock(
           current: current,
+          gate: gate,
           decisionPending: proposals.isNotEmpty,
           hasPosition: hasPosition,
           followUp: _followUp,
@@ -146,9 +156,11 @@ class _DriverHomeState extends ConsumerState<DriverHome> {
 
 /// Dok akcji kolejki: komunikat o GPS, pasek doprecyzowania, przycisk etapu (64 dp) i „Zgłoś
 /// utrudnienie” (56 dp, drugorzędny; główny tylko wtedy, gdy na ekranie nie ma innej akcji).
+/// Zamknięta brama etapu ([gate]) wyłącza przycisk etapu i mówi, dokąd trzeba dojechać.
 class _ActionDock extends StatelessWidget {
   const _ActionDock({
     required this.current,
+    required this.gate,
     required this.decisionPending,
     required this.hasPosition,
     required this.followUp,
@@ -158,6 +170,9 @@ class _ActionDock extends StatelessWidget {
   });
 
   final QueueItemVM? current;
+
+  /// Brama przycisku etapu dla [current]; `null` bez bieżącego zadania.
+  final StageGate? gate;
 
   /// Czeka propozycja: jej przycisk jest główny, więc etap staje się drugorzędny (D8).
   final bool decisionPending;
@@ -170,6 +185,8 @@ class _ActionDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = this.current;
+    final gate = this.gate;
+    final stageOpen = gate == null || gate.open;
     final onReport = hasPosition ? this.onReport : null;
     final reportIsMain = current == null && !decisionPending;
 
@@ -188,7 +205,12 @@ class _ActionDock extends StatelessWidget {
           ],
           if (followUp) ...[_ObstructionFollowUp(onPick: onRefine), const SizedBox(height: SzSpace.s12)],
           if (current != null) ...[
-            _StageButton(item: current, secondary: decisionPending, onPressed: () => onProgress(current)),
+            if (gate != null && !stageOpen) ...[_ArrivalHint(gate: gate), const SizedBox(height: SzSpace.s8)],
+            _StageButton(
+              item: current,
+              secondary: decisionPending,
+              onPressed: stageOpen ? () => onProgress(current) : null,
+            ),
             const SizedBox(height: SzSpace.s8),
           ],
           if (reportIsMain)
@@ -201,13 +223,38 @@ class _ActionDock extends StatelessWidget {
   }
 }
 
-/// Przycisk etapu: „Odebrano” przed odbiorem, „Dostarczono” po nim.
+/// Podpowiedź nad wyłączonym przyciskiem etapu: dokąd dojechać i ile zostało w linii prostej.
+class _ArrivalHint extends StatelessWidget {
+  const _ArrivalHint({required this.gate});
+
+  final StageGate gate;
+
+  @override
+  Widget build(BuildContext context) {
+    final meters = gate.metersLeft;
+    final left = meters == null ? '' : ' Jeszcze ${formatDistance(meters)}.';
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.near_me_outlined, size: SzSize.iconSmall, color: SzColors.textSecondary),
+        const SizedBox(width: SzSpace.s8),
+        Expanded(
+          child: Text('Dostępne po dojechaniu: ${gate.target.name}.$left', style: SzText.caption),
+        ),
+      ],
+    );
+  }
+}
+
+/// Przycisk etapu: „Odebrano” przed odbiorem, „Dostarczono” po nim. Wyłączony (`onPressed` null),
+/// dopóki w symulacji jazdy kierowca nie dojedzie na miejsce.
 class _StageButton extends StatelessWidget {
   const _StageButton({required this.item, required this.secondary, required this.onPressed});
 
   final QueueItemVM item;
   final bool secondary;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
