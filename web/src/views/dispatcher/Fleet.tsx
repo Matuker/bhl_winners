@@ -3,10 +3,12 @@ import { CircleAlert, Truck } from 'lucide-react';
 import type { State, Vehicle } from '../../api/types';
 import { setVehicleAvailability } from '../../api/commands';
 import { Badge, Icon, Switch, fmtDuration, PRODUCT_LABEL } from '../../ui';
-import { useVehicleContact } from '../../store';
+import { fmtDistance } from '../../map/estimate';
+import { useVehicleContact, useVehicleEstimate } from '../../store';
 
 function VehicleRow({ v, state, canCommand }: { v: Vehicle; state: State; canCommand: boolean }) {
   const { since, stale } = useVehicleContact(v.last_contact_ms);
+  const estimate = useVehicleEstimate(v, state.plan);
   const [error, setError] = useState<string | null>(null);
   // Tryb wzorcowy nie zmienia stanu: pokazujemy wartość po poleceniu do czasu zmiany ze strony serwera.
   const [local, setLocal] = useState<{ base: boolean; value: boolean } | null>(null);
@@ -37,6 +39,12 @@ function VehicleRow({ v, state, canCommand }: { v: Vehicle; state: State; canCom
         <Switch checked={available} disabled={!canCommand} aria-label={`Dostępność ${v.name} w puli`} onCheckedChange={() => void toggle()} className="w-[120px]">{available ? 'W puli' : 'Poza pulą'}</Switch>
       </div>
       <div className="mt-1 ml-7 flex flex-col gap-0.5 text-[13px]">
+        {estimate && since != null && (
+          <span className="num">
+            Ostatni kontakt {fmtDuration(since)} temu · szacunkowo {fmtDistance(estimate.distanceM)} dalej na trasie
+            {estimate.atEnd && ' (koniec trasy)'}
+          </span>
+        )}
         {v.queue.length === 0 && v.pending.length === 0 && <span className="text-muted">Kolejka pusta</span>}
         {v.queue.map((id) => <span key={id} className="text-text">Kolejka: {orderLabel(id)}</span>)}
         {v.pending.map((id) => (

@@ -9,18 +9,23 @@ import { MapPinOff } from 'lucide-react';
 import type { Id, Obstruction, Site, Vehicle } from '../api/types';
 import { Icon } from '../ui/Icon';
 import { buildBlankStyle, buildStyle, TILES_PATH } from './style';
-import { ObstructionMarker, SiteMarker, SpotMarker, VehicleMarker } from './markers';
+import { EstimateMarker, ObstructionMarker, SiteMarker, SpotMarker, VehicleMarker } from './markers';
+import { circleRing, type VehicleEstimate } from './estimate';
 
 /** Linie w kontrakcie to pary [lat, lon]; MapLibre chce [lon, lat]. Jedyne miejsce konwersji. */
 const toLngLat = (line: [number, number][]): [number, number][] => line.map(([lat, lon]) => [lon, lat]);
 
 export type MapRoute = { id: string; line: [number, number][]; kind: 'current' | 'proposal' };
 
+/** Szacowana pozycja pojazdu ze starym kontaktem (patrz estimate.ts). */
+export type MapEstimate = { vehicle: Vehicle; estimate: VehicleEstimate };
+
 export type MapViewProps = {
   sites?: Site[];
   vehicles?: Vehicle[];
   routes?: MapRoute[];
   obstructions?: Obstruction[];
+  estimates?: MapEstimate[];
   /** [lat_min, lon_min, lat_max, lon_max] */
   bbox?: [number, number, number, number];
   selectedSiteId?: Id | null;
@@ -71,7 +76,7 @@ type Entry = { el: HTMLDivElement; marker: maplibregl.Marker };
 
 const lineCollection = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features });
 
-export function MapView({ sites = [], vehicles = [], routes = [], obstructions = [], bbox, selectedSiteId, onSiteClick, onMapClick, spot, className = '' }: MapViewProps) {
+export function MapView({ sites = [], vehicles = [], routes = [], obstructions = [], estimates = [], bbox, selectedSiteId, onSiteClick, onMapClick, spot, className = '' }: MapViewProps) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const entries = useRef(new Map<string, Entry>());
@@ -114,12 +119,17 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
       const empty = lineCollection([]);
       map.addSource('routes', { type: 'geojson', data: empty });
       map.addSource('obstructions', { type: 'geojson', data: empty });
+      map.addSource('estimates', { type: 'geojson', data: empty });
       map.addLayer({ id: 'obstructions-line', type: 'line', source: 'obstructions',
         paint: { 'line-color': ['get', 'color'], 'line-width': 4 } });
       map.addLayer({ id: 'routes-current', type: 'line', source: 'routes', filter: ['==', ['get', 'kind'], 'current'],
         layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': token('--color-primary'), 'line-width': 4 } });
       map.addLayer({ id: 'routes-proposal', type: 'line', source: 'routes', filter: ['==', ['get', 'kind'], 'proposal'],
         layout: { 'line-join': 'round' }, paint: { 'line-color': token('--color-accent'), 'line-width': 3, 'line-dasharray': [2, 2] } });
+      map.addLayer({ id: 'estimates-path', type: 'line', source: 'estimates', filter: ['==', ['get', 'kind'], 'path'],
+        layout: { 'line-join': 'round' }, paint: { 'line-color': token('--color-muted'), 'line-width': 3, 'line-dasharray': [1.5, 1.5] } });
+      map.addLayer({ id: 'estimates-circle', type: 'line', source: 'estimates', filter: ['==', ['get', 'kind'], 'circle'],
+        paint: { 'line-color': token('--color-muted'), 'line-width': 1 } });
       setReady(true);
     });
     map.on('zoom', () => setZoom(map.getZoom()));
@@ -152,6 +162,18 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
     }))));
   }, [ready, routes, obstructions]);
 
+  // Szacunki pozycji: odcinek przebyty (linia przerywana) i okrąg niepewności (cienka linia).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const feats: Feature[] = [];
+    for (const { vehicle, estimate: e } of estimates) {
+      feats.push({ type: 'Feature', properties: { kind: 'path', id: vehicle.id }, geometry: { type: 'LineString', coordinates: toLngLat(e.traveled) } });
+      feats.push({ type: 'Feature', properties: { kind: 'circle', id: vehicle.id }, geometry: { type: 'LineString', coordinates: circleRing(e.point, e.radiusM) } });
+    }
+    (map.getSource('estimates') as GeoJSONSource | undefined)?.setData(lineCollection(feats));
+  }, [ready, estimates]);
+
   // Znaczniki (DOM + portale Reacta).
   useEffect(() => {
     const map = mapRef.current;
@@ -162,6 +184,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
       if (cur) cb.current.onSiteClick?.(cur);
     } });
     for (const v of vehicles) if (v.pos) want.set(`v${v.id}`, { lat: v.pos.lat, lon: v.pos.lon, anchor: 'center' });
+    for (const { vehicle, estimate } of estimates) want.set(`e${vehicle.id}`, { lat: estimate.point[0], lon: estimate.point[1], anchor: 'center' });
     for (const o of obstructions) want.set(`o${o.edge_id}`, { lat: o.lat, lon: o.lon, anchor: 'left' });
     if (spot) want.set('spot', { lat: spot.lat, lon: spot.lon, anchor: 'center' });
     let changed = false;
@@ -180,7 +203,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
       changed = true;
     }
     if (changed) setVer((v) => v + 1);
-  }, [ready, sites, vehicles, obstructions, spot]);
+  }, [ready, sites, vehicles, obstructions, estimates, spot]);
 
   // Centrowanie na wybranym punkcie (bez zmiany przybliżenia, chyba że mapa jest oddalona).
   useEffect(() => {
@@ -215,6 +238,10 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
   for (const v of vehicles) {
     const en = entries.current.get(`v${v.id}`);
     if (en) portals.push(createPortal(<VehicleMarker vehicle={v} zoom={zoom} />, en.el, `v${v.id}`));
+  }
+  for (const { vehicle } of estimates) {
+    const en = entries.current.get(`e${vehicle.id}`);
+    if (en) portals.push(createPortal(<EstimateMarker vehicle={vehicle} />, en.el, `e${vehicle.id}`));
   }
   for (const o of obstructions) {
     const en = entries.current.get(`o${o.edge_id}`);

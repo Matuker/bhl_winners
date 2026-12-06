@@ -749,14 +749,14 @@
     "lat": 52.199,
     "lon": 21.068,
     "info": {
-     "at_ms": 1780999880000,
+     "at_ms": 1780999670000,
      "author": "e9aab104faddb9a3",
      "author_label": "K4 · Ewa Kamińska",
      "via": "nearby",
      "via_label": "mesh"
     }
    },
-   "last_contact_ms": 1780999880000,
+   "last_contact_ms": 1780999670000,
    "queue": [
     3
    ],
