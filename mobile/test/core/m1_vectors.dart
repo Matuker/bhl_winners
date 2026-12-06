@@ -23,12 +23,16 @@ String _snake(String camel) => camel.replaceAllMapped(
       (m) => '_${m[0]!.toLowerCase()}',
     );
 
+/// Pola `optional` w proto3: brak klucza (albo null) w wektorze znaczy „nie ustawiono”, a nie błąd wektora.
+const _optionalFields = {'free_places'};
+
 /// Wypełnia wiadomość polami z JSON-a wektora (nazwy proto, enumy liczbowo, bytes jako hex).
 void fillMessage(pb.GeneratedMessage m, Map<String, dynamic> j) {
   for (final entry in m.info_.fieldInfo.entries) {
     final tag = entry.key;
     final fi = entry.value;
     final name = _snake(fi.name);
+    if (_optionalFields.contains(name) && j[name] == null) continue;
     if (!j.containsKey(name)) {
       throw StateError('brak pola $name w wektorze dla ${m.info_.qualifiedMessageName}');
     }

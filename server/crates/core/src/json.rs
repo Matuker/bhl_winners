@@ -77,7 +77,14 @@ pub fn payload_to_json(p: &Payload) -> Value {
         KeyRevoked(m) => json!({"author": hexs(&m.author), "last_valid_seq": m.last_valid_seq}),
         SiteUpsert(m) => json!({"site_id": m.site_id, "kind": m.kind, "name": m.name,
             "lat_e5": m.lat_e5, "lon_e5": m.lon_e5, "contact": m.contact}),
-        SiteStatus(m) => json!({"site_id": m.site_id, "avail": m.avail, "lacking": m.lacking, "note": m.note}),
+        SiteStatus(m) => {
+            let mut v = json!({"site_id": m.site_id, "avail": m.avail, "lacking": m.lacking, "note": m.note});
+            // Pole opcjonalne: w JSON tylko wtedy, gdy zostało podane.
+            if let Some(n) = m.free_places {
+                v["free_places"] = json!(n);
+            }
+            v
+        }
         Need(m) => json!({"site_id": m.site_id, "product": m.product, "qty": m.qty, "lasts_min": m.lasts_min,
             "life_threat": m.life_threat, "rate_per_h": m.rate_per_h, "note": m.note, "supersedes_seq": m.supersedes_seq}),
         Order(m) => json!({"order_id": m.order_id, "version": m.version, "status": m.status,

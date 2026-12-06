@@ -67,12 +67,16 @@ String kindName(EventBody b) => _snake(b.whichPayload().name);
 
 /// Pola wiadomości jako mapa JSON: nazwy jak w proto (snake_case), enumy liczbowo,
 /// `bytes` jako hex, podwiadomość jako mapa, brak podwiadomości jako null.
+/// Pola `optional` w proto3 (jawna obecność): nieustawione nie trafiają do mapy JSON, tak jak w Rust.
+const _explicitPresence = {'free_places'};
+
 Map<String, Object?> messageToMap(pb.GeneratedMessage m) {
   final tags = m.info_.fieldInfo.keys.toList()..sort();
   final out = <String, Object?>{};
   for (final tag in tags) {
     final fi = m.info_.fieldInfo[tag]!;
     final name = _snake(fi.name);
+    if (_explicitPresence.contains(name) && !m.hasField(tag)) continue;
     if (fi.isRepeated) {
       final list = m.getField(tag) as List;
       out[name] = list.map(_scalar).toList();
