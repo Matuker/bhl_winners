@@ -86,6 +86,7 @@ class _NeedCardState extends ConsumerState<_NeedCard> {
             const SizedBox(height: SzSpace.s4),
             Countdown(deadline: n.depletesAt, large: true),
           ],
+          if (n.eta != null && open) _EtaLine(eta: n.eta!, asOf: n.etaAsOf),
           const SizedBox(height: SzSpace.s16),
           for (final s in n.steps) _StepRow(step: s),
           if (n.steps.isEmpty) AgeTag.fromInfo(n.info),
@@ -103,6 +104,32 @@ class _NeedCardState extends ConsumerState<_NeedCard> {
                   .confirmDelivery(n.orderId!, qtyReceived: n.qty, lastsMin: _newLasts ?? 0),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// „Dostawa ok. HH:mm” z dopiskiem o wieku pozycji pojazdu; po terminie „lada chwila” (bez odliczania).
+class _EtaLine extends StatelessWidget {
+  const _EtaLine({required this.eta, required this.asOf});
+  final DateTime eta;
+  final DateTime? asOf;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DateTime.now();
+    final late = !eta.isAfter(t);
+    final hh = eta.hour.toString().padLeft(2, '0');
+    final mm = eta.minute.toString().padLeft(2, '0');
+    final age = asOf == null ? null : t.difference(asOf!).inMinutes;
+    return Padding(
+      padding: const EdgeInsets.only(top: SzSpace.s12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(late ? 'Dostawa lada chwila' : 'Dostawa ok. $hh:$mm', style: SzText.bodyStrong),
+          if (age != null && age >= 1) Text('na podstawie pozycji sprzed $age min', style: SzText.caption),
         ],
       ),
     );

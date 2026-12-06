@@ -130,11 +130,12 @@ DateTime _deadline(OrderRt o) => o.deadlineMs == 0 ? noDeadline : _dt(o.deadline
 /// Zgłoszenia placówki (o `site_id` = podmiot widza): kolejność jak na serwerze —
 /// pilność, czas do wyczerpania, identyfikator. [serverAck] mówi, kiedy serwer potwierdził
 /// zdarzenie (krok „dotarło do sztabu”, zanim sztab odpowie zleceniem); `null` = jeszcze nie.
-List<NeedVM> needsView(World w, Viewer v, DateTime? Function(Meta m) serverAck) {
+List<NeedVM> needsView(World w, Viewer v, DateTime? Function(Meta m) serverAck,
+    {({DateTime eta, DateTime asOf})? Function(NeedRt n)? etaOf}) {
   final mine = [for (final n in w.needs) if (n.siteId == v.subject) n];
   final rows = <(NeedVM, int)>[];
   for (final n in mine) {
-    rows.add((_needVM(w, n, v, serverAck), n.depletesAtMs));
+    rows.add((_needVM(w, n, v, serverAck, etaOf?.call(n)), n.depletesAtMs));
   }
   rows.sort((a, b) {
     var c = _urgencyRank(a.$1.urgency).compareTo(_urgencyRank(b.$1.urgency));
@@ -153,7 +154,7 @@ const _stepLabels = <(NeedState, String)>[
   (NeedState.delivered, 'Dostarczone'),
 ];
 
-NeedVM _needVM(World w, NeedRt n, Viewer v, DateTime? Function(Meta m) serverAck) {
+NeedVM _needVM(World w, NeedRt n, Viewer v, DateTime? Function(Meta m) serverAck, ({DateTime eta, DateTime asOf})? est) {
   final ack = n.rec.ah == v.ah ? serverAck(n.rec.meta) : null;
   var phase = n.phase;
   if (phase == NeedPhase.saved && ack != null) phase = NeedPhase.reachedHq;
@@ -209,6 +210,8 @@ NeedVM _needVM(World w, NeedRt n, Viewer v, DateTime? Function(Meta m) serverAck
     orderId: o?.id,
     note: n.note,
     steps: steps,
+    eta: est?.eta,
+    etaAsOf: est?.asOf,
     info: infoOf(w, n.rec.meta),
   );
 }

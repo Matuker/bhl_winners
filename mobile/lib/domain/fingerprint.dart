@@ -63,6 +63,8 @@ void _w(StringBuffer b, Object? v) {
       b.write('Need(${n.id}|${n.product.index}|${n.qty}|${n.lastsMin}|${n.lifeThreat}|');
       _dt(b, n.depletesAt);
       b.write('|${n.urgency.index}|${n.state.index}|${n.orderId}|${n.note}|');
+      _dt(b, n.eta);
+      _dt(b, n.etaAsOf);
       for (final s in n.steps) {
         b.write('${s.state.index}:${s.label}:');
         _info(b, s.info);

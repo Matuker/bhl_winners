@@ -309,6 +309,7 @@ class MockRepository implements AppRepository {
         orderId: 101,
         note: 'Oddział intensywnej terapii.',
         ageMin: 50,
+        etaInMin: 25,
       ),
       _need('a1b2-2', Product.meds, qty: 2, lastsMin: 300, state: NeedState.driverConfirmed, orderId: 102, ageMin: 35),
       _need('a1b2-3', Product.blankets, qty: 10, lastsMin: 1200, state: NeedState.saved, ageMin: 1),
@@ -456,6 +457,7 @@ class MockRepository implements AppRepository {
     bool lifeThreat = false,
     int? orderId,
     String note = '',
+    int? etaInMin,
   }) {
     const labels = [
       (NeedState.saved, 'Zapisane'),
@@ -491,6 +493,8 @@ class MockRepository implements AppRepository {
       orderId: orderId,
       note: note,
       steps: steps,
+      eta: etaInMin == null ? null : _in(Duration(minutes: etaInMin)),
+      etaAsOf: etaInMin == null ? null : _ago(const Duration(minutes: 7)),
       info: InfoVM(at: _ago(Duration(minutes: ageMin)), authorLabel: 'Szpital Praski', via: Via.local),
     );
   }
