@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { TriangleAlert, X } from 'lucide-react';
 import type { Id, Product, State } from '../../api/types';
 import { reportObstruction } from '../../api/commands';
-import { MapView, type MapRoute } from '../../map/MapView';
+import { MapView, type MapEstimate, type MapRoute } from '../../map/MapView';
 import { Button, OBSTRUCTION_KIND_LABEL } from '../../ui';
-import { useNow } from '../../store';
+import { estimateIfStale, useNow } from '../../store';
 import { Empty, Select } from './controls';
 import { run } from './notice';
 import { StockTable } from './StockTable';
@@ -29,6 +29,15 @@ export function MapPanel({ state, canCmd, selectedSite, onSelect, onEdit, onTran
       .map((r) => ({ id: `p${r.vehicle_id}`, line: r.line, kind: 'proposal' as const }));
     return [...cur, ...prop];
   }, [state]);
+  const estimates = useMemo<MapEstimate[]>(() => {
+    if (!state) return [];
+    const out: MapEstimate[] = [];
+    for (const vehicle of state.vehicles) {
+      const estimate = estimateIfStale(vehicle, state.plan, now);
+      if (estimate) out.push({ vehicle, estimate });
+    }
+    return out;
+  }, [state, now]);
   const obstructions = useMemo(() => (state ? state.obstructions.filter((o) => o.expires_at_ms > now) : []), [state, now]);
 
   const tabCls = (t: Tab) =>
@@ -53,6 +62,7 @@ export function MapPanel({ state, canCmd, selectedSite, onSelect, onEdit, onTran
               vehicles={state.vehicles}
               routes={routes}
               obstructions={obstructions}
+              estimates={estimates}
               bbox={state.scenario.bbox}
               selectedSiteId={selectedSite}
               onSiteClick={(s) => onSelect(s.id)}

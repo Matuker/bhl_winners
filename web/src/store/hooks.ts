@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { now, useStore, type Actor } from './store';
+import type { PlanDraft, Vehicle } from '../api/types';
+import { estimateVehicle, type VehicleEstimate } from '../map/estimate';
 
 /** Czas serwera, odświeżany co sekundę. */
 export function useNow(intervalMs = 1000): number {
@@ -35,4 +37,17 @@ export function useVehicleContact(lastContactMs: number | null | undefined): { s
   const t = useNow();
   const since = lastContactMs != null ? t - lastContactMs : null;
   return { since, stale: since == null || since > STALE_CONTACT_MS };
+}
+
+/** Szacunek pozycji tylko dla pojazdu ze starym kontaktem (ten sam próg co `useVehicleContact`) i z trasą. */
+export function estimateIfStale(vehicle: Vehicle, plan: PlanDraft | null | undefined, nowMs: number): VehicleEstimate | null {
+  const since = vehicle.last_contact_ms != null ? nowMs - vehicle.last_contact_ms : null;
+  if (since != null && since <= STALE_CONTACT_MS) return null;
+  return estimateVehicle(vehicle, plan, nowMs);
+}
+
+/** Szacunek dla jednego pojazdu, odświeżany co kilka sekund. */
+export function useVehicleEstimate(vehicle: Vehicle, plan: PlanDraft | null | undefined, intervalMs = 5000): VehicleEstimate | null {
+  const t = useNow(intervalMs);
+  return estimateIfStale(vehicle, plan, t);
 }

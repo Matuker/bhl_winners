@@ -45,6 +45,8 @@ Działania rzadsze (status punktu bez konta, komunikat do mieszkańców, uniewa�
 
 **Nieprzydzielone:** pozycje, których planista nie umieścił, są widoczne na górze podpowiedzi z powodem („Brak towaru w magazynach”).
 
+**Szacowana pozycja (pojazd bez kontaktu).** Gdy kontakt z pojazdem jest starszy niż 5 min (próg `useVehicleContact`) i pojazd ma `route`, mapa obok wyszarzonej ostatniej pozycji pokazuje znacznik „szacunek” (obrys przerywany) na linii trasy, cienki okrąg niepewności i przerywany odcinek trasy od ostatniej pozycji; lista floty dopisuje „Ostatni kontakt … temu · szacunkowo … dalej na trasie”. Obliczenie (`web/src/map/estimate.ts`): ostatnia pozycja jest rzutowana na `Vehicle.route`, a pojazd „jedzie” wzdłuż linii przez czas od `pos.info.at_ms`, nie dalej niż koniec trasy; prędkość = długość linii planu / (ETA ostatniego przystanku z `plan.routes` − `plan.computed_at_ms`), obcięta do 10–80 km/h, a bez planu stała 30 km/h (jak w `sz-domain::forecast`); postojów na przystankach nie modelujemy, a przy ostatniej pozycji dalej niż 1 km od trasy szacunku nie pokazujemy; promień = 20% przejechanego dystansu, nie mniej niż 150 m i nie więcej niż 3 km.
+
 ## 4. Widok spedytora
 
 Stanowisko (firma) ustawiane raz przy otwarciu widoku — uproszczenie demo. Docelowo wynika z logowania i roli nadanej przez sztab; operator nie wybiera sobie firmy.
