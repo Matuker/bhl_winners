@@ -74,6 +74,21 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Dane wyjściowe pokazu (scripts/dane.*): potrzeby, pozycje aut, utrudnienia, komunikaty, magazyny, mesh.
+  # `docker compose --profile tools run --rm seed [--reset]`. Nie tworzy zleceń i nie nadaje ról.
+  seed:
+    profiles: ["tools"]
+    build: *server-build
+    image: sztafeta-server
+    entrypoint: ["sz-sim"]
+    healthcheck:
+      disable: true # HEALTHCHECK z obrazu pyta o port 8080 serwera; sz-sim go nie wystawia
+    command: ["seed", "--server", "http://server:8080", "--data", "/app/data", "--file", "/app/data/scenario/dane-demo.json"]
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: "no"
+
   e2e:
     volumes:
       - e2e-state:/state # stan serwera sprzed restartu (scripts/test.*: check-state --save/--compare)

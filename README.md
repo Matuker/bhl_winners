@@ -21,6 +21,8 @@ Skróty z oczekiwaniem na gotowość serwera i wypisaniem adresów: `scripts/dem
 
 **Stan przed testami.** Po zarejestrowaniu telefonów: `scripts/stan.sh zapisz` (Windows: `scripts\stan.ps1 zapisz`) zapisuje migawkę całego stanu serwera, a `scripts/stan.sh przywroc <plik>` po testach przywraca dokładnie ten stan, z rolami telefonów. Szczegóły i ograniczenia: `docs/spec/11-demo-i-prezentacja.md`.
 
+**Dane wyjściowe pokazu.** Po starcie panel jest pusty: `scripts/dane.sh [--reset]` (Windows: `scriptsdane.ps1 [-Reset]`) wczytuje z `data/scenario/dane-demo.json` otwarte potrzeby, pozycje ciężarówek, utrudnienia, komunikaty i stany magazynów (część potrzeb idzie przez mesh, więc Topologia też żyje). Niczego nie zleca ani nie nadaje ról; powtórka nie dubluje danych. Seeder działa z obrazu Dockera (`docker compose --profile tools run --rm seed`), a bez Dockera z `SZ_NATIVE=1`. Format i procedura: `docs/spec/11-demo-i-prezentacja.md`.
+
 Panel to trzy osobne aplikacje, każda na własnym porcie, podawane przez ten sam serwer (inny port hosta: `SZ_PORT`, `SZ_PORT_DISPATCH`, `SZ_PORT_TOPOLOGY`, np. `SZ_PORT=9080 docker compose up`):
 
 | Aplikacja | Adres |

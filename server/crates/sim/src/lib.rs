@@ -10,6 +10,7 @@ pub mod http;
 pub mod measure;
 pub mod panel;
 pub mod scenario;
+pub mod seed;
 pub mod ws;
 
 pub use device::{

@@ -6,7 +6,7 @@ use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use sz_domain::Scenario;
 use sz_sim::scenario::{self, Options, Pace};
-use sz_sim::{checkstate, measure, panel::PanelClient};
+use sz_sim::{checkstate, measure, panel::PanelClient, seed};
 
 #[derive(Debug, Parser)]
 #[command(name = "sz-sim", version, about = "Symulator telefonów SZTAFETA: scenariusz E2E, pokaz bez sprzętu, pomiar transferu")]
@@ -42,6 +42,22 @@ enum Cmd {
         /// Plik z wynikiem w JSON.
         #[arg(long)]
         out: Option<PathBuf>,
+    },
+    /// Wczytuje do serwera dane wyjściowe pokazu (potrzeby, pozycje aut, utrudnienia, komunikaty, magazyny, mesh).
+    /// Nie tworzy zleceń i nie zatwierdza planu.
+    Seed {
+        /// Adres serwera.
+        #[arg(long, default_value = "http://localhost:8080")]
+        server: String,
+        /// Plik danych (format sztafeta-dane-demo).
+        #[arg(long, default_value = "data/scenario/dane-demo.json")]
+        file: PathBuf,
+        /// Katalog danych (scenariusz i graf).
+        #[arg(long, default_value = "data", env = "SZ_DATA")]
+        data: PathBuf,
+        /// Najpierw wywołuje demo/reset (domyślnie wyłączone: tylko dodaje).
+        #[arg(long)]
+        reset: bool,
     },
     /// Zapisuje albo porównuje stan serwera (do sprawdzenia restartu).
     CheckState {
@@ -104,6 +120,12 @@ fn main() -> Result<()> {
             };
             let ok = scenario::run(&Options { server, assert, pace, r#loop, data, restart_cmd })?;
             if !ok && assert {
+                std::process::exit(1);
+            }
+            Ok(())
+        }
+        Cmd::Seed { server, file, data, reset } => {
+            if !seed::run(&seed::Options { server, file, data, reset })? {
                 std::process::exit(1);
             }
             Ok(())

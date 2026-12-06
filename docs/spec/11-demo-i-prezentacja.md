@@ -60,6 +60,26 @@ Gdy prawdziwe telefony mają już role, a potem chcemy je testować bez psucia s
 
 Ograniczenie: telefony mają własne lokalne dzienniki, więc po przywróceniu telefon może nadal pokazywać pozycje z okresu testów (własne potrzeby, zlecenia, komunikaty), dopóki nie wyczyścimy danych aplikacji. Serwer takich zdarzeń nie przyjmuje ani nie rozsyła dalej. Spec: rozdz. 05, `GET /api/demo/snapshot` i `POST /api/demo/restore`.
 
+### Dane wyjściowe pokazu
+
+Po starcie panel jest pusty, więc `scripts/dane.sh [--reset]` (Windows: `scripts\dane.ps1 [-Reset]`) ładuje do serwera dane z `data/scenario/dane-demo.json` poleceniem `sz-sim seed`. Domyślnie seeder działa z obrazu Dockera (usługa `seed`, profil `tools`; po zmianie kodu albo pliku przebuduj obraz), a bez Dockera z `SZ_NATIVE=1` (Rust, adres z `SZ_URL`). Seeder niczego nie zleca: nie tworzy zleceń, nie zatwierdza planu, nie odpowiada na oferty i nie rejestruje telefonów, więc przy `--real-drivers-only` potrzeby stoją otwarte, a plan pokazuje je jako nieprzydzielone („Brak kierowcy z telefonem…”), dopóki prawdziwy kierowca nie dostanie roli.
+
+Format (`"format": "sztafeta-dane-demo"`, `"version": 1`; nieznane pola są błędem, a walidacja zbiera wszystkie błędy naraz):
+
+| Pole | Zawartość |
+|---|---|
+| `ttl_min` | ważność pozycji i utrudnień w minutach (domyślnie 180; demo daje domyślnie 10 min) |
+| `needs[]` | `site_id` (placówka z rolą facility, 1–6), `product` (`water`, `food`, `meds`, `fuel`, `blankets`, `generator`), `qty`, `depletes_in_min` (na ile wystarczy, od chwili wczytania), `life_threat`, `via_mesh` (domyślnie wg `mesh.enabled`), `note` (≤ 80 znaków); zgłasza urządzenie demo placówki |
+| `positions[]` | `vehicle_id`, `lat`, `lon` (w obszarze scenariusza), `battery_pct`; sygnał z urządzenia demo kierowcy |
+| `obstructions[]` | `lat`, `lon` (przyciągane do najbliższego odcinka grafu; most jest odrzucany), `kind` (`blocked`, `flooded`, `bridge_out`, `accident`, `debris`), `passable` (zostaw `false`: `true` to odwołanie), `reporters[]` (numery pojazdów; dwóch zgłaszających daje wiarygodność 0,75 zamiast 0,50) |
+| `announcements[]` | `text`, `alarm`; wydaje sztab (`POST /api/announcements`) |
+| `stock[]` | `site_id`, `product`, `qty`: stan bezwzględny ustawia sztab (`POST /api/stock`) |
+| `mesh` | `enabled` (domyślnie true), `gateway_vehicle` (domyślnie 3): potrzeby z `via_mesh` idą placówka → mieszkaniec → kierowca-brama → serwer jak w kroku 2 scenariusza, więc Topologia ma węzły, krawędzie i liczniki bajtów |
+
+Powtórne uruchomienie nie dubluje danych: pomija potrzebę, gdy ta placówka ma już otwartą potrzebę tego produktu, utrudnienie na tym samym odcinku, komunikat o tym samym tekście i stan magazynu o tej samej wartości; pozycje samochodów tylko odświeża. `--reset` najpierw woła `POST /api/demo/reset` (czysty scenariusz). Na końcu seeder drukuje podsumowanie po polsku i sprawdza je w `GET /api/state` (kod wyjścia ≠ 0, gdy czegoś brakuje).
+
+Procedura przed pokazem: `scripts/demo` (start serwera) → `scripts/dane` → rejestracja prawdziwych telefonów i nadanie im ról w panelu → `scripts/stan zapisz` → testy → `scripts/stan przywroc <plik>`. Prawdziwe są: telefony z rolami i wszystko, co z nich zgłoszono. Pozorne (dane z pliku i scenariusza): potrzeby, pozycje, utrudnienia, komunikaty i stany magazynów z pliku, sześć ciężarówek K1–K6 z kierowcami demo, urządzenia demo placówek, bramy i mieszkańca w Topologii. Pozycje i utrudnienia wygasają po `ttl_min`; po upływie ok. 5 minut bez kontaktu panel oznacza pojazd jako nieaktualny, więc przy dłuższej przerwie uruchom `scripts/dane` ponownie.
+
 ## 4. Konspekt prezentacji (5 minut)
 
 | Czas | Slajd | Treść |
