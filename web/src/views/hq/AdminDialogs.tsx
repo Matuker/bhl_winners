@@ -11,6 +11,9 @@ const ROLE_LABEL: Record<Role, string> = {
   hq: 'Sztab', dispatcher: 'Spedytor (firma)', driver: 'Kierowca (pojazd)', facility: 'Placówka', warehouse: 'Magazynier (magazyn)',
 };
 
+/** Role do nadania telefonom: tylko te, które aplikacja mobilna potrafi wyświetlić (sztab i spedytor pracują w panelu). */
+const GRANTABLE: Role[] = ['driver', 'facility', 'warehouse'];
+
 function subjects(state: State, role: Role): { id: Id; name: string }[] {
   switch (role) {
     case 'hq': return [{ id: 0, name: 'Sztab' }];
@@ -38,7 +41,7 @@ function EnrollRow({ e, state, canCmd }: { e: Enrollment; state: State; canCmd: 
       <div className="flex items-center gap-2">
         <Select aria-label="Rola" value={role} onChange={(ev) => { setRole(ev.target.value as Role | ''); setSubject(''); }}>
           <option value="">Rola…</option>
-          {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+          {GRANTABLE.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
         </Select>
         <Select aria-label="Podmiot" value={subject} disabled={!role} onChange={(ev) => setSubject(ev.target.value)} className="min-w-0 flex-1">
           <option value="">Podmiot…</option>

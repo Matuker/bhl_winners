@@ -262,7 +262,7 @@ impl Core {
         tx: mpsc::Sender<Cmd>,
         ws: broadcast::Sender<Arc<str>>,
     ) -> anyhow::Result<(Core, BootInfo)> {
-        let sc_path = cfg.data.join("scenario").join("warszawa.json");
+        let sc_path = cfg.data.join("scenario").join(&cfg.scenario);
         let scenario = Scenario::load(&sc_path)
             .map_err(|e| anyhow::anyhow!("nie można wczytać scenariusza {}: {e}", sc_path.display()))?;
         tracing::info!("scenariusz „{}”: {} punktów, {} pojazdów", scenario.name, scenario.sites.len(), scenario.vehicles.len());

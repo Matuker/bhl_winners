@@ -14,13 +14,13 @@ export function NeedsPanel({ state, canCmd, selectedSite, onSelect }: { state: S
       title="Potrzeby"
       actions={state && <span className="text-xs text-muted">{open} otwartych · {needs.length} razem</span>}
       className="h-full"
-      bodyClassName="flex flex-col overflow-hidden"
+      bodyClassName="overflow-y-auto overflow-x-hidden"
     >
       {!state ? <Empty>Czekam na pierwszy stan z serwera.</Empty> : (
         <>
           <ForecastAlerts state={state} canCmd={canCmd} />
           {needs.length === 0 ? <Empty>Brak zgłoszonych potrzeb.</Empty> : (
-            <ul ref={listRef} className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+            <ul ref={listRef} className="relative">
               {needs.map((n) => {
                 const selected = n.site_id === selectedSite;
                 const done = n.state === 'delivered';

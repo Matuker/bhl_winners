@@ -26,6 +26,9 @@ pub struct Config {
     /// Katalog zbudowanych paneli (podkatalogi `sztab`, `spedycja`, `topologia`).
     #[arg(long, env = "SZ_WEB", default_value = "web/dist")]
     pub web: PathBuf,
+    /// Plik scenariusza w katalogu `<data>/scenario/` (pokaz: `pokaz.json` z jedną firmą spedycyjną).
+    #[arg(long, env = "SZ_SCENARIO", default_value = "warszawa.json")]
+    pub scenario: String,
     /// Krótkie czasy ofert i dublowania.
     #[arg(long, env = "SZ_DEMO_TIMEOUTS", default_value_t = true, action = ArgAction::Set)]
     pub demo_timeouts: bool,

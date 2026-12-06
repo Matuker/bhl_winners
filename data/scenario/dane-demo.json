@@ -1,39 +1,111 @@
 {
   "format": "sztafeta-dane-demo",
   "version": 1,
-  "description": "Dane wyjściowe pokazu: otwarte potrzeby, pozycje 6 ciężarówek, 3 utrudnienia, 2 komunikaty, zmiany stanów magazynów i ruch mesh. Format opisuje docs/spec/11-demo-i-prezentacja.md. Ładuje to scripts/dane.",
+  "description": "Dane wyjściowe pokazu: 4 otwarte potrzeby, pozycje 6 ciężarówek, 2 utrudnienia, 1 komunikat i ruch mesh. Celowo skromne, żeby panel nie był zalany alertami. Format opisuje docs/spec/11-demo-i-prezentacja.md. Ładuje to scripts/dane.",
   "ttl_min": 180,
-  "mesh": { "enabled": true, "gateway_vehicle": 3 },
+  "mesh": {
+    "enabled": true,
+    "gateway_vehicle": 3
+  },
   "needs": [
-    { "site_id": 1, "product": "water",     "qty": 6, "depletes_in_min": 90,  "life_threat": true,  "via_mesh": true,  "note": "oddział intensywnej terapii" },
-    { "site_id": 2, "product": "meds",      "qty": 4, "depletes_in_min": 110, "life_threat": true,  "via_mesh": true,  "note": "insulina i płyny infuzyjne" },
-    { "site_id": 3, "product": "generator", "qty": 2, "depletes_in_min": 200, "life_threat": false, "via_mesh": false },
-    { "site_id": 4, "product": "food",      "qty": 5, "depletes_in_min": 300, "life_threat": false, "via_mesh": true },
-    { "site_id": 6, "product": "water",     "qty": 4, "depletes_in_min": 240, "life_threat": false, "via_mesh": true },
-    { "site_id": 5, "product": "blankets",  "qty": 8, "depletes_in_min": 480, "life_threat": false, "via_mesh": false },
-    { "site_id": 3, "product": "fuel",      "qty": 5, "depletes_in_min": 900, "life_threat": false, "via_mesh": false },
-    { "site_id": 4, "product": "water",     "qty": 3, "depletes_in_min": 600, "life_threat": false, "via_mesh": false }
+    {
+      "site_id": 2,
+      "product": "meds",
+      "qty": 4,
+      "depletes_in_min": 150,
+      "life_threat": true,
+      "via_mesh": true,
+      "note": "insulina i płyny infuzyjne"
+    },
+    {
+      "site_id": 6,
+      "product": "water",
+      "qty": 4,
+      "depletes_in_min": 360,
+      "life_threat": false,
+      "via_mesh": true
+    },
+    {
+      "site_id": 4,
+      "product": "food",
+      "qty": 5,
+      "depletes_in_min": 480,
+      "life_threat": false,
+      "via_mesh": true
+    },
+    {
+      "site_id": 5,
+      "product": "blankets",
+      "qty": 8,
+      "depletes_in_min": 720,
+      "life_threat": false,
+      "via_mesh": false
+    }
   ],
   "positions": [
-    { "vehicle_id": 1, "lat": 52.2215, "lon": 20.9560, "battery_pct": 92 },
-    { "vehicle_id": 2, "lat": 52.2312, "lon": 21.0051, "battery_pct": 78 },
-    { "vehicle_id": 3, "lat": 52.2208, "lon": 21.0112, "battery_pct": 64 },
-    { "vehicle_id": 4, "lat": 52.1950, "lon": 21.0760, "battery_pct": 85 },
-    { "vehicle_id": 5, "lat": 52.2505, "lon": 21.0250, "battery_pct": 51 },
-    { "vehicle_id": 6, "lat": 52.2262, "lon": 21.0036, "battery_pct": 70 }
+    {
+      "vehicle_id": 1,
+      "lat": 52.2215,
+      "lon": 20.956,
+      "battery_pct": 92
+    },
+    {
+      "vehicle_id": 2,
+      "lat": 52.2312,
+      "lon": 21.0051,
+      "battery_pct": 78
+    },
+    {
+      "vehicle_id": 3,
+      "lat": 52.2208,
+      "lon": 21.0112,
+      "battery_pct": 64
+    },
+    {
+      "vehicle_id": 4,
+      "lat": 52.195,
+      "lon": 21.076,
+      "battery_pct": 85
+    },
+    {
+      "vehicle_id": 5,
+      "lat": 52.2505,
+      "lon": 21.025,
+      "battery_pct": 51
+    },
+    {
+      "vehicle_id": 6,
+      "lat": 52.2262,
+      "lon": 21.0036,
+      "battery_pct": 70
+    }
   ],
   "obstructions": [
-    { "lat": 52.2200, "lon": 21.0830, "kind": "flooded",  "passable": false, "reporters": [4, 3] },
-    { "lat": 52.2300, "lon": 21.0240, "kind": "debris",   "passable": false, "reporters": [2] },
-    { "lat": 52.2392, "lon": 21.0535, "kind": "accident", "passable": false, "reporters": [1] }
+    {
+      "lat": 52.22,
+      "lon": 21.083,
+      "kind": "flooded",
+      "passable": false,
+      "reporters": [
+        4,
+        3
+      ]
+    },
+    {
+      "lat": 52.23,
+      "lon": 21.024,
+      "kind": "debris",
+      "passable": false,
+      "reporters": [
+        2
+      ]
+    }
   ],
   "announcements": [
-    { "text": "ALARM: wezbranie Wisły. Nabrzeża i Wał Miedzeszyński zamknięte. Kierowcy: jedźcie wyłącznie trasami z aplikacji.", "alarm": true },
-    { "text": "Koordynatorzy punktów pomocy: odprawa o 18:00 w sztabie. Zapotrzebowanie zgłaszajcie w aplikacji.", "alarm": false }
+    {
+      "text": "Koordynatorzy punktów pomocy: odprawa o 18:00 w sztabie. Zapotrzebowanie zgłaszajcie w aplikacji.",
+      "alarm": false
+    }
   ],
-  "stock": [
-    { "site_id": 10, "product": "fuel",     "qty": 8 },
-    { "site_id": 11, "product": "blankets", "qty": 12 },
-    { "site_id": 12, "product": "water",    "qty": 6 }
-  ]
+  "stock": []
 }

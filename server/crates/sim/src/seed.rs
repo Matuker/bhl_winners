@@ -607,7 +607,7 @@ mod tests {
     fn plik_demo_jest_poprawny() {
         let f = parse(&file_json()).expect("parsowanie");
         validate(&f, &sc()).expect("walidacja");
-        assert!(f.needs.len() >= 7 && f.needs.len() <= 9);
+        assert!((3..=9).contains(&f.needs.len()));
         assert_eq!(f.positions.len(), 6);
         let g = Graph::load(&std::fs::read(root().join("graph/warszawa.szg")).unwrap()).unwrap();
         let snaps = snap_obstructions(&f, &g).expect("utrudnienia poza mostami");

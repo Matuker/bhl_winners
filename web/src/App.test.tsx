@@ -34,6 +34,15 @@ describe('panel: trzy aplikacje', () => {
     expect(useStore.getState().actor).toBe('carrier:2');
   });
 
+  it('spedycja: jedna firma jest wybierana automatycznie', () => {
+    const st = freshState();
+    st.carriers = st.carriers.filter((c) => c.id === 2);
+    setOnline(st);
+    renderApp('spedycja');
+    expect(screen.getByRole('heading', { name: 'SpedPol' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'zmień firmę' })).toBeNull();
+  });
+
   it('spedycja: zapamiętana firma z localStorage jest od razu stanowiskiem', () => {
     localStorage.setItem('sztafeta.actor', 'carrier:2');
     renderApp('spedycja');

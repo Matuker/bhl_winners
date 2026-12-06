@@ -23,7 +23,7 @@ fi
 # E2E: kroki 1-10 i 12-14 robi usługa e2e (--assert); krok 11 (restart) robi ten skrypt:
 # zapis stanu -> restart kontenera serwera (ta sama baza) -> porównanie.
 # Symulator w E2E jeździ kierowcami demo, więc serwer E2E działa bez --real-drivers-only (SZ_REAL_DRIVERS_ONLY=false).
-e2e() { SZ_PORT="${SZ_E2E_PORT:-18080}" SZ_REAL_DRIVERS_ONLY=false docker compose -p "$proj-e2e" --profile test "$@"; }
+e2e() { SZ_PORT="${SZ_E2E_PORT:-18080}" SZ_REAL_DRIVERS_ONLY=false SZ_SCENARIO=warszawa.json docker compose -p "$proj-e2e" --profile test "$@"; }
 cleanup() { e2e down -v >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 # Stan przed restartem leży na wolumenie e2e-state (bez montowania ścieżek hosta - działa też w Git Bash).

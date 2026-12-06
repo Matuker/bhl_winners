@@ -101,6 +101,8 @@ List<AnnouncementVM> announcementsView(World w) => [
 
 List<ObstructionVM> obstructionsView(World w, Viewer v, RoadGraph? graph) => [
       for (final a in w.obstructions)
+        // Odwołane przez sztab (wiarygodność 0) nie są już utrudnieniem.
+        if (a.credibility > 1e-9)
         ObstructionVM(
           edgeId: a.edgeId,
           kind: a.kind,

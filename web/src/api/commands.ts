@@ -75,6 +75,9 @@ export const setStock = (site_id: Id, product: Product, qty: number) => command(
 export const reportObstruction = (o: {
   lat: number; lon: number; kind: 'blocked' | 'flooded' | 'bridge_out' | 'accident' | 'debris'; passable: boolean;
 }) => command('/api/obstructions', o);
+/** Odwołanie zgłoszenia przez sztab: obserwacja „przejezdne” na tym samym odcinku zeruje wiarygodność. */
+export const clearObstruction = (o: { edge_id: Id; lat: number; lon: number; kind: 'blocked' | 'flooded' | 'bridge_out' | 'accident' | 'debris' }) =>
+  command('/api/obstructions', { edge_id: o.edge_id, lat: o.lat, lon: o.lon, kind: o.kind, passable: true });
 export const revokeKey = (author: string) => command('/api/keys/revoke', { author });
 export const announce = (text: string, alarm: boolean) => command('/api/announcements', { text, alarm });
 export const demoReset = () => command('/api/demo/reset');

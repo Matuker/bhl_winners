@@ -24,6 +24,7 @@ if ($env:SZ_COMPOSE_PROJECT) { $composeArgs += @('-p', $env:SZ_COMPOSE_PROJECT) 
 if ($Sim) {
     # Symulator gra kierowcow demo, wiec serwer musi przydzielac zlecenia takze im.
     $env:SZ_REAL_DRIVERS_ONLY = "false"
+    $env:SZ_SCENARIO = "warszawa.json"
     $composeArgs += @("--profile", "demo", "up", "-d")
 } else {
     $composeArgs += @("up", "-d")

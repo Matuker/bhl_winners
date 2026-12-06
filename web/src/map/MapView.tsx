@@ -34,6 +34,7 @@ export type MapViewProps = {
   selectedSiteId?: Id | null;
   onSiteClick?: (site: Site) => void;
   onMapClick?: (lat: number, lon: number) => void;
+  onObstructionClick?: (o: Obstruction) => void;
   /** Znacznik klikniętego miejsca (np. miejsce zgłaszanego utrudnienia). */
   spot?: { lat: number; lon: number } | null;
   className?: string;
@@ -62,7 +63,7 @@ type Entry = { el: HTMLDivElement; marker: maplibregl.Marker };
 
 const lineCollection = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features });
 
-export function MapView({ sites = [], vehicles = [], routes = [], obstructions = [], estimates = [], bbox, selectedSiteId, onSiteClick, onMapClick, spot, className = '' }: MapViewProps) {
+export function MapView({ sites = [], vehicles = [], routes = [], obstructions = [], estimates = [], bbox, selectedSiteId, onSiteClick, onMapClick, onObstructionClick, spot, className = '' }: MapViewProps) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const entries = useRef(new Map<string, Entry>());
@@ -79,8 +80,8 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
   const [view, setView] = useState(0);
   const styleForRef = useRef<((t: Theme) => StyleSpecification) | null>(null);
   const appliedTheme = useRef<Theme>(theme);
-  const cb = useRef({ onSiteClick, onMapClick, sites });
-  cb.current = { onSiteClick, onMapClick, sites };
+  const cb = useRef({ onSiteClick, onMapClick, onObstructionClick, sites, obstructions });
+  cb.current = { onSiteClick, onMapClick, onObstructionClick, sites, obstructions };
 
   useEffect(() => {
     let alive = true;
@@ -208,7 +209,10 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
     } });
     for (const v of vehicles) if (v.pos) want.set(`v${v.id}`, { lat: v.pos.lat, lon: v.pos.lon, anchor: 'center' });
     for (const { vehicle, estimate } of estimates) want.set(`e${vehicle.id}`, { lat: estimate.point[0], lon: estimate.point[1], anchor: 'center' });
-    for (const o of obstructions) want.set(`o${o.edge_id}`, { lat: o.lat, lon: o.lon, anchor: 'left' });
+    for (const o of obstructions) want.set(`o${o.edge_id}`, { lat: o.lat, lon: o.lon, anchor: 'left', onClick: cb.current.onObstructionClick ? () => {
+      const cur = cb.current.obstructions.find((x) => x.edge_id === o.edge_id);
+      if (cur) cb.current.onObstructionClick?.(cur);
+    } : undefined });
     if (spot) want.set('spot', { lat: spot.lat, lon: spot.lon, anchor: 'center' });
     let changed = false;
     for (const [key, en] of entries.current) {

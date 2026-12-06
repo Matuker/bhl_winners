@@ -64,6 +64,19 @@ body {
 }
 
 button { font: inherit; }
+
+/* Paski przewijania: cienkie, bez strzałek, kolory z tokenów (oba motywy).
+   Chrome 121+ stosuje wyłącznie właściwości standardowe (gdy są ustawione, ::-webkit-scrollbar jest ignorowane),
+   więc to one dają wynik w Chrome i Firefoksie; reguły webkit są tylko dla starszych przeglądarek. */
+* { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+*:hover { scrollbar-color: var(--color-muted) transparent; }
+@supports not (scrollbar-width: thin) {
+  ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+  ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-muted); background-clip: padding-box; }
+}
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 
 /* Ruch tylko gdy niesie informację (150-250 ms lub jednorazowe podświetlenie zmiany) */

@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Inbox, Map as MapIcon, Truck } from 'lucide-react';
 import { MapView, type MapRoute } from '../../map/MapView';
 import { Button, Panel } from '../../ui';
 import { useActor, useAppState, useCanCommand } from '../../store';
 import type { Actor } from '../../store';
+import { useStore } from '../../store/store';
 import { Fleet } from './Fleet';
 import { OfferCard, sortOffers } from './OfferCard';
 import { useOfferViews } from './offers';
@@ -18,7 +19,12 @@ export function DispatcherView() {
   const [actor, setActor] = useActor();
   const canCommand = useCanCommand();
   const [changing, setChanging] = useState(false);
-  const carrierId = carrierOf(actor);
+  // Jedna firma w scenariuszu: wybór jest zbędny, stanowisko ustawiamy samo (bez zapisu w localStorage).
+  const only = state?.carriers.length === 1 ? state.carriers[0].id : null;
+  const carrierId = only ?? carrierOf(actor);
+  useEffect(() => {
+    if (only != null && actor !== `carrier:${only}`) useStore.setState({ actor: `carrier:${only}` });
+  }, [only, actor]);
   const carrier = state?.carriers.find((c) => c.id === carrierId);
 
   const myOffers = useMemo(
@@ -29,7 +35,7 @@ export function DispatcherView() {
 
   if (!state) return <div className="p-6 text-muted">Oczekiwanie na dane z serwera…</div>;
 
-  if (!carrier || changing) {
+  if (!carrier || (changing && only == null)) {
     return (
       <div className="mx-auto max-w-xl p-6">
         <Panel title="Stanowisko demo" icon={Truck} bodyClassName="p-4">
@@ -64,9 +70,11 @@ export function DispatcherView() {
       <div className="flex items-baseline gap-3">
         <h1 className="text-xl font-semibold">{carrier.name}</h1>
         <span className="text-[13px] text-muted">Stanowisko demo</span>
-        <button type="button" className="text-[13px] text-muted underline hover:text-text" onClick={() => setChanging(true)}>
-          zmień firmę
-        </button>
+        {only == null && (
+          <button type="button" className="text-[13px] text-muted underline hover:text-text" onClick={() => setChanging(true)}>
+            zmień firmę
+          </button>
+        )}
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-3">
         <Panel title={`Oferty (${pendingCount})`} icon={Inbox} bodyClassName="overflow-y-auto p-3">

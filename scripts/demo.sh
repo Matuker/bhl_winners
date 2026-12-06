@@ -15,7 +15,7 @@ wait_s="${SZ_WAIT_S:-300}"
 export SZ_PORT="$port" SZ_PORT_DISPATCH="$port_dispatch" SZ_PORT_TOPOLOGY="$port_topology"
 if [ "${SZ_SIM:-0}" = "1" ]; then
   # Symulator gra kierowców demo, więc serwer musi przydzielać zlecenia także im.
-  export SZ_REAL_DRIVERS_ONLY=false
+  export SZ_REAL_DRIVERS_ONLY=false SZ_SCENARIO=warszawa.json
   docker compose ${SZ_COMPOSE_PROJECT:+-p "$SZ_COMPOSE_PROJECT"} --profile demo up --build -d "$@"
 else
   docker compose ${SZ_COMPOSE_PROJECT:+-p "$SZ_COMPOSE_PROJECT"} up --build -d "$@" server

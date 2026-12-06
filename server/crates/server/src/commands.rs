@@ -474,7 +474,12 @@ fn obstruction(core: &mut Core, req: &PanelReq) -> ApiResult<Value> {
     let Some(g) = core.graph.clone() else {
         return Err(ApiError::new(axum::http::StatusCode::SERVICE_UNAVAILABLE, "brak_grafu", "Brak grafu drogowego: nie można przyciągnąć zgłoszenia do odcinka."));
     };
-    let edge_id = g.nearest_edge(lat, lon);
+    // `edge_id` w treści wskazuje odcinek wprost (odwołanie istniejącego zgłoszenia); bez niego przyciągamy punkt.
+    let edge_id = match req.body.get("edge_id").and_then(Value::as_u64) {
+        Some(e) if (e as usize) < g.edge_count() => e as u32,
+        Some(e) => return Err(bad(format!("Nieznany odcinek drogi {e}."))),
+        None => g.nearest_edge(lat, lon),
+    };
     let [a, b] = g.edge_line(edge_id);
     let (mlat, mlon) = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
     core.emit_hq(Payload::Obstruction(pb::ObstructionObs {
@@ -493,6 +498,10 @@ fn obstruction(core: &mut Core, req: &PanelReq) -> ApiResult<Value> {
         _ => "utrudnienie",
     };
     let pass = if passable { "przejezdne" } else { "nieprzejezdne" };
-    core.push_feed(dto::FeedLevel::Warn, format!("Sztab zgłosił utrudnienie: {what} ({pass}); trafia do telefonów i planisty."), None);
+    if passable {
+        core.push_feed(dto::FeedLevel::Info, format!("Sztab odwołał utrudnienie: {what} (droga przejezdna); trafia do telefonów i planisty."), None);
+    } else {
+        core.push_feed(dto::FeedLevel::Warn, format!("Sztab zgłosił utrudnienie: {what} ({pass}); trafia do telefonów i planisty."), None);
+    }
     Ok(json!({"edge_id": edge_id}))
 }

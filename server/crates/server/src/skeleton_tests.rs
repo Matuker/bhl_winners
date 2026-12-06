@@ -43,6 +43,7 @@ async fn start_serwera_bootstrap_i_stan() {
         auto_reoffer: false,
         planner_ms: 100,
         real_drivers_only: false,
+        scenario: "warszawa.json".into(),
     };
     let listener = tokio::net::TcpListener::bind(cfg.listen).await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -101,6 +102,7 @@ async fn pliki_statyczne_range_i_spa() {
         auto_reoffer: true,
         planner_ms: 1,
         real_drivers_only: false,
+        scenario: "warszawa.json".into(),
     };
     use crate::WebApp;
     let serve_kind = |kind: WebApp| {
@@ -177,6 +179,7 @@ async fn trzy_porty_wspolny_stan() {
         auto_reoffer: false,
         planner_ms: 100,
         real_drivers_only: false,
+        scenario: "warszawa.json".into(),
     };
     let mut listeners = Vec::new();
     let mut addrs = Vec::new();

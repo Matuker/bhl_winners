@@ -114,6 +114,49 @@ describe('sztab: podpowiedź planu (prawa góra)', () => {
     expect(un.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('wszystkie nieprzydzielone z powodem braku kierowcy: jedna spokojna informacja, bez czerwieni', () => {
+    const s = freshState();
+    const reason = 'Brak kierowcy z telefonem (żaden pojazd nie ma nadanego kierowcy)';
+    s.plan!.unassigned = [1, 2, 3].map((n) => ({ key: `need:W-${n}`, reason }));
+    setOnline(s);
+    renderAt(<HqView />);
+    const plan = screen.getByText('Podpowiedź planu').closest('section') as HTMLElement;
+    const notice = within(plan).getByRole('status');
+    expect(notice).toHaveTextContent('Czekamy na kierowcę');
+    expect(notice).toHaveTextContent('3 potrzeby czekają na przydział');
+    expect(notice.innerHTML).not.toMatch(/critical/);
+    expect(within(plan).queryByText('Nieprzydzielone')).toBeNull();
+  });
+
+  it('nieprzydzielone z realnym powodem: wiersze w tonie ostrzeżenia z nazwą zlecenia', () => {
+    const s = freshState();
+    const o = s.orders[0];
+    s.plan!.unassigned = [{ key: `order:${o.id}`, reason: 'Brak towaru w magazynach' }, { key: 'zły', reason: 'Inny powód' }];
+    setOnline(s);
+    renderAt(<HqView />);
+    const plan = screen.getByText('Podpowiedź planu').closest('section') as HTMLElement;
+    const rows = within(plan).getAllByText('Nieprzydzielone').map((e) => e.closest('li') as HTMLElement);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent(`${o.qty} ×`);
+    expect(rows[0]).toHaveTextContent('Brak towaru w magazynach');
+    expect(rows[0].className).not.toMatch(/critical/);
+    expect(rows[1]).toHaveTextContent('Nieprzydzielone · Inny powód');
+  });
+
+  it('alerty prognozy: tylko 3 najpilniejsze, reszta za „Pokaż wszystkie”', () => {
+    const s = freshState();
+    const base = s.forecasts.find((f) => f.subject === 'warehouse' && f.alert !== 'none')!;
+    s.forecasts = [1, 2, 3, 4, 5].map((n) => ({ ...base, site_id: 100 + n, alert: 'warn' as const, hint: `Alert ${n}`, depletes_at_ms: n }));
+    setOnline(s);
+    renderAt(<HqView />);
+    const list = () => screen.getByRole('list', { name: 'Alerty prognozy' });
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż wszystkie (5)' }));
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż mniej' }));
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(3);
+  });
+
   it('zatwierdzone/zamrożone/bez zmian nie są wypisane: jedna wyciszona linia z liczbą', () => {
     renderAt(<HqView />);
     const plan = freshState().plan!;

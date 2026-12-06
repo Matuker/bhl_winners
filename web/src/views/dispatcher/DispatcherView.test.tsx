@@ -39,6 +39,20 @@ describe('spedytor: stanowisko demo', () => {
     expect(screen.getByRole('button', { name: 'Flota Miejska' })).toBeInTheDocument();
   });
 
+  it('jedna firma w scenariuszu: wybierana automatycznie, bez wyboru i bez „zmień firmę”', async () => {
+    const s = freshState();
+    s.carriers = s.carriers.filter((c) => c.id === 2);
+    setOnline(s, { actor: undefined });
+    useStore.setState({ actor: null });
+    localStorage.clear();
+    renderAt(<DispatcherView />, '/spedytor');
+    expect(await screen.findByRole('heading', { name: 'SpedPol' })).toBeInTheDocument();
+    expect(screen.queryByText('Stanowisko demo', { selector: 'h2,h3' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'zmień firmę' })).toBeNull();
+    expect(useStore.getState().actor).toBe('carrier:2');
+    expect(localStorage.getItem('sztafeta.actor')).toBeNull();
+  });
+
   it('bez stanu: komunikat oczekiwania', () => {
     useStore.setState({ state: null });
     renderAt(<DispatcherView />, '/spedytor');

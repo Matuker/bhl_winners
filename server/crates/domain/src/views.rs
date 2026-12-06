@@ -410,6 +410,8 @@ impl World {
     pub fn obstructions(&self, now_ms: u64, edge_lines: &BTreeMap<u32, Vec<(f64, f64)>>) -> Vec<dto::Obstruction> {
         self.obstruction_aggs(now_ms)
             .into_iter()
+            // Odwołane przez sztab (wiarygodność 0) nie są już utrudnieniem: znikają z listy i mapy.
+            .filter(|a| a.credibility > EPS)
             .map(|a| {
                 let c = a.credibility;
                 let level = if c >= 0.85 - EPS {
