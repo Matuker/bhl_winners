@@ -519,7 +519,7 @@ void main() {
     });
 
     test('[SPEC≠RUST] po przyjętym CANCEL późny postęp tego kierowcy nie wskrzesza zlecenia (spec 03 §2: „zlecenie w kolejce autora”)', () {
-      // Znana usterka Rust (docs/STAN-PRAC.md §5, test autor_i_stan.rs); Dart ją powiela (`everAccepted`).
+      // Znana usterka Rust (test autor_i_stan.rs); Dart ją powiela (`everAccepted`).
       final evs = [
         ...base(fx),
         fx.stock(wh10, 10, pb.Product.WATER, 40, t0),
@@ -640,7 +640,7 @@ void main() {
       expect(row(build([...b, add], now), wh10, Product.water), (40, 6, 34));
       final expired = fx.proposal(2, pb.ProposalKind.CANCEL, 1, k3, t0 + 3 * min1); // wygaśnięcie oferty (spec 03 §7)
       expect(row(build([...b, add, expired], now), wh10, Product.water), (40, 0, 40));
-      // confirmed + OrderSet CANCELLED: rezerwacja trwa do przyjęcia CANCEL (odstępstwo Rust opisane w docs/STAN-PRAC.md)
+      // confirmed + OrderSet CANCELLED: rezerwacja trwa do przyjęcia CANCEL (odstępstwo Rust)
       final acc = fx.answer(k3, 1, true, t0 + 4 * min1);
       final cancelled = fx.order(1, 2, t0 + 5 * min1, from: 10, to: 1, qty: 6, cancelled: true);
       expect(row(build([...b, add, acc, cancelled], now), wh10, Product.water), (40, 6, 34));

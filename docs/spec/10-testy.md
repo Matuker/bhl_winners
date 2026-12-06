@@ -1,24 +1,24 @@
 # 10 — Testy
 
-Testy powstają **po oddaniu paczki**, pisze je inny agent niż implementator, na podstawie tej listy i specyfikacji (nie na podstawie kodu). Wyjątek: wektory zgodności są częścią kontraktu.
+Testy sprawdzają zachowanie opisane w specyfikacji (nie w kodzie). Wektory zgodności Rust ↔ Dart są częścią kontraktu.
 
 ## 1. Poziomy
 
-| Poziom | Narzędzie | Kiedy |
-|---|---|---|
-| Jednostkowe Rust | `cargo test -p <crate>` | po oddaniu paczki, bramka G1 |
-| Jednostkowe Dart | `flutter test` | po oddaniu paczki, bramka G1 |
-| Zgodność Rust ↔ Dart | wektory w `testdata/vectors/` | G1 |
-| Integracyjne serwera | `cargo test -p sz-server` (serwer w procesie testu) | G2 |
-| Zgodność Dart ↔ serwer | `flutter test test/conformance` z uruchomionym serwerem | G2 |
-| E2E | `sz-sim scenario demo --assert` | G2 |
-| Ręczne na telefonach | lista w sekcji 6 | G3 |
+| Poziom | Narzędzie |
+|---|---|
+| Jednostkowe Rust | `cargo test -p <crate>` |
+| Jednostkowe Dart | `flutter test` |
+| Zgodność Rust ↔ Dart | wektory w `testdata/vectors/` |
+| Integracyjne serwera | `cargo test -p sz-server` (serwer w procesie testu) |
+| Zgodność Dart ↔ serwer | `flutter test test/conformance` z uruchomionym serwerem |
+| E2E | `sz-sim scenario demo --assert` |
+| Ręczne na telefonach | lista w sekcji 5 |
 
-Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same testy przechodzą w kontenerach** (rozdz. 12): `docker compose run --rm test-rust`, `test-web`, a scenariusz E2E jako `docker compose --profile test up --abort-on-container-exit --exit-code-from e2e`. Testy Flutter w kontenerze (`test-mobile`) są w zakresie „powinno być”; do tego czasu biegną natywnie.
+Te same testy można uruchomić natywnie albo w kontenerach (rozdz. 12): `docker compose run --rm test-rust`, `test-web`, a scenariusz E2E jako `docker compose --profile test up --abort-on-container-exit --exit-code-from e2e`. Testy Flutter w kontenerze: `docker compose --profile test run --rm test-mobile`.
 
-## 2. Testy po oddaniu — lista dla paczek
+## 2. Co sprawdzają testy
 
-### R1 / M1 — zdarzenia, podpisy, zaufanie
+### Zdarzenia, podpisy, zaufanie
 
 - Podpisane zdarzenie weryfikuje się; zmiana dowolnego bajtu `body` albo `sig` daje `BadSignature`.
 - Autor bez `KeyGrant` → `UnknownAuthor`; po przyjęciu nadania to samo zdarzenie przechodzi.
@@ -32,7 +32,7 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - Klasy priorytetu zgodne z tabelą w rozdz. 03 dla każdego typu, w tym warunki `life_threat`, `lasts_min ≤ 120`, `critical`, `alarm`.
 - Klucze demo: stałe wartości dla znanej frazy (wektor).
 
-### R2 / M2 — zakresy, magazyn, sesja
+### Zakresy, magazyn, sesja
 
 - `RangeSet`: wstawianie w losowej kolejności daje te same pary; łączenie sąsiednich zakresów; dziury zachowane.
 - **Idempotencja:** to samo zdarzenie wstawione 3 razy daje 1 wiersz, a `insert` zwraca `true` tylko raz.
@@ -50,7 +50,7 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - **Kompresja:** paczka skompresowana każdym wariantem w jednym języku rozpakowuje się w drugim do identycznych bajtów (wektor `sync_compress.json`); nadawca wybiera najmniejszy z trzech wariantów, także dla pojedynczego zdarzenia; ramka po kompresji ≤ 16 KB.
 - Nieznana wersja słownika u rozmówcy (`Hello.dict` niższe) → nadawca nie używa `DEFLATE_DICT`.
 
-### R3 / M3 — projekcja i reguły łączenia
+### Projekcja i reguły łączenia
 
 - **Niezależność od kolejności:** ten sam zbiór zdarzeń w 20 losowych permutacjach daje identyczny stan (test własności dla każdej reguły z rozdz. 03, sekcja 7).
 - Zlecenie: wyższa `version` wygrywa niezależnie od kolejności dotarcia.
@@ -66,7 +66,7 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - Wyjaśnienie z kodów: dla każdego `WhyCode` telefon składa to samo zdanie, które planista dał panelowi (wektor `domain_why.json`).
 - Rola tylko z nadania: węzeł bez `KeyGrant` nie ma żadnej metody zapisu dostępnej w repozytorium; po `KeyGrant` rola się pojawia; po `KeyRevoked` znika.
 
-### R3 — rezerwacje
+### Rezerwacje
 
 - Zatwierdzenie rezerwuje; `dostępne = stan − zarezerwowane`.
 - Odmowa, wygaśnięcie, odrzucenie przez kierowcę i anulowanie zwalniają rezerwację.
@@ -77,7 +77,7 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - `StockSet` po serii odbiorów ustawia stan bezwzględny; wcześniejsze odbiory nie są odejmowane drugi raz.
 - Żadne zdarzenie ewidencji magazynów nie pojawia się w odpowiedzi `/v1/sync`.
 
-### R4 — planista
+### Planista
 
 - **Zamrożenie:** zlecenia zamrożone mają w wyniku ten sam pojazd, magazyn i względną kolejność przystanków (dla 50 losowych instancji).
 - **Przeliczenie po odmowie:** odrzucone zlecenie trafia do innego przewoźnika; żadne zamrożone się nie zmienia; liczba zmian zleceń wolnych nie większa niż w rozwiązaniu bez kary za zmianę.
@@ -91,7 +91,7 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - Wyjaśnienie niepuste, ≤ 120 znaków, zawiera nazwę pojazdu.
 - ALNS nie gorszy od rozwiązania początkowego na każdej instancji.
 
-### R5 / M6 — routing i prognoza
+### Routing i prognoza
 
 - Trasa na małym grafie testowym zgodna z ręcznie policzoną.
 - Zablokowanie odcinka na jedynej najkrótszej trasie daje objazd; zablokowanie wszystkich mostów → brak trasy (nie wyjątek).
@@ -101,7 +101,7 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - Prognoza placówki: `lasts_min` → termin; dostawa z tempem wydłuża; `DeliveryConfirmed.lasts_min` nadpisuje.
 - Prognoza magazynu: stałe tempo → liniowy czas do zera; planowane odbiory widoczne w krzywej; progi alertów; podpowiedź wskazuje najbliższy magazyn z towarem.
 
-### R6 / R7 — serwer
+### Serwer
 
 - `POST /v1/sync` z tą samą paczką dwa razy: stan bez zmian, `events_total` bez zmian.
 - **Restart:** seria poleceń → stan A → zatrzymanie → start → stan równy A (bez `rev`, `now_ms`).
@@ -117,20 +117,20 @@ Implementatorzy i testerzy uruchamiają testy natywnie. **Na bramkach te same te
 - „Zleć przewóz” bez `from_site`: planista wybiera magazyn; z `from_site`: magazyn jest zamrożony.
 - Rejestracja: `POST /v1/enroll` tworzy prośbę widoczną w stanie; zdarzenia tego klucza są odrzucane do chwili `grant`; po `grant` przechodzą; `reject` usuwa prośbę.
 
-### M4 / M5 / M10 — transporty i silnik
+### Transporty i silnik synchronizacji
 
 - Transport pętli zwrotnej w pamięci: trzy węzły Dart w łańcuchu dochodzą do zbieżności (test automatyczny).
-- LAN: dwie instancje na Windows wykrywają się i synchronizują (test ręczny orkiestratora + automatyczny na `localhost` z adresem podanym ręcznie).
+- LAN: dwie instancje na Windows wykrywają się i synchronizują (test ręczny + automatyczny na `localhost` z adresem podanym ręcznie).
 - Harmonogram: lokalne zdarzenie klasy 0 otwiera okno natychmiast w trybie oszczędnym.
 - „Odetnij serwer”: klient nie wysyła żądań HTTP; mesh działa dalej.
-- Nearby: wyłącznie ręcznie (sekcja 6).
+- Nearby: wyłącznie ręcznie (sekcja 5).
 
-### Interfejs (M7–M9, W1–W3)
+### Interfejs
 
 - Dymne testy widżetów: każdy ekran renderuje się na danych wzorcowych bez przepełnień przy szerokości 360 dp i przy powiększonej czcionce (1,3×).
 - Rola mieszkańca: brak wywołań metod zapisu `AppRepository` (test na repozytorium rejestrującym wywołania).
 - Każdy element listy z informacją zawiera `AgeTag`.
-- Panel: `npm run build` bez błędów typów; widoki renderują się z `?mock=1`; orkiestrator ogląda zrzuty 1920 × 1080.
+- Panel: `npm run build` bez błędów typów; widoki renderują się z `?mock=1`; przegląd zrzutów 1920 × 1080.
 - Kontrast: kolory tokenów sprawdzone automatycznie (≥ 7:1 dla tekstu podstawowego).
 
 ## 3. Wektory zgodności
@@ -187,16 +187,7 @@ Ten sam scenariusz bez `--assert` i z opóźnieniami (`--pace demo`) służy do 
 
 Wyniki trafiają do README. Po pierwszym pomiarze test dostaje progi (np. „startowa nie większa niż X B”), które pilnują regresji. Przed pomiarem nie deklarujemy liczb poza szacunkiem z rozdz. 03, sekcja 9.
 
-## 5. Kryteria bramek
-
-| Bramka | Warunek |
-|---|---|
-| G0 | trzy szkielety budują się natywnie; `docker compose build` przechodzi, kontener serwera odpowiada; dane w repozytorium |
-| G1 | testy z sekcji 2 dla R1–R5, M1–M3 zielone; wektory zielone w obu językach; `test-rust` i `test-web` zielone w kontenerach |
-| G2 | scenariusz z sekcji 4 zielony w kontenerach; testy serwera zielone; zgodność Dart ↔ serwer zielona |
-| G3 | lista ręczna z sekcji 6 przechodzi dwa razy z rzędu |
-
-## 6. Lista ręczna na telefonach
+## 5. Lista ręczna na telefonach
 
 1. Instalacja, uprawnienia jednym przyciskiem, aktywacja demo — na każdym telefonie. Nagłówek pokazuje nadaną rolę; w aplikacji nie ma przełącznika ról.
 2. **Tryb samolotowy:** na każdym telefonie włączyć tryb samolotowy, potem Bluetooth (lokalizacja włączona). Pasek łączności pokazuje „Tryb samolotowy · Bluetooth włączony”. Dwa telefony wymieniają zdarzenie przez Nearby w ≤ 15 s.
@@ -208,9 +199,9 @@ Wyniki trafiają do README. Po pierwszym pomiarze test dostaje progi (np. „sta
 6. Fałszywka z ekranu diagnostyki: sąsiedzi pokazują „Odrzucono”, panel nie pokazuje wpisu.
 7. Zabicie i ponowne uruchomienie aplikacji: stan zachowany.
 8. Zabicie i ponowne uruchomienie serwera w trakcie: panel wraca, stan zachowany.
-9. Transport LAN z przełącznikiem „odetnij serwer” — sprawdzany jako działająca funkcja; w pokazie używany tylko po Twojej decyzji (rozdz. 09, sekcja 9).
+9. Transport LAN z przełącznikiem „odetnij serwer” — sprawdzany jako działająca funkcja.
 10. (jeśli rejestracja jest w zakresie) Świeży telefon prosi o rolę, sztab nadaje ją w panelu, aplikacja przechodzi w rolę bez restartu.
 
-## 7. Czego nie testujemy automatycznie
+## 6. Czego nie testujemy automatycznie
 
 Nearby Connections, uprawnienia Androida, zużycie baterii, wygląd na konkretnych telefonach. Te punkty są na liście ręcznej albo jawnie poza zakresem.

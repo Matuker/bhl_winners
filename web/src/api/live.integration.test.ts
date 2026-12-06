@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Test integracyjny na PRAWDZIWYM serwerze (paczka W4): klient API i magazyn stanu kontra faktyczne odpowiedzi.
-// Uruchomienie (serwer na 127.0.0.1:8090, patrz docs/stan/praca-panel.md):
+// Uruchomienie (serwer na 127.0.0.1:8090):
 //   SZ_SERVER=http://127.0.0.1:8090 npx vitest run src/api/live.integration.test.ts
 // Opcjonalnie SZ_FEEDER=<ścieżka do sz-feeder> włącza kroki z urządzeniami (zgłoszenie potrzeby, przyjęcie propozycji).
 // Bez SZ_SERVER cały plik jest pomijany, więc `npm test` nie potrzebuje serwera.

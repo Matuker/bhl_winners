@@ -239,7 +239,7 @@ pub struct Graph;                         // load(&[u8]), nearest_node(lat, lon)
 pub struct Route { pub secs: u32, pub meters: u32, pub edges: Vec<u32>, pub line: Vec<(f64, f64)> }
 ```
 
-Sygnatury są wiążące co do nazw i sensu. Drobne korekty typów zgłasza się orkiestratorowi (rozdz. 09, sekcja 5).
+Sygnatury są wiążące co do nazw i sensu.
 
 ## 8. Ewidencja magazynów
 

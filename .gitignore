@@ -8,6 +8,7 @@ web/dist/
 .flutter-plugins
 .flutter-plugins-dependencies
 mobile/build/
+mobile/android/build/
 mobile/android/.gradle/
 mobile/android/local.properties
 mobile/android/app/.cxx/

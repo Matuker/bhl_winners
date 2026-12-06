@@ -2,17 +2,9 @@
 
 ## 1. Decyzja
 
-**Kontener jest podstawowym sposobem uruchamiania, testowania na bramkach i odtwarzalnego budowania.** Wszystko, co da się uruchomić bez telefonu, ma usługę w `docker-compose.yml`. Juror z samym Dockerem uruchamia jedną komendą serwer, panel i symulowane telefony i widzi całą ścieżkę w przeglądarce — to ważne w preeliminacjach, gdzie kod ogląda się bez nas.
+**Kontener jest podstawowym sposobem uruchamiania, testowania i odtwarzalnego budowania.** Wszystko, co da się uruchomić bez telefonu, ma usługę w `docker-compose.yml`. Juror z samym Dockerem uruchamia jedną komendą serwer, panel i symulowane telefony i widzi całą ścieżkę w przeglądarce — to ważne w preeliminacjach, gdzie kod ogląda się bez nas.
 
-**Jedyny wyjątek: wewnętrzna pętla pracy implementatorów zostaje natywna** (`cargo test -p …`, `flutter analyze`, `npm run build` bezpośrednio na maszynie).
-
-| Powód wyjątku | Szczegół |
-|---|---|
-| Pamięć | Maszyna wirtualna Dockera ma ok. 8 GB RAM. Dwunastu agentów kompilujących Rust równolegle w kontenerach się w niej nie zmieści. |
-| Szybkość | Podmontowany katalog z Windows jest wolny dla tysięcy małych plików; natywne narzędzia są już zainstalowane i sprawdzone. |
-| Aplikacja mobilna | Agenci uruchamiają ją na Windows, żeby obejrzeć ekrany; tego w kontenerze nie ma. |
-
-Ryzyko wyjątku („u mnie działa, w kontenerze nie”) zamykają bramki: **każda bramka G0–G2 przechodzi w kontenerach**, uruchamianych przez orkiestratora pojedynczo.
+**Wyjątek: codzienna praca może iść natywnie** (`cargo test -p …`, `flutter analyze`, `npm run build` bezpośrednio na maszynie) — podmontowany katalog z Windows jest wolny dla tysięcy małych plików, a aplikację mobilną uruchamia się też na Windows, czego w kontenerze nie ma. Pełny zestaw testów przechodzi w kontenerach, więc „u mnie działa, w kontenerze nie” wychodzi od razu.
 
 ## 2. Co jest w kontenerze
 
@@ -28,7 +20,7 @@ Ryzyko wyjątku („u mnie działa, w kontenerze nie”) zamykają bramki: **ka�
 | `test-mobile` | `test` | obraz z Flutterem 3.35 | `flutter analyze`, `flutter test` (w tym wektory zgodności). | powinno |
 | `apk` | `tools` | obraz z Flutterem i Android SDK | Odtwarzalne budowanie APK do `dist/`. | powinno |
 
-Obraz serwera jest wieloetapowy: etap Node buduje panel, etap Rust buduje `sz-server` i `sz-sim`, etap końcowy (`debian:bookworm-slim`) zawiera tylko pliki wykonywalne, `web/dist` i `data/`. Ten sam `Dockerfile` zbuduje się dla `linux/arm64` (Raspberry Pi) przez `buildx` — poza zakresem 4 h, wspomniane na slajdzie.
+Obraz serwera jest wieloetapowy: etap Node buduje panel, etap Rust buduje `sz-server` i `sz-sim`, etap końcowy (`debian:bookworm-slim`) zawiera tylko pliki wykonywalne, `web/dist` i `data/`. Ten sam `Dockerfile` zbuduje się dla `linux/arm64` (Raspberry Pi) przez `buildx` — poza zakresem prototypu.
 
 ## 3. Komendy
 
@@ -48,7 +40,7 @@ Obraz serwera jest wieloetapowy: etap Node buduje panel, etap Rust buduje `sz-se
 
 | Element | Dlaczego | Jak to obsługujemy |
 |---|---|---|
-| Aplikacja na telefonach, Nearby, uprawnienia | wymaga sprzętu | lista ręczna (rozdz. 10, sekcja 6) |
+| Aplikacja na telefonach, Nearby, uprawnienia | wymaga sprzętu | lista ręczna (rozdz. 10, sekcja 5) |
 | Instalacja APK przez `adb` | urządzenia USB na Windows | natywnie, `scripts/install-apk.*` |
 | Instancja aplikacji na Windows | okno systemowe | natywnie, tylko do weryfikacji ekranów |
 | Przeglądarka z panelem | — | panel podaje kontener, przeglądarka jest na laptopie |
@@ -64,13 +56,9 @@ Obraz serwera jest wieloetapowy: etap Node buduje panel, etap Rust buduje `sz-se
 
 ## 6. Serwer na scenie: kontener czy plik
 
-Oba warianty są wspierane i dają to samo. Planem A jest kontener. Po bramce G2 orkiestrator przedstawia wynik próby z telefonami i pyta; nie przełącza wariantu sam (rozdz. 09, sekcja 9):
+Oba warianty są wspierane i dają to samo. Domyślny jest kontener:
 
 | Wariant | Kiedy |
 |---|---|
 | `docker compose up` | domyślnie; `restart: unless-stopped` daje dodatkowy efekt w demo (zabity serwer wstaje sam) |
 | natywny `sz-server` | gdy telefony nie widzą portu przez sieć Dockera albo Docker Desktop zachowuje się niestabilnie |
-
-## 7. Własność i miejsce w planie
-
-Paczka **S5 Kontenery** w fali 0 (rozdz. 09): `docker/`, `docker-compose.yml`, `.dockerignore`. Kolejność w paczce: najpierw usługa `proto` (odblokowuje kod Dart), potem `server`, `test-rust`, `test-web`, `data`, na końcu `sim` i `e2e` (uzupełniane w fali 2, gdy istnieje symulator). `.gitattributes` należy do kontraktów (K0).

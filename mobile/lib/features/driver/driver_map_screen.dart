@@ -1,4 +1,4 @@
-// Kierowca: mapa na całą wysokość (docs/plan-ui-mobile.md §3.3, decyzja D12). Nad mapą leżą
+// Kierowca: mapa na całą wysokość. Nad mapą leżą
 // nieprzezroczyste płytki: u góry podsumowanie trasy i komunikaty stanu, u dołu „Utrudnienia: N”
 // (otwiera arkusz z listą) i dok z decyzją (objazd, „Nadal nieprzejezdne?”). Dok przykrywa mapę,
 // a nie ją ściska, więc mapa pod nim się nie przesuwa. Bez grafu drogowego zamiast mapy jest lista.

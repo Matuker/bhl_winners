@@ -422,7 +422,7 @@ abstract final class SzSize {
   static const double iconLarge = 28;
 }
 
-/// Kolory podkładu mapy (styl ARKI na kaflach Protomaps). Kontrasty w docs/plan-ui-mobile.md §2.1.
+/// Kolory podkładu mapy (styl ARKI na kaflach Protomaps).
 /// Jak [SzColors]: wartość zależy od bieżącej palety.
 abstract final class SzMapColors {
   static const Color earth = SzColor(SzToken.earth);

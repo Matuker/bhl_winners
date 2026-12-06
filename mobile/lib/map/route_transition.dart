@@ -1,4 +1,4 @@
-// Linie nad podkładem i ruch „momentu objazdu” (docs/plan-ui-mobile.md §3.3, decyzja D5):
+// Linie nad podkładem i ruch „momentu objazdu” (docs/spec/06, sekcja 5):
 // 1. przychodzi propozycja: przerywany objazd rysuje się wzdłuż ulic przez `SzMotion.routeDraw`;
 // 2. „Jadę objazdem”: stara trasa gaśnie, objazd przechodzi z przerywanej w ciągłą jasną;
 // 3. „Zostaję”: objazd gaśnie.

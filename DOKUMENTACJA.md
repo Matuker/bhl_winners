@@ -49,7 +49,7 @@
 Przykłady z ostatnich lat pokazują ten sam wzorzec:
 
 - **Huragan Maria, Portoryko 2017** — 95% stacji bazowych nie działało; w porcie stało ok. 10 000 kontenerów z pomocą, ale tylko co piąty kierowca wrócił do pracy, bo nie było jak się z nimi skontaktować.
-- **Blackout na Półwyspie Iberyjskim 2025** — sieci komórkowe przeciążone w ciągu kilku godzin, nie dało się dodzwonić na 112, szpitale nie mogły wezwać personelu.
+- **Blackout na Półwyspie Iberyjskim 2025** — sieci komórkowe przeciążone w ciągu kilku godzin, nie dało się dodzwonić na numer 112, szpitale nie mogły wezwać personelu.
 - **Powódź w Nysie 2024** — ewakuację szpitala organizowano telefon po telefonie; informacje o otwartych przychodniach wywieszano na papierowych plakatach.
 
 **Cel ARKI:** utrzymać przepływ informacji o pomocy (potrzeby placówek, stany magazynów, zlecenia przewozu, blokady dróg, dostępność punktów pomocy) wtedy, gdy nie działa ani internet, ani sieć komórkowa, i przeprowadzić cały proces **od zgłoszenia potrzeby do potwierdzonej dostawy**.
@@ -121,7 +121,7 @@ Dlatego proponujemy, żeby publiczna część ARKI (mapa pomocy dla mieszkańcó
 - **Gotowość przed kryzysem.** Moduł jest na telefonie, zanim kryzys nastąpi; przy ostrzeżeniu RCB albo ogłoszeniu sytuacji kryzysowej może pobrać świeże dane regionu i włączyć przekazywanie w meshu.
 - **Prywatność i bateria.** Udział w meshu nie ujawnia tożsamości ani lokalizacji użytkownika; telefon przenosi tylko podpisane komunikaty systemu, a w trybach normalnym i oszczędnym synchronizuje się w krótkich oknach (4.5).
 
-Role służbowe (sztab, firmy przewozowe, kierowcy) korzystają z osobnych narzędzi: panelu webowego i aplikacji floty z tego samego kodu. W prototypie wszystkie role są w jednej samodzielnej aplikacji — integracja z mObywatelem nie wymaga zmian w protokole i jest propozycją wdrożeniową, a nie warunkiem działania systemu.
+Role służbowe (sztab, firmy przewozowe) korzystają z panelu webowego, a kierowcy docelowo z osobnej aplikacji floty budowanej z tego samego kodu. W prototypie wszystkie role mobilne są w jednej samodzielnej aplikacji — integracja z mObywatelem nie wymaga zmian w protokole i jest propozycją wdrożeniową, a nie warunkiem działania systemu.
 
 ---
 
@@ -354,13 +354,13 @@ Gdy kierowca długo nie odpowiada, sztab może **zdublować** zlecenie u innego 
   | 3 kierowców albo sztab | ≥ 0,875 | potwierdzone |
   | 2 kierowców + 1 „przejezdne” | 0,375 | nie blokuje tras |
 
-  Jeden autor to jeden głos, a pisać mogą tylko zweryfikowane klucze — to jest mechanizm odsiewania fałszywych alarmów i duplikatów. Obserwacje wygasają (2 h), więc nieaktualne blokady znikają same. Kierowca w pobliżu utrudnienia dostaje pytanie „Nadal nieprzejezdne?”.
+  Jeden autor to jeden głos, a pisać mogą tylko zweryfikowane klucze — to jest mechanizm odsiewania fałszywych alarmów i duplikatów. Obserwacje wygasają (2 h; w trybie demo 10 min), więc nieaktualne blokady znikają same. Kierowca w pobliżu utrudnienia dostaje pytanie „Nadal nieprzejezdne?”.
 - **Objazd jest propozycją:** „Objazd: +4 min, omija most Śląsko-Dąbrowski (zgłoszenie 2 kierowców, sprzed 3 min)” → **Jadę objazdem** / **Zostaję**. Serwer po zmianie blokad przelicza plan; zamrożone przydziały zostają, zmieniają się tylko czasy.
 
 ### 4.10 Mapy offline
 
 - Podkład wektorowy **PMTiles** (Protomaps, cała Warszawa z okolicami) w jednym pliku, wbudowany w aplikację i podawany panelowi przez serwer — bez serwera kafli i bez internetu (czcionki i ikony też lokalnie).
-- W aplikacji dodatkowo **mapa schematyczna rysowana z grafu** — tryb oszczędny, bez dekodowania kafli.
+- W aplikacji dodatkowo **mapa schematyczna rysowana z grafu** — zapasowy podkład, gdy nie da się wczytać kafli.
 
 ---
 
@@ -497,7 +497,7 @@ Podpis Ed25519 (64 B) to ponad połowa pojedynczego zgłoszenia i nie da się go
 
 **Uproszczenia prototypu:**
 
-- SMS i LoRa są tylko w interfejsie jako kanały „niedostępne w demo”.
+- SMS i radia LoRa nie są zaimplementowane — to kanały docelowe; prototyp używa Bluetooth / BLE, sieci lokalnej i HTTP.
 - Zlecenia i propozycje idą meshem jawnie — szyfrowanie dla adresatów jest zaprojektowane, ale niezaimplementowane (stany magazynów i oferty i tak nie opuszczają serwera).
 - Klucze demo są wyprowadzane ze wspólnej frazy scenariusza; aktywacja demo nadaje role z góry.
 - Panel nie ma logowania — podział na porty rozdziela użytkowników, ale nie jest kontrolą dostępu; firmę w Spedycji wybiera się na ekranie startowym.

@@ -1,8 +1,6 @@
 # ARKA — opis systemu
 
-System koordynacji logistyki kryzysowej · nazwa robocza
-
-Dec 5, 2026 · @Someone
+System koordynacji logistyki kryzysowej
 
 ## Wizja i problem
 
@@ -42,8 +40,6 @@ Pięć ról, od najszerszych do najwęższych uprawnień. Każda rola z prawem z
 ## Komponenty systemu
 
 System to cztery aplikacje, serwer centralny i warstwa łączności, którą tworzą same urządzenia w terenie.
-
-&#91;embedded content: architektura systemu · trzy warstwy, mesh jako zapasowa łączność\]
 
 Gdy kierowca albo placówka traci internet, ich dane idą meshem do najbliższej bramy. Serwer pozostaje jedynym źródłem prawdy dla zleceń, a mieszkańcy tylko czytają.
 
@@ -158,7 +154,7 @@ Na hackathon budujemy całą ścieżkę z sekcji Przepływ na kilku telefonach i
 | Element | W MVP | Później |
 | --- | --- | --- |
 | Aplikacja kierowcy | Kolejka, mapa offline regionu, potwierdzanie zmian, zgłaszanie utrudnień | Nawigacja zakręt po zakręcie, podpis odbiorcy |
-| Panel spedytora i sztabu | Jedna aplikacja webowa z dwiema rolami | Osobne wdrożenia, szczegółowe uprawnienia |
+| Panel spedytora i sztabu | Trzy aplikacje webowe: Sztab centralny, Spedycja, Topologia | Logowanie, szczegółowe uprawnienia |
 | Aplikacja publiczna i tryb placówki | Mapa, statusy z wiekiem informacji, zgłaszanie potrzeby | Moduł w mObywatelu |
 | Mesh | Wymiana między telefonami przez Bluetooth LE albo Wi-Fi Direct | LoRa w pojazdach |
 | Serwer i bramy | Synchronizacja, podpisy, łączenie duplikatów | Wysoka dostępność, wiele regionów |
@@ -171,16 +167,3 @@ Na hackathon budujemy całą ścieżkę z sekcji Przepływ na kilku telefonach i
 4. Sztab tworzy zlecenie i przydziela je kierowcy, który jest offline. Panel pokazuje „oczekuje na potwierdzenie”, a kolejka kierowcy się nie zmienia.
 5. Kierowca wchodzi w zasięg, pobiera zadanie razem z mapą i trasami, potwierdza je.
 6. Kierowca dowozi towar, placówka potwierdza odbiór, a nowy status punktu pojawia się na telefonach „mieszkańców” przez mesh.
-
-## Otwarte pytania
-
-Decyzje, które zespół musi podjąć przed rozpoczęciem kodowania.
-
-- [ ] Czy sztab przydziela konkretnego kierowcę, czy zlecenie trafia do spedytora, który sam wybiera kierowcę?
-- [ ] Czy kierowca może odrzucić zadanie i co się wtedy dzieje?
-- [ ] Po jakim czasie bez kontaktu sztab może zdublować pilne zlecenie u innego kierowcy?
-- [ ] Jak placówki i spedytorzy dostają klucze przed kryzysem (rejestracja, weryfikacja)?
-- [ ] Jaki obszar map offline kierowca pobiera domyślnie: cały region czy korytarze tras?
-- [ ] Kto aktualizuje dostępność punktów bez własnego konta, np. gminnego punktu poboru wody?
-- [ ] Jak bardzo mesh może obciążać baterię telefonów mieszkańców?
-- [ ] Ostateczna nazwa projektu (ARKA to nazwa robocza).

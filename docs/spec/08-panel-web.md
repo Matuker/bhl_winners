@@ -103,4 +103,4 @@ web/src/
 web/apps/<id>/   punkt wejścia każdej aplikacji: sztab, spedycja, topologia
 ```
 
-`ui/`, `map/`, `store/` i `api/` powstają w fali 0. Widoki nie definiują własnych kolorów ani przycisków.
+`ui/`, `map/`, `store/` i `api/` są wspólne dla wszystkich aplikacji. Widoki nie definiują własnych kolorów ani przycisków.

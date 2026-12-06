@@ -1,4 +1,4 @@
-// Styl podkładu wektorowego ARKI (docs/plan-ui-mobile.md §3.2) na kaflach Protomaps v4.
+// Styl podkładu wektorowego ARKI na kaflach Protomaps v4.
 // Filtry warstw przepisane z motywu Protomaps „dark” (licencja CC0), kolory z `SzMapColors`.
 // Etykiety: Inter (zasób aplikacji) i prosty `coalesce` nazw po polsku — złożonych wyrażeń
 // `text-field` z motywów Protomaps czytnik stylu nie rysuje. Bez glifów, sprite'ów i adresów:

@@ -1,5 +1,5 @@
-// Komponent mapy offline dla ekranów ról (docs/spec/06, sekcje 6-7; docs/spec/07, sekcja 5;
-// docs/plan-ui-mobile.md §3). Warstwy nad podkładem są niezależne od podkładu: trasy i utrudnienia
+// Komponent mapy offline dla ekranów ról (docs/spec/06, sekcje 6-7; docs/spec/07, sekcja 5).
+// Warstwy nad podkładem są niezależne od podkładu: trasy i utrudnienia
 // (route_transition.dart), znaczniki (map_markers.dart).
 
 import 'package:flutter/material.dart';

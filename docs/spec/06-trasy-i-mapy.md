@@ -88,7 +88,6 @@ Progi: `< 0,5` nie blokuje tras; `≥ 0,5` blokuje; `≥ 0,75` prawdopodobne; `�
 - Kafle: wycinek z publicznego zestawu Protomaps narzędziem `pmtiles extract` dla bbox z sekcji 2, zoom do 14. Oczekiwany rozmiar 15–25 MB.
 - Podkład jest szerszy niż graf drogowy (obszar operacyjny, bbox z sekcji 2): `region.pmtiles` powstaje dla `REGION_BBOX` (`scripts/build-data.sh`). W aplikacji środek mapy można przesuwać w zasięgu pliku kafli (odczytanym z jego nagłówka), a mapa bez treści otwiera się na obszarze grafu; na podkładzie schematycznym granicą zostaje bbox grafu. Po wymianie pliku: skopiować go do `mobile/assets/map/region.pmtiles` i poprawić stałą `pmtilesAssetBytes` w `mobile/lib/map/vector_base.dart` (pilnuje tego test).
 - Styl panelu nie może odwoływać się do żadnego adresu w internecie: czcionki (zakresy 0–255 i 256–511, żeby były polskie znaki) i ikony leżą lokalnie.
-- **Kolejność w paczce mobilnej M6:** najpierw podkład B (pewny, bez zależności), potem podkład A w limicie 30 minut. Jeśli A nie zadziała w limicie, paczka zgłasza to orkiestratorowi, a o podkładzie domyślnym decyduje człowiek (rozdz. 09, sekcja 9). Warstwy tras, punktów i utrudnień są niezależne od podkładu.
 - Mapa schematyczna jest też trybem oszczędnym: nie dekoduje kafli i nie wymaga pliku 20 MB.
 
 ## 7. Warstwy nad podkładem (wspólne zasady)

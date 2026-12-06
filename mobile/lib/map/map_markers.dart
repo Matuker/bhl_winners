@@ -1,4 +1,4 @@
-// Znaczniki nad podkładem mapy (docs/plan-ui-mobile.md §3.3, decyzje D7 i D11): cel trasy,
+// Znaczniki nad podkładem mapy (docs/spec/06, sekcja 7): cel trasy,
 // punkty pomocy, utrudnienia i moja pozycja. Symbole punktów pomocy nie nachodzą na siebie ani na
 // utrudnienia: przy bieżącym zoomie rozsuwają się o najmniejszą potrzebną odległość.
 // Etykiety (wiek informacji) leżą na płytkach i też nie nachodzą na siebie: pod znacznikiem,

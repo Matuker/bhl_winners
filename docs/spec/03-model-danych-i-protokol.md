@@ -1,6 +1,6 @@
 # 03 — Model danych i protokół
 
-Ten rozdział jest kontraktem między Rustem i Dartem. Zmienia go wyłącznie orkiestrator.
+Ten rozdział jest kontraktem między Rustem i Dartem.
 
 ## 1. Koperta zdarzenia
 
@@ -337,6 +337,6 @@ Najtańszy bajt to ten, którego nie wysłano. Warstwy od największego zysku:
 
 **Czego kompresja nie ruszy.** Podpis Ed25519 to 64 losowe bajty na zdarzenie, czyli ponad połowa krótkiego zgłoszenia. Pojedyncze zgłoszenie potrzeby (ok. 105 B) idzie bez kompresji, bo jest już blisko minimum; tu oszczędność daje zapis i warstwy 1–2. Kompresja pracuje tam, gdzie transfer jest największy: przy pierwszej synchronizacji i po dłuższej przerwie w łączności.
 
-**Kolejny krok (poza MVP, do decyzji człowieka):** podpis głowy łańcucha. Gdyby każde zdarzenie autora obejmowało skrótem poprzednie, jeden podpis uwierzytelniałby cały ciąg i w paczce N zdarzeń jednego autora szedłby 1 podpis zamiast N. Koszt: osobne łańcuchy dla klas priorytetu, obsługa wygasłych ogniw i druga implementacja w Dart. To zmiana kontraktu o wysokim ryzyku w 4 godziny.
+**Kolejny krok (poza MVP):** podpis głowy łańcucha. Gdyby każde zdarzenie autora obejmowało skrótem poprzednie, jeden podpis uwierzytelniałby cały ciąg i w paczce N zdarzeń jednego autora szedłby 1 podpis zamiast N. Koszt: osobne łańcuchy dla klas priorytetu, obsługa wygasłych ogniw i druga implementacja w Dart. To zmiana kontraktu o wysokim ryzyku.
 
 **Pomiar zamiast deklaracji.** Każdy raport przeskoku niesie `bytes` (na łączu) i `raw_bytes` (przed kompresją), a serwer liczy odpowiednik w JSON. Widok topologii pokazuje te trzy liczby na żywo. Test porównawczy (rozdz. 10) mierzy trzy paczki wzorcowe: startową scenariusza, nadrabianie po godzinie offline i pojedyncze zgłoszenie. Wyniki trafiają do README, a progi w teście ustawiamy po pierwszym pomiarze, żeby pilnowały regresji. Aktualne liczby: akapit „Zmierzone” wyżej.
