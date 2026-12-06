@@ -105,7 +105,7 @@ async fn pliki_statyczne_range_i_spa() {
     assert_eq!(body, (10u8..20).collect::<Vec<u8>>());
     assert!(!head.to_lowercase().contains("content-encoding"));
 
-    for p in ["/", "/spedytor", "/topologia", "/wzornik"] {
+    for p in ["/", "/spedytor", "/strefa", "/topologia", "/wzornik"] {
         let (st, _, body) = http(addr, &get(p)).await;
         assert_eq!(st, 200, "{p}");
         assert_eq!(body, b"<html>panel</html>");

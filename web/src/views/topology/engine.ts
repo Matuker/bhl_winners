@@ -65,13 +65,18 @@ export class Engine {
     else { e.transport = transport; e.contactOnly = e.contactOnly && contactOnly; }
   }
 
-  /** Historia sprzed otwarcia widoku: tylko węzły, krawędzie i oś czasu, bez animacji i liczników. */
+  /** Historia sprzed otwarcia widoku: węzły, krawędzie, oś czasu i liczniki (bez animacji). */
   seed(hops: Hop[]): void {
     for (const h of hops) {
       this.ensureNode(h.from, h.from_label);
       this.ensureNode(h.to, h.to_label);
       this.addEdge(h.from, h.to, h.transport, isContact(h));
       this.pushTimeline(h);
+      this.counters.wire += h.bytes;
+      this.counters.raw += h.raw_bytes;
+      this.counters.events += h.events;
+      this.counters.rejected += h.rejected;
+      if (isContact(h)) this.counters.contacts += 1;
     }
   }
 

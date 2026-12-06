@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Info, OctagonAlert, TriangleAlert, X } from 'lucide-react';
 import type { FeedItem, State } from '../../api/types';
 import { Button, fmtClock, Icon } from '../../ui';
@@ -11,6 +12,11 @@ const LEVEL = {
 
 /** Wysuwany kanał zdarzeń: zmiany wywołane przez system, które inaczej „przeskoczyłyby” bez wyjaśnienia. */
 export function FeedDrawer({ state, onClose }: { state: State | null; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
   const items: FeedItem[] = state ? [...state.feed].sort((a, b) => b.at_ms - a.at_ms) : [];
   return (
     <aside aria-label="Kanał zdarzeń" className="absolute top-0 right-0 bottom-0 z-30 flex w-[440px] flex-col rounded-lg border border-line bg-surface">

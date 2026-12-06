@@ -1,10 +1,14 @@
 import { CircleAlert, RefreshCw } from 'lucide-react';
 import type { PlanItem, State } from '../../api/types';
 import { approvePlan, recomputePlan } from '../../api/commands';
-import { Badge, Button, CHANGE_LABEL, fmtClock, Icon, Panel } from '../../ui';
+import { Badge, Button, CHANGE_LABEL, Icon, Panel } from '../../ui';
 import { Empty } from './controls';
 import { carrierName, hhmm, productLabel, siteName, unitLabel, useChangeFlash, vehicleName } from './lib';
 import { notify, run } from './notice';
+
+/** „1 przydział”, „2 przydziały”, „5 przydziałów”. */
+const przydzialy = (n: number) =>
+  `${n} ${n === 1 ? 'przydział' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'przydziały' : 'przydziałów'}`;
 
 const sig = (i: PlanItem) => [i.vehicle_id, i.from_site, i.to_site, i.qty, i.eta_ms, i.late_min, i.change, i.approved].join('|');
 
@@ -26,6 +30,7 @@ export function PlanPanel({ state, canCmd }: { state: State | null; canCmd: bool
   const plan = state?.plan ?? null;
   const flash = useChangeFlash(plan?.items ?? null, (i) => i.key, sig);
   const pending = plan ? plan.items.filter((i) => !i.approved && !i.frozen) : [];
+  const settled = plan ? plan.items.length - pending.length : 0;
   const off = canCmd ? undefined : 'Brak połączenia z serwerem';
   return (
     <Panel
@@ -37,10 +42,12 @@ export function PlanPanel({ state, canCmd }: { state: State | null; canCmd: bool
           <Button size="sm" icon={RefreshCw} disabled={!canCmd} title={off} onClick={() => void run(recomputePlan(), 'Zlecono przeliczenie planu')}>
             Przelicz
           </Button>
-          <Button size="sm" variant="primary" disabled={!canCmd || pending.length === 0} title={off}
-            onClick={() => void approve(state, { all: true }, `Zatwierdzono pozycje: ${pending.length}`)}>
-            Zatwierdź wszystkie ({pending.length})
-          </Button>
+          {pending.length > 0 && (
+            <Button size="sm" variant="primary" disabled={!canCmd} title={off}
+              onClick={() => void approve(state, { all: true }, `Zatwierdzono pozycje: ${pending.length}`)}>
+              Zatwierdź wszystkie ({pending.length})
+            </Button>
+          )}
         </>
       }
     >
@@ -48,8 +55,9 @@ export function PlanPanel({ state, canCmd }: { state: State | null; canCmd: bool
         : !plan ? <Empty>Brak planu. Planista nie przedstawił jeszcze propozycji.</Empty>
         : (
           <>
-            <div className="shrink-0 border-b border-line px-3 py-1.5 text-xs text-muted">
-              Przeliczono <span className="text-text">{fmtClock(plan.computed_at_ms)}</span> · {plan.elapsed_ms} ms · {plan.iterations} iteracji · powód: {plan.trigger}
+            <div className="shrink-0 border-b border-line px-3 py-1.5 text-xs text-muted"
+              title={`Obliczenia: ${plan.elapsed_ms} ms, ${plan.iterations} iteracji`}>
+              Przeliczono <span className="text-text">{hhmm(plan.computed_at_ms)}</span> · powód: {plan.trigger}
             </div>
             <div className="min-h-0 flex-1 overflow-auto">
               {plan.unassigned.length > 0 && (
@@ -62,10 +70,13 @@ export function PlanPanel({ state, canCmd }: { state: State | null; canCmd: bool
                   ))}
                 </ul>
               )}
-              {plan.items.length === 0 ? <Empty>Plan nie ma pozycji do zatwierdzenia.</Empty> : (
+              {pending.length === 0 ? (
+                plan.unassigned.length === 0 && settled === 0 ? <Empty>Nic do zatwierdzenia.</Empty>
+                  : <div className="px-3 py-3 text-[13px] text-muted">Nic do zatwierdzenia.</div>
+              ) : (
                 <ul>
-                  {plan.items.map((i) => (
-                    <li key={i.key} className={`flex items-start gap-3 border-b border-line px-3 py-2 ${flash.has(i.key) ? 'flash-change' : ''}`}>
+                  {pending.map((i) => (
+                    <li key={i.key} className={`flex items-start gap-2 border-b border-line px-3 py-2 ${flash.has(i.key) ? 'flash-change' : ''}`}>
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <div className="text-sm">
                           <span className="font-semibold">{productLabel(state, i.product)} {i.qty} × {unitLabel(state, i.product)}</span>
@@ -76,22 +87,18 @@ export function PlanPanel({ state, canCmd }: { state: State | null; canCmd: bool
                         <div className="flex flex-wrap items-center gap-2 text-xs">
                           <span>dostawa <span className="font-medium">{hhmm(i.eta_ms)}</span></span>
                           {i.late_min > 0 && <span className="font-medium text-warn">spóźnienie {i.late_min} min</span>}
-                          <Badge tone={i.change === 'new' ? 'accent' : i.change === 'moved' ? 'warn' : 'neutral'}>{CHANGE_LABEL[i.change]}</Badge>
-                          {i.frozen && <Badge>Zamrożone</Badge>}
+                          {i.change !== 'kept' && <Badge tone={i.change === 'new' ? 'accent' : 'warn'}>{CHANGE_LABEL[i.change]}</Badge>}
                         </div>
                       </div>
-                      <div className="flex w-[104px] shrink-0 justify-end">
-                        {i.approved ? <Badge tone="ok">Zatwierdzone</Badge> : (
-                          <Button size="sm" variant="primary" disabled={!canCmd || i.frozen} title={off}
-                            onClick={() => void approve(state, { keys: [i.key] }, `Zatwierdzono: ${productLabel(state, i.product)} → ${siteName(state, i.to_site)}`)}>
-                            Zatwierdź
-                          </Button>
-                        )}
-                      </div>
+                      <Button size="sm" variant="primary" className="shrink-0" disabled={!canCmd} title={off}
+                        onClick={() => void approve(state, { keys: [i.key] }, `Zatwierdzono: ${productLabel(state, i.product)} → ${siteName(state, i.to_site)}`)}>
+                        Zatwierdź
+                      </Button>
                     </li>
                   ))}
                 </ul>
               )}
+              {settled > 0 && <div className="px-3 py-2 text-xs text-muted">{przydzialy(settled)} bez zmian</div>}
             </div>
           </>
         )}

@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { Activity, LayoutGrid, Network, Palette, Radio, Truck } from 'lucide-react';
+import { Activity, LayoutGrid, Network, Radio, Truck } from 'lucide-react';
 import { HqView } from './views/hq/HqView';
 import { DispatcherView } from './views/dispatcher/DispatcherView';
 import { TopologyView } from './views/topology/TopologyView';
@@ -14,7 +14,6 @@ const NAV = [
   { to: '/spedytor', label: 'Spedytor', icon: Truck, end: false },
   { to: '/topologia', label: 'Topologia', icon: Network, end: false },
   { to: '/strefa', label: 'Strefa', icon: Radio, end: false },
-  { to: '/wzornik', label: 'Wzornik', icon: Palette, end: false },
 ];
 
 const CONN_DOT = {

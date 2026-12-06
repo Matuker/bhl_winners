@@ -10,16 +10,20 @@ export const ROLE_ICON: Record<Role, LucideIcon> = {
   facility: Hospital, sim: Cpu, resident: House, unknown: CircleQuestionMark, gate: RadioTower, driver: Truck, server: Server,
 };
 
-/** Rola z rodzaju urządzenia, identyfikatora i etykiety (kontrakt nie ma pola roli). */
+/**
+ * Rola z identyfikatora i etykiety (kontrakt nie ma pola roli). Rodzaj „sim” mówi tylko, że telefon jest
+ * symulowany, więc nie rozstrzyga o roli: „Mieszkaniec (Telefon B)” to mieszkaniec. Telefon bez rozpoznanej
+ * roli (np. „Telefon 8D69”) traktujemy jak mieszkańca.
+ */
 export function roleOf(id: string, label: string, kind?: DeviceInfo['kind']): Role {
   if (kind === 'server' || id === 'server') return 'server';
   if (/nieznan/i.test(label) || /fake|unknown/i.test(id)) return 'unknown';
-  if (kind === 'sim' || /^sim-/.test(id)) return 'sim';
+  if (/^sim-/.test(id)) return 'sim';
   if (/^dev-fac/.test(id) || /szpital|schronisk|punkt|magazyn|plac[oó]wk/i.test(label)) return 'facility';
   if (/^dev-res/.test(id) || /mieszka/i.test(label)) return 'resident';
   if (/^dev-gate/.test(id) || /brama/i.test(label)) return 'gate';
   if (/^dev-drv/.test(id) || /kierowc/i.test(label) || /^K\d+\b/.test(label)) return 'driver';
-  return 'unknown';
+  return 'resident';
 }
 
 export type TNode = { id: string; label: string; role: Role };

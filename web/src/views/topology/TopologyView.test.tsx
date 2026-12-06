@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { TopologyView } from './TopologyView';
+import { roleOf } from './model';
 import { useStore } from '../../store/store';
 import type { Hop } from '../../api/types';
 import hops from '../../mocks/hops.json';
@@ -23,12 +24,13 @@ const timelineRows = () => within(screen.getByRole('list')).queryAllByRole('list
 const hop = (over: Partial<Hop>): Hop => ({ ...mockHops[0], ...over });
 
 describe('topologia: render na danych wzorcowych', () => {
-  it('pokazuje liczniki ze spec 08 §5: na łączu, przed kompresją, odpowiednik JSON, zdarzenia, odrzucone, bez zmian', () => {
+  it('pokazuje liczniki: na łączu, przed kompresją, odpowiednik JSON, zdarzenia, odrzucone (bez drobnych podpisów)', () => {
     renderAt(<TopologyView />, '/topologia?mock=1');
-    for (const t of ['Na łączu', 'Przed kompresją', 'Odpowiednik w JSON', 'Zdarzenia', 'Odrzucone', 'Bez zmian']) {
+    for (const t of ['Na łączu', 'Przed kompresją', 'Odpowiednik w JSON', 'Zdarzenia', 'Odrzucone']) {
       expect(screen.getByText(t)).toBeInTheDocument();
     }
-    expect(screen.getByText(/po kompresji/)).toBeInTheDocument();
+    expect(screen.queryByText('Bez zmian')).not.toBeInTheDocument();
+    expect(screen.queryByText(/szacunek ze stosunku|rozmiar surowych|na serwerze łącznie/)).not.toBeInTheDocument();
   });
 
   it('ma oś czasu „Ostatnie przeskoki” i jedyną akcję „Wyczyść”', () => {
@@ -109,9 +111,13 @@ describe('topologia: historia przeskoków z magazynu', () => {
     expect(solid.length).toBeGreaterThanOrEqual(1); // http
   });
 
-  it('historia sprzed otwarcia widoku nie nalicza liczników (tylko oś czasu i krawędzie)', () => {
+  it('historia sprzed otwarcia widoku jest wliczona w liczniki (liczniki liczą to, co widać na osi czasu)', () => {
+    useStore.setState({ hops: [hop({ at_ms: 1, events: 2, bytes: 300, raw_bytes: 700, transport: 'sim' }), hop({ at_ms: 2, events: 3, bytes: 200, raw_bytes: 500, transport: 'sim' })] });
     renderAt(<TopologyView />, '/topologia');
-    expect(screen.getByText('Zdarzenia').parentElement).toHaveTextContent(/Zdarzenia\s*0/);
+    expect(screen.getByText('Zdarzenia').parentElement).toHaveTextContent(/Zdarzenia\s*5/);
+    const wire = screen.getByText('Na łączu').parentElement as HTMLElement;
+    expect(wire).toHaveTextContent('500');
+    expect(screen.getByText('Przed kompresją').parentElement).toHaveTextContent('1,2');
   });
 });
 
@@ -151,12 +157,49 @@ describe('topologia: nowe przeskoki na żywo', () => {
     await waitFor(() => expect(screen.getByText('Odrzucone').parentElement).toHaveTextContent(/Odrzucone\s*1/), { timeout: 4000 });
   });
 
-  it('kontakt bez zmian (0 zdarzeń) zwiększa licznik „Bez zmian”, nie „Zdarzenia”', async () => {
+  it('kontakt bez zmian (0 zdarzeń) zwiększa „Na łączu”, nie „Zdarzenia”', async () => {
     renderAt(<TopologyView />, '/topologia');
     act(() => useStore.setState((s) => ({ hops: [...s.hops, hop({ at_ms: Date.now(), events: 0, bytes: 80, raw_bytes: 80, sample: [] })] })));
-    await waitFor(() => expect(screen.getByText('Bez zmian').parentElement).toHaveTextContent(/Bez zmian\s*1/), { timeout: 4000 });
+    await waitFor(() => expect(screen.getByText('Na łączu').parentElement).toHaveTextContent('80'), { timeout: 4000 });
     expect(screen.getByText('Zdarzenia').parentElement).toHaveTextContent(/Zdarzenia\s*0/);
     expect(screen.getByText(/bez zmian · 80 B/)).toBeInTheDocument();
+  });
+
+  it('przeskok z transportem „symulacja” też jest liczony', async () => {
+    renderAt(<TopologyView />, '/topologia');
+    act(() => useStore.setState((s) => ({ hops: [...s.hops, hop({ at_ms: Date.now(), transport: 'sim', events: 1, bytes: 103, raw_bytes: 103 })] })));
+    await waitFor(() => expect(screen.getByText('Zdarzenia').parentElement).toHaveTextContent(/Zdarzenia\s*1/), { timeout: 4000 });
+    expect(screen.getByText('Na łączu').parentElement).toHaveTextContent('103');
+  });
+});
+
+describe('topologia: kolumny wg roli', () => {
+  const colX = (container: HTMLElement, title: string) =>
+    Number(Array.from(container.querySelectorAll('svg text')).find((e) => e.textContent === title)?.getAttribute('x'));
+  const nodeX = (container: HTMLElement, label: string) =>
+    Number(Array.from(container.querySelectorAll('svg text')).find((e) => e.textContent?.includes(label))?.getAttribute('x'));
+
+  it('symulowany „Mieszkaniec (Telefon B)” i nieznany telefon trafiają do MIESZKAŃCÓW, a symulowana placówka do PLACÓWEK', () => {
+    const base = freshState();
+    const dev = (device: string, label: string, kind: 'phone' | 'sim') => ({ device, label, kind, last_seen_ms: 0 });
+    useStore.setState({ state: { ...base, devices: [
+      dev('aa', 'Mieszkaniec (Telefon B)', 'sim'), dev('bb', 'Placówka: Szpital Praski', 'sim'), dev('cc', 'Telefon 8D69', 'phone'),
+    ] } });
+    const { container } = renderAt(<TopologyView />, '/topologia');
+    const residents = colX(container, 'MIESZKAŃCY');
+    expect(nodeX(container, 'Mieszkaniec')).toBe(residents);
+    expect(nodeX(container, 'Telefon 8D69')).toBe(residents);
+    expect(nodeX(container, 'Szpital Praski')).toBe(colX(container, 'PLACÓWKI'));
+  });
+
+  it('roleOf: rodzaj „sim” nie przesądza o roli; bez rozpoznanej roli to mieszkaniec', () => {
+    expect(roleOf('x', 'Mieszkaniec (Telefon B)', 'sim')).toBe('resident');
+    expect(roleOf('x', 'Placówka: Szpital Praski', 'sim')).toBe('facility');
+    expect(roleOf('x', 'Telefon 8D69', 'phone')).toBe('resident');
+    expect(roleOf('x', 'Kierowca K3 (brama)', 'phone')).toBe('gate');
+    expect(roleOf('x', 'Kierowca K4', 'phone')).toBe('driver');
+    expect(roleOf('x', 'Nieznane urządzenie', 'phone')).toBe('unknown');
+    expect(roleOf('bb5', 'Serwer sztabu', 'server')).toBe('server');
   });
 });
 

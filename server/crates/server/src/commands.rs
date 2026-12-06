@@ -60,7 +60,9 @@ pub fn handle_panel(core: &mut Core, req: PanelReq) -> ApiResult<Value> {
             hq(&req)?;
             let text = body_str(&req.body, "text")?;
             let alarm = req.body.get("alarm").and_then(Value::as_bool).unwrap_or(false);
+            let line = if alarm { format!("ALARM — Komunikat do mieszkańców: „{text}”") } else { format!("Komunikat do mieszkańców: „{text}”") };
             core.emit_hq(Payload::Announcement(pb::Announcement { text, alarm }));
+            core.push_feed(if alarm { dto::FeedLevel::Alert } else { dto::FeedLevel::Info }, line, None);
             Ok(Value::Null)
         }
         DemoReset => {

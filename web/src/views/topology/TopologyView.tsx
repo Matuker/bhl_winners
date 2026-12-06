@@ -183,36 +183,32 @@ function bigParts(n: number): [string, string] {
   return [t.slice(0, i), t.slice(i + 1)];
 }
 
-function Big({ label, sub, value, accent, size }: { label: string; sub: string; value: [string, string] | string; accent?: boolean; size: 'lg' | 'md' }) {
+function Big({ label, sub, value, accent, size }: { label: string; sub?: string; value: [string, string] | string; accent?: boolean; size: 'lg' | 'md' }) {
   const [num, unit] = typeof value === 'string' ? [value, ''] : value;
   const fs = size === 'lg' ? 'clamp(40px,4.4vw,88px)' : 'clamp(28px,3vw,60px)';
   return (
-    <div className={`flex min-w-0 flex-1 flex-col justify-between rounded-lg border bg-surface px-5 py-3 ${accent ? 'border-accent' : 'border-line'}`}>
+    <div className={`flex min-w-0 flex-1 flex-col justify-between gap-2 rounded-lg border bg-surface px-5 py-3 ${accent ? 'border-accent' : 'border-line'}`}>
       <div className="text-[clamp(12px,0.95vw,18px)] font-semibold tracking-[0.1em] text-muted uppercase">{label}</div>
       <div className={`leading-none font-semibold ${accent ? 'text-accent' : 'text-text'}`} style={{ fontSize: fs }}>
         {num}
         {unit && <span className="ml-2 text-[0.45em] font-medium text-muted">{unit}</span>}
       </div>
-      <div className="min-h-5 text-[clamp(12px,0.95vw,18px)] text-muted">{sub}</div>
+      {sub && <div className="text-[clamp(12px,0.95vw,18px)] text-muted">{sub}</div>}
     </div>
   );
 }
 
-function Counters({ engine, stats, demo }: { engine: Engine; stats: Stats | null; demo: boolean }) {
+function Counters({ engine, stats }: { engine: Engine; stats: Stats | null }) {
   const c = engine.counters;
   const json = stats && stats.raw_bytes > 0 ? (c.raw * stats.json_equiv_bytes) / stats.raw_bytes : null;
-  const saved = json && json > 0 ? Math.round((1 - c.wire / json) * 100) : null;
-  const rejTotal = stats ? Object.values(stats.rejected).reduce((a, b) => a + b, 0) : 0;
-  const total = (n: number | undefined) => (!demo && n ? `na serwerze łącznie: ${n}` : ' ');
+  const saved = json && json > 0 && c.wire > 0 ? Math.round((1 - c.wire / json) * 100) : null;
   return (
     <div className="flex shrink-0 gap-3 px-4 pt-4">
-      <Big size="lg" accent label="Na łączu" value={bigParts(c.wire)}
-        sub={saved !== null ? `po kompresji · oszczędność ${saved} % względem JSON` : 'po kompresji'} />
-      <Big size="lg" label="Przed kompresją" value={bigParts(c.raw)} sub="rozmiar surowych zdarzeń" />
-      <Big size="lg" label="Odpowiednik w JSON" value={json === null ? '—' : bigParts(json)} sub="szacunek ze stosunku z serwera" />
-      <Big size="md" label="Zdarzenia" value={String(c.events)} sub={total(stats?.events_total)} />
-      <Big size="md" label="Odrzucone" value={String(c.rejected)} sub={total(rejTotal)} />
-      <Big size="md" label="Bez zmian" value={String(c.contacts)} sub="kontakty tylko ze skrótem stanu" />
+      <Big size="lg" accent label="Na łączu" value={bigParts(c.wire)} sub={saved !== null ? `oszczędność ${saved} % względem JSON` : undefined} />
+      <Big size="lg" label="Przed kompresją" value={bigParts(c.raw)} />
+      <Big size="lg" label="Odpowiednik w JSON" value={json === null ? '—' : bigParts(json)} />
+      <Big size="md" label="Zdarzenia" value={String(c.events)} />
+      <Big size="md" label="Odrzucone" value={String(c.rejected)} />
     </div>
   );
 }
@@ -337,7 +333,7 @@ export function TopologyView() {
 
   return (
     <div className={`flex flex-col bg-bg ${full ? 'fixed inset-0 z-50' : 'h-full'}`}>
-      <Counters engine={engine} stats={stats} demo={demo} />
+      <Counters engine={engine} stats={stats} />
       <div ref={box} className="min-h-0 flex-1 overflow-hidden">
         {size.w > 0 && size.h > 0 && <Topology engine={engine} now={now} w={size.w} h={size.h} />}
       </div>

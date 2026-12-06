@@ -10,7 +10,6 @@ import { NeedsPanel } from './NeedsPanel';
 import { notify, useNotices } from './notice';
 import { OrdersPanel } from './OrdersPanel';
 import { PlanPanel } from './PlanPanel';
-import { StockBar } from './StockBar';
 import { StockEditDialog, TransportDialog } from './StockDialogs';
 
 type Dialog =
@@ -93,19 +92,17 @@ export function HqView() {
         </Button>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[380px_minmax(0,1fr)_580px] gap-2">
-        <NeedsPanel state={state} selectedSite={selectedSite} onSelect={setSelectedSite} />
-        <MapPanel state={state} canCmd={canCmd} selectedSite={selectedSite} onSelect={setSelectedSite} onEdit={openStock}
-          onTransport={(p) => openTransport(p)} />
-        <div className="grid min-h-0 grid-rows-[minmax(0,1.15fr)_minmax(0,1fr)] gap-2">
-          <PlanPanel state={state} canCmd={canCmd} />
-          <OrdersPanel state={state} canCmd={canCmd} />
+      <div className="relative min-h-0 flex-1">
+        <div className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)_420px] gap-2">
+          <NeedsPanel state={state} canCmd={canCmd} selectedSite={selectedSite} onSelect={setSelectedSite} />
+          <MapPanel state={state} canCmd={canCmd} selectedSite={selectedSite} onSelect={setSelectedSite} onEdit={openStock} />
+          <div className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+            <PlanPanel state={state} canCmd={canCmd} />
+            <OrdersPanel state={state} canCmd={canCmd} />
+          </div>
         </div>
+        {feedOpen && <FeedDrawer state={state} onClose={() => setFeedOpen(false)} />}
       </div>
-
-      <StockBar state={state} canCmd={canCmd} onEdit={openStock} />
-
-      {feedOpen && <FeedDrawer state={state} onClose={() => setFeedOpen(false)} />}
 
       {state && dialog?.t === 'transport' && <TransportDialog state={state} preset={dialog.preset} onClose={close} />}
       {state && dialog?.t === 'stock' && <StockEditDialog state={state} site={dialog.site} product={dialog.product} onClose={close} />}

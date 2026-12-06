@@ -8,7 +8,7 @@ use tower_http::services::{ServeDir, ServeFile};
 use crate::config::Config;
 
 /// Trasy aplikacji jednostronicowej: zawsze `index.html`.
-const SPA_ROUTES: [&str; 4] = ["/", "/spedytor", "/topologia", "/wzornik"];
+const SPA_ROUTES: [&str; 5] = ["/", "/spedytor", "/strefa", "/topologia", "/wzornik"];
 
 /// Pliki statyczne: panel z `--web` oraz dane z `--data`. Brak katalogu nie jest błędem —
 /// odpowiedzi są wtedy 404, a serwer działa dalej.

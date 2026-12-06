@@ -1,11 +1,28 @@
 import { useMemo } from 'react';
 import type { Order, State } from '../../api/types';
 import { cancelOrder, duplicateOrder } from '../../api/commands';
-import { Badge, Button, Countdown, fmtDuration, ORDER_KIND_LABEL, Panel, StateSteps, URGENCY_RANK, UrgencyTag } from '../../ui';
+import type { OrderState } from '../../api/types';
+import { Badge, Button, Countdown, fmtDuration, ORDER_KIND_LABEL, ORDER_STATE_LABEL, ORDER_STEPS, ORDER_STEPS_DONE, Panel, URGENCY_RANK, UrgencyTag } from '../../ui';
 import { useNow } from '../../store';
 import { Empty } from './controls';
 import { carrierName, hhmm, productLabel, siteName, unitLabel, vehicleName } from './lib';
 import { run } from './notice';
+
+/** Zwarta oś: 6 małych kropek i podpis tylko bieżącego kroku. */
+function Progress({ state }: { state: OrderState }) {
+  const done = ORDER_STEPS_DONE[state];
+  const current = Math.min(done, ORDER_STEPS.length - 1);
+  return (
+    <span className="flex items-center gap-1.5" role="img" aria-label={ORDER_STATE_LABEL[state]}>
+      <span className="flex items-center gap-1" aria-hidden="true">
+        {ORDER_STEPS.map((label, i) => (
+          <span key={label} className={`size-1.5 rounded-full ${i < done ? 'bg-accent' : i === current ? 'bg-accent ring-2 ring-accent/40' : 'bg-line'}`} />
+        ))}
+      </span>
+      <span className="text-xs font-medium text-text">{ORDER_STEPS[current]}</span>
+    </span>
+  );
+}
 
 function Detail({ o, state }: { o: Order; state: State }) {
   const now = useNow();
@@ -39,14 +56,14 @@ export function OrdersPanel({ state, canCmd }: { state: State | null; canCmd: bo
         : (
           <ul>
             {orders.map((o) => (
-              <li key={o.id} className="flex items-start gap-3 border-b border-line px-3 py-2">
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <div className="flex items-center gap-2 text-sm">
-                    <span className="font-semibold">Z-{o.id}</span>
+              <li key={o.id} className="flex items-start gap-2 border-b border-line px-3 py-2">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex min-w-0 items-center gap-2 text-sm">
+                    <span className="shrink-0 font-semibold">Z-{o.id}</span>
                     <span className="truncate">{productLabel(state, o.product)} {o.qty} × {unitLabel(state, o.product)} → {siteName(state, o.to_site)}</span>
                   </div>
-                  <StateSteps state={o.state} />
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                    <Progress state={o.state} />
                     <Detail o={o} state={state} />
                     <UrgencyTag urgency={o.urgency} />
                     {o.kind === 'transfer' && <Badge>{ORDER_KIND_LABEL.transfer}</Badge>}

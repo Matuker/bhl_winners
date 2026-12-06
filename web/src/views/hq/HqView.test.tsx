@@ -18,9 +18,12 @@ beforeEach(() => {
 describe('sztab: render na danych wzorcowych', () => {
   it('pokazuje obszary ze spec 08 §3 po polsku', () => {
     renderAt(<HqView />);
-    for (const t of ['Potrzeby', 'Podpowiedź planu', 'Zlecenia w toku', 'Magazyny i prognoza']) {
+    for (const t of ['Potrzeby', 'Podpowiedź planu', 'Zlecenia w toku']) {
       expect(screen.getByText(t)).toBeInTheDocument();
     }
+    // brak dolnego paska magazynów i listy „najbliższe terminy” (magazyny tylko w zakładce)
+    expect(screen.queryByText('Magazyny i prognoza')).toBeNull();
+    expect(screen.queryByText(/najbliższe terminy/)).toBeNull();
     expect(screen.getByRole('tab', { name: 'Mapa' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Magazyny' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Zleć przewóz/ })).toBeInTheDocument();
@@ -60,8 +63,6 @@ describe('sztab: potrzeby (lewa kolumna)', () => {
     expect(within(row).getByText('zostało 1 h 40 min')).toBeInTheDocument();
     expect(within(row).getByText(/Krytyczn/i)).toBeInTheDocument();
     expect(within(row).getByText(/zagrożenie życia/)).toBeInTheDocument();
-    // AgeTag: wiek informacji (stan wzorcowy: 2 min temu + źródło)
-    expect(row.textContent).toMatch(/min|s temu|temu/);
   });
 
   it('lista jest posortowana po pilności: krytyczne pierwsze, niska pilność na końcu', () => {
@@ -96,10 +97,13 @@ describe('sztab: podpowiedź planu (prawa góra)', () => {
     expect(late).toBeInTheDocument();
   });
 
-  it('pokazuje czas i liczbę iteracji planisty', () => {
+  it('meta planu: godzina i powód; czas obliczeń i iteracje tylko w podpowiedzi (title)', () => {
     renderAt(<HqView />);
     const plan = freshState().plan!;
-    expect(screen.getByText(new RegExp(`${plan.elapsed_ms} ms · ${plan.iterations} iteracji`))).toBeInTheDocument();
+    const meta = screen.getByText(/Przeliczono/).closest('div') as HTMLElement;
+    expect(meta).toHaveTextContent(new RegExp(`Przeliczono \\d{2}:\\d{2} · powód: ${plan.trigger}`));
+    expect(meta.textContent).not.toMatch(/ms|iteracji/);
+    expect(meta).toHaveAttribute('title', `Obliczenia: ${plan.elapsed_ms} ms, ${plan.iterations} iteracji`);
   });
 
   it('nieprzydzielone są na górze z powodem', () => {
@@ -110,11 +114,28 @@ describe('sztab: podpowiedź planu (prawa góra)', () => {
     expect(un.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('zatwierdzone/zamrożone pozycje nie mają przycisku Zatwierdź', () => {
+  it('zatwierdzone/zamrożone/bez zmian nie są wypisane: jedna wyciszona linia z liczbą', () => {
     renderAt(<HqView />);
-    const frozen = screen.getByText(/Schronienie Torwar, z W3/).closest('li') as HTMLElement;
-    expect(within(frozen).queryByRole('button', { name: 'Zatwierdź' })).toBeNull();
-    expect(within(frozen).getByText('Zatwierdzone')).toBeInTheDocument();
+    const plan = freshState().plan!;
+    const settled = plan.items.filter((i) => i.approved || i.frozen).length;
+    expect(settled).toBeGreaterThan(0);
+    expect(screen.queryByText(/Schronienie Torwar, z W3/)).toBeNull();
+    expect(screen.queryByText('Zatwierdzone')).toBeNull();
+    expect(screen.queryByText('Zamrożone')).toBeNull();
+    expect(screen.queryByText('Bez zmian')).toBeNull();
+    expect(screen.getByText(new RegExp(`^${settled} przydział\\S* bez zmian$`))).toBeInTheDocument();
+    // pozycje do decyzji mają przycisk i jednozdaniowe „dlaczego”
+    expect(screen.getAllByRole('button', { name: 'Zatwierdź' })).toHaveLength(plan.items.length - settled);
+  });
+
+  it('gdy nic nie czeka na decyzję: krótki pusty stan, bez przycisku „Zatwierdź wszystkie”', () => {
+    const s = freshState();
+    s.plan!.items = s.plan!.items.map((i) => ({ ...i, approved: true }));
+    s.plan!.unassigned = [];
+    setOnline(s);
+    renderAt(<HqView />);
+    expect(screen.getByText('Nic do zatwierdzenia.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Zatwierdź wszystkie/ })).not.toBeInTheDocument();
   });
 
   it('„Zatwierdź” przy pozycji wysyła POST /api/plan/approve z kluczem tej pozycji', async () => {
@@ -179,7 +200,7 @@ describe('sztab: podpowiedź planu (prawa góra)', () => {
 });
 
 describe('sztab: zlecenia w toku (prawy dół)', () => {
-  it('pokazuje oś stanu i opis oczekiwania na kierowcę', () => {
+  it('pokazuje stan i opis oczekiwania na kierowcę', () => {
     renderAt(<HqView />);
     const o2 = screen.getByText('Z-2').closest('li') as HTMLElement;
     expect(o2).toHaveTextContent(/Oczekuje na potwierdzenie kierowcy \d+ (min|s)/);
@@ -188,14 +209,16 @@ describe('sztab: zlecenia w toku (prawy dół)', () => {
     expect(o1).toHaveTextContent(/Oferta u SpedPol/);
   });
 
-  it('oś stanu: oferta → spedytor → kierowca → odebrano → dostarczono → potwierdzono', () => {
+  it('zwarta oś stanu: podpisany tylko bieżący krok, bez etykiet pozostałych', () => {
     renderAt(<HqView />);
+    const o2 = screen.getByText('Z-2').closest('li') as HTMLElement;
+    const axis = within(o2).getByRole('img');
+    expect(axis).toHaveAccessibleName('Czeka na kierowcę');
+    expect(axis.textContent).toBe('Kierowca');
     const o4 = screen.getByText('Z-4').closest('li') as HTMLElement;
-    const axis = within(o4).getByRole('img');
-    for (const step of ['Oferta', 'Spedytor', 'Kierowca', 'Odebrano', 'Dostarczono', 'Potwierdzono']) {
-      expect(axis).toHaveTextContent(step);
-    }
-    expect(axis.textContent).toBe('OfertaSpedytorKierowcaOdebranoDostarczonoPotwierdzono');
+    const text = within(o4).getByRole('img').textContent ?? '';
+    const steps = ['Oferta', 'Spedytor', 'Kierowca', 'Odebrano', 'Dostarczono', 'Potwierdzono'];
+    expect(steps.filter((x) => text.includes(x))).toHaveLength(1);
   });
 
   it('nie pokazuje zleceń zamkniętych i anulowanych', () => {
@@ -242,22 +265,43 @@ describe('sztab: mapa — zgłoszenie utrudnienia', () => {
 });
 
 describe('sztab: magazyny i prognoza', () => {
-  it('dolny pasek: stan, zarezerwowane, dostępne oraz alert z podpowiedzią', () => {
+  it('alerty prognozy: kompaktowo nad potrzebami, z podpowiedzią i bez nagłówka-zapychacza', () => {
     renderAt(<HqView />);
-    expect(screen.getByText('W2: brak wody. Najbliższy zapas: W3')).toBeInTheDocument();
-    expect(screen.getByText('W1: woda za ok. 9 h. Najbliższy zapas: W3')).toBeInTheDocument();
-    expect(screen.getAllByText('Alerty prognozy').length).toBeGreaterThan(0);
+    const needs = screen.getByText('Potrzeby').closest('section') as HTMLElement;
+    expect(within(needs).getByText('W2: brak wody. Najbliższy zapas: W3')).toBeInTheDocument();
+    expect(within(needs).getByText('W1: woda za ok. 9 h. Najbliższy zapas: W3')).toBeInTheDocument();
+    expect(screen.queryByText('Alerty prognozy')).toBeNull();
   });
 
-  it('zakładka „Magazyny”: tabela produkt × magazyn z sortowaniem', () => {
+  it('bez alertów prognozy nie ma żadnego miejsca ani napisu „Brak alertów”', () => {
+    const s = freshState();
+    s.forecasts = s.forecasts.map((f) => ({ ...f, alert: 'none' as const }));
+    setOnline(s);
+    renderAt(<HqView />);
+    expect(screen.queryByRole('list', { name: 'Alerty prognozy' })).toBeNull();
+    expect(screen.queryByText(/Brak alertów/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Zleć przesunięcie/ })).toBeNull();
+  });
+
+  it('zakładka „Magazyny”: tabela produkt × magazyn, bez sortowania i zdublowanego „Zleć przewóz”', () => {
     renderAt(<HqView />);
     fireEvent.click(screen.getByRole('tab', { name: 'Magazyny' }));
     expect(screen.getByRole('columnheader', { name: 'W1 Odolany' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'W2 Port Praski' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'po czasie do wyczerpania' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'po czasie do wyczerpania' }));
-    const first = screen.getAllByRole('row')[1];
-    expect(first).toHaveTextContent('Woda'); // woda w W2 jest już na zerze
+    expect(screen.getByRole('columnheader', { name: 'W3 Siekierki' })).toBeInTheDocument();
+    expect(screen.queryByText(/Sortowanie/)).toBeNull();
+    expect(screen.getAllByRole('button', { name: /Zleć przewóz/ })).toHaveLength(1); // tylko pasek akcji
+    const waterRow = screen.getByRole('rowheader', { name: 'Woda' }).closest('tr') as HTMLElement;
+    expect(within(waterRow).getAllByTitle('Korekta stanu')).toHaveLength(3);
+    expect(waterRow).toHaveTextContent(/zarez\. \d+ · stan \d+/);
+  });
+
+  it('podpowiedź „kliknij mapę” jest jednolinijkowa, tylko na zakładce Mapa', () => {
+    renderAt(<HqView />);
+    const hint = screen.getByText(/Kliknij mapę, by zgłosić utrudnienie/);
+    expect(screen.getByRole('tablist')).not.toContainElement(hint);
+    fireEvent.click(screen.getByRole('tab', { name: 'Magazyny' }));
+    expect(screen.queryByText(/Kliknij mapę, by zgłosić utrudnienie/)).toBeNull();
   });
 
   it('„Zleć przesunięcie” z alertu: jedno kliknięcie → zlecenie z magazynu podpowiedzianego', async () => {
@@ -370,6 +414,15 @@ describe('sztab: kanał zdarzeń, menu „Więcej”, urządzenia czekające na 
     const items = within(drawer).getAllByRole('listitem');
     expect(items).toHaveLength(freshState().feed.length);
     expect(items[0]).toHaveTextContent('Planista przeliczył plan');
+  });
+
+  it('Escape zamyka kanał zdarzeń, a panel zaczyna się pod paskiem akcji', () => {
+    renderAt(<HqView />);
+    fireEvent.click(screen.getByRole('button', { name: /Kanał zdarzeń/ }));
+    const drawer = screen.getByRole('complementary', { name: 'Kanał zdarzeń' });
+    expect(drawer.parentElement).not.toContainElement(screen.getByRole('button', { name: /Zleć przewóz/ }));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('complementary', { name: 'Kanał zdarzeń' })).toBeNull();
   });
 
   it('licznik „nowe” w kanale rośnie po nowym wpisie ze stanu', () => {

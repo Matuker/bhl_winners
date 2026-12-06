@@ -24,10 +24,11 @@ describe('panel: trasy i nawigacja', () => {
     expect(screen.getByText('Ostatnie przeskoki')).toBeInTheDocument();
   });
 
-  it('nagłówek ma linki do trzech widoków i scenariusz, stanowisko, status połączenia', () => {
+  it('nagłówek ma linki do widoków (bez Wzornika) i scenariusz, stanowisko, status połączenia', () => {
     renderApp('/');
     const nav = screen.getByRole('navigation');
-    for (const n of ['Sztab', 'Spedytor', 'Topologia']) expect(within(nav).getByRole('link', { name: n })).toBeInTheDocument();
+    for (const n of ['Sztab', 'Spedytor', 'Topologia', 'Strefa']) expect(within(nav).getByRole('link', { name: n })).toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'Wzornik' })).not.toBeInTheDocument();
     expect(screen.getByText(freshState().scenario.name)).toBeInTheDocument();
     expect(screen.getByText('Stanowisko: Sztab')).toBeInTheDocument();
     expect(screen.getByText('Połączono')).toBeInTheDocument();
@@ -48,6 +49,12 @@ describe('panel: trasy i nawigacja', () => {
     renderApp('/?mock=1');
     expect(screen.getByRole('link', { name: 'Spedytor' })).toHaveAttribute('href', '/spedytor?mock=1');
     expect(screen.getByText(/Tryb danych wzorcowych/)).toBeInTheDocument();
+  });
+
+  it('/wzornik działa po adresie, choć nie ma go w nawigacji', () => {
+    renderApp('/wzornik');
+    expect(screen.getByText('Tokeny: kolory')).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation')).queryByRole('link', { name: 'Wzornik' })).not.toBeInTheDocument();
   });
 
   it('nieznana ścieżka pokazuje widok sztabu', () => {

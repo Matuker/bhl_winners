@@ -13,12 +13,15 @@ export function SiteMarker({ site, selected, zoom, hideLabel }: { site: Site; se
   const showLabel = !hideLabel && (zoom >= 13 || site.kind === 'hospital' || site.kind === 'warehouse');
   const showAge = zoom >= 13;
   const color = site.status ? AVAIL_COLOR[site.status.avail] : 'var(--color-muted)';
+  // Nazwa w podpowiedzi tylko, gdy nie ma widocznej etykiety (inaczej nazwa dubluje się w drzewie dostępności).
+  const info = site.status ? `${AVAIL_LABEL[site.status.avail]}${site.status.free_places != null ? ` · Wolne miejsca: ${site.status.free_places}` : ''}` : '';
+  const tooltip = showLabel ? info || undefined : info ? `${site.name} · ${info}` : site.name;
   return (
     <div className="flex items-center gap-1.5 select-none">
       <span
         className={`flex size-7 items-center justify-center rounded-md border-2 bg-bg text-text ${selected ? 'outline-2 outline-accent' : ''}`}
         style={{ borderColor: color }}
-        title={site.status ? `${site.name} · ${AVAIL_LABEL[site.status.avail]}${site.status.free_places != null ? ` · Wolne miejsca: ${site.status.free_places}` : ''}` : site.name}
+        title={tooltip}
       >
         <Icon icon={SITE_ICON[site.kind]} size={16} />
       </span>
