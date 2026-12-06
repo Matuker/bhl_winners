@@ -1,4 +1,5 @@
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { Activity, LayoutGrid, Network, Palette, Radio, Truck } from 'lucide-react';
 import { HqView } from './views/hq/HqView';
 import { DispatcherView } from './views/dispatcher/DispatcherView';
@@ -69,9 +70,18 @@ function Header() {
   );
 }
 
+/** Stanowisko idzie za widokiem: Sztab zawsze jako sztab, Spedytor jako wybrana firma. */
+function ActorSync() {
+  const { pathname } = useLocation();
+  const sync = useStore((s) => s.syncActorToPath);
+  useLayoutEffect(() => sync(pathname), [pathname, sync]);
+  return null;
+}
+
 export function App() {
   return (
     <div className="flex h-full flex-col">
+      <ActorSync />
       <Header />
       <ConnectionBanner />
       <main className="min-h-0 flex-1 overflow-auto">

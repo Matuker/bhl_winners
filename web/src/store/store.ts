@@ -33,9 +33,18 @@ function loadPersisted(): Persisted | null {
   }
 }
 
-function loadActor(): Actor | null {
+function loadCarrier(): Actor | null {
   const v = localStorage.getItem(LS_ACTOR);
-  return v === 'hq' || (v !== null && /^carrier:\d+$/.test(v)) ? (v as Actor) : null;
+  return v !== null && /^carrier:\d+$/.test(v) ? (v as Actor) : null;
+}
+
+/** Stanowisko wynika z adresu: /spedytor to wybrana firma, każdy inny widok to sztab. */
+export function isDispatcherPath(pathname: string): boolean {
+  return pathname === '/spedytor' || pathname.startsWith('/spedytor/');
+}
+
+function initialActor(): Actor | null {
+  return isDispatcherPath(window.location.pathname) ? loadCarrier() : 'hq';
 }
 
 type Store = {
@@ -48,8 +57,12 @@ type Store = {
   /** serwer.now_ms − Date.now() w chwili odbioru stanu. */
   clockOffset: number;
   actor: Actor | null;
+  /** Ostatnio wybrana firma (stanowisko spedytora), pamiętana także poza widokiem /spedytor. */
+  lastCarrier: Actor | null;
   rejectedLog: { reason: string; via: string; at_ms: number }[];
   setActor: (a: Actor) => void;
+  /** Ustawia stanowisko według ścieżki widoku (bez zapisu do localStorage). */
+  syncActorToPath: (pathname: string) => void;
   clearHops: () => void;
 };
 
@@ -60,12 +73,23 @@ export const useStore = create<Store>((set) => ({
   mock: false,
   receivedAt: null,
   clockOffset: 0,
-  actor: loadActor(),
+  actor: initialActor(),
+  lastCarrier: loadCarrier(),
   rejectedLog: [],
   setActor: (a) => {
+    if (a === 'hq') {
+      set({ actor: a });
+      return;
+    }
     localStorage.setItem(LS_ACTOR, a);
-    set({ actor: a });
+    set({ actor: a, lastCarrier: a });
   },
+  syncActorToPath: (pathname) =>
+    set((s) => {
+      const carrier = s.actor !== null && s.actor !== 'hq' ? s.actor : s.lastCarrier;
+      const actor = isDispatcherPath(pathname) ? carrier : 'hq';
+      return actor === s.actor && carrier === s.lastCarrier ? s : { actor, lastCarrier: carrier };
+    }),
   clearHops: () => set({ hops: [], rejectedLog: [] }),
 }));
 

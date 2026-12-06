@@ -29,8 +29,18 @@ describe('panel: trasy i nawigacja', () => {
     const nav = screen.getByRole('navigation');
     for (const n of ['Sztab', 'Spedytor', 'Topologia']) expect(within(nav).getByRole('link', { name: n })).toBeInTheDocument();
     expect(screen.getByText(freshState().scenario.name)).toBeInTheDocument();
-    expect(screen.getByText('Stanowisko: SpedPol')).toBeInTheDocument();
+    expect(screen.getByText('Stanowisko: Sztab')).toBeInTheDocument();
     expect(screen.getByText('Połączono')).toBeInTheDocument();
+  });
+
+  it('stanowisko idzie za widokiem: Sztab wysyła jako hq, Spedytor jako wybrana firma', () => {
+    const a = renderApp('/spedytor');
+    expect(screen.getByText('Stanowisko: SpedPol')).toBeInTheDocument();
+    expect(useStore.getState().actor).toBe('carrier:2');
+    a.unmount();
+    renderApp('/');
+    expect(screen.getByText('Stanowisko: Sztab')).toBeInTheDocument();
+    expect(useStore.getState().actor).toBe('hq');
   });
 
   it('w trybie ?mock=1 linki zachowują ?mock=1, a baner mówi, że polecenia nie są wysyłane', () => {
