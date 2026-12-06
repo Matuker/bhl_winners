@@ -68,6 +68,22 @@ pub trait EventStore: Send {
     /// (0 = bez limitu; koszt zdarzenia = jego rozmiar na przewodzie wewnątrz `EventList`).
     fn missing_for(&self, peer: &Have, now_ms: u64, max_bytes: usize) -> Vec<SignedEvent>;
     fn next_seq(&self, author: AuthorId) -> u64;
+    /// Czy w magazynie jest choć jedno zdarzenie (granice numeracji nie liczą się).
+    fn has_events(&self) -> bool;
+    /// Dolne granice numeracji autorów po `demo/reset`: zdarzenia `1..=granica` autora zostały
+    /// z dziennika wyrzucone, ale telefony mogą je jeszcze mieć. Magazyn podaje je w `have()`
+    /// i `mesh_have()` jako obecne, a `next_seq` zaczyna powyżej granicy.
+    fn seq_floors(&self) -> BTreeMap<AuthorId, u64> {
+        BTreeMap::new()
+    }
+    fn seq_floor(&self, author: AuthorId) -> u64 {
+        self.seq_floors().get(&author).copied().unwrap_or(0)
+    }
+    /// Podnosi granicę autora do `floor` (nigdy nie obniża); w SQLite zapisuje ją trwale.
+    fn raise_seq_floor(&mut self, author: AuthorId, floor: u64) -> anyhow::Result<()> {
+        let _ = (author, floor);
+        Ok(())
+    }
     /// Rosnąco wg `(hlc, author, seq)`.
     fn replay(&self, f: &mut dyn FnMut(&StoredEvent));
     fn purge_author_after(&mut self, author: AuthorId, last_valid_seq: u64) -> anyhow::Result<()>;
@@ -209,6 +225,13 @@ fn pick(mut cands: Vec<Cand>, max_bytes: usize) -> Vec<SignedEvent> {
     out
 }
 
+/// Dolicza do `Have` granice numeracji: autor ma „obecne” `1..=granica`.
+fn add_floors(h: &mut Have, floors: &BTreeMap<AuthorId, u64>) {
+    for (a, f) in floors {
+        h.0.entry(*a).or_default().insert_range(1, *f);
+    }
+}
+
 /// Pamięć rozmówców i raportów przeskoków (wspólna dla obu magazynów).
 #[derive(Debug, Default)]
 struct Book {
@@ -287,6 +310,7 @@ impl Book {
 #[derive(Debug, Default)]
 pub struct MemStore {
     rows: BTreeMap<(AuthorId, u64), StoredEvent>,
+    floors: BTreeMap<AuthorId, u64>,
     book: Book,
 }
 
@@ -335,6 +359,7 @@ impl EventStore for MemStore {
         for (a, s) in self.rows.keys() {
             h.insert(*a, *s);
         }
+        add_floors(&mut h, &self.floors);
         h
     }
 
@@ -345,7 +370,26 @@ impl EventStore for MemStore {
                 h.insert(*a, *s);
             }
         }
+        add_floors(&mut h, &self.floors);
         h
+    }
+
+    fn has_events(&self) -> bool {
+        !self.rows.is_empty()
+    }
+
+    fn seq_floors(&self) -> BTreeMap<AuthorId, u64> {
+        self.floors.clone()
+    }
+
+    fn seq_floor(&self, author: AuthorId) -> u64 {
+        self.floors.get(&author).copied().unwrap_or(0)
+    }
+
+    fn raise_seq_floor(&mut self, author: AuthorId, floor: u64) -> anyhow::Result<()> {
+        let f = self.floors.entry(author).or_insert(0);
+        *f = (*f).max(floor);
+        Ok(())
     }
 
     fn missing_for(&self, peer: &Have, now_ms: u64, max_bytes: usize) -> Vec<SignedEvent> {
@@ -357,10 +401,8 @@ impl EventStore for MemStore {
     }
 
     fn next_seq(&self, author: AuthorId) -> u64 {
-        self.rows
-            .range((author, 0)..=(author, u64::MAX))
-            .next_back()
-            .map_or(1, |((_, s), _)| s + 1)
+        let last = self.rows.range((author, 0)..=(author, u64::MAX)).next_back().map_or(0, |((_, s), _)| *s);
+        last.max(self.floors.get(&author).copied().unwrap_or(0)) + 1
     }
 
     fn replay(&self, f: &mut dyn FnMut(&StoredEvent)) {
@@ -433,6 +475,7 @@ CREATE TABLE IF NOT EXISTS events (
   PRIMARY KEY (author, seq)
 );
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value BLOB);
+CREATE TABLE IF NOT EXISTS seq_floors (author BLOB PRIMARY KEY, floor INTEGER NOT NULL);
 ";
 
 /// Magazyn SQLite (WAL, `synchronous = NORMAL`). Stany `Have` trzyma też w pamięci.
@@ -441,6 +484,7 @@ pub struct SqliteStore {
     conn: Connection,
     have: Have,
     mesh: Have,
+    floors: BTreeMap<AuthorId, u64>,
     book: Book,
 }
 
@@ -461,7 +505,23 @@ impl SqliteStore {
 
     fn init(conn: Connection) -> anyhow::Result<SqliteStore> {
         conn.execute_batch(SCHEMA)?;
-        let mut s = SqliteStore { conn, have: Have::default(), mesh: Have::default(), book: Book::default() };
+        let mut s = SqliteStore {
+            conn,
+            have: Have::default(),
+            mesh: Have::default(),
+            floors: BTreeMap::new(),
+            book: Book::default(),
+        };
+        {
+            let mut st = s.conn.prepare("SELECT author, floor FROM seq_floors")?;
+            let rows = st.query_map([], |r| Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, i64>(1)?)))?;
+            for row in rows {
+                let (a, f) = row?;
+                if let Ok(a) = AuthorId::try_from(a.as_slice()) {
+                    s.floors.insert(a, f as u64);
+                }
+            }
+        }
         s.reload_have()?;
         if let Some(blob) = s
             .conn
@@ -495,6 +555,8 @@ impl SqliteStore {
             }
         }
         drop(st);
+        add_floors(&mut have, &self.floors);
+        add_floors(&mut mesh, &self.floors);
         self.have = have;
         self.mesh = mesh;
         Ok(())
@@ -620,8 +682,36 @@ impl EventStore for SqliteStore {
         self.missing(server_have, now_ms, max_bytes, true)
     }
 
+    // `have` zawiera już granice numeracji, więc `next_seq` leży zawsze powyżej nich.
     fn next_seq(&self, author: AuthorId) -> u64 {
         self.have.0.get(&author).and_then(|r| r.max()).map_or(1, |m| m + 1)
+    }
+
+    fn has_events(&self) -> bool {
+        self.conn
+            .query_row("SELECT EXISTS(SELECT 1 FROM events)", [], |r| r.get::<_, i64>(0))
+            .map(|n| n != 0)
+            .expect("błąd odczytu magazynu SQLite")
+    }
+
+    fn seq_floors(&self) -> BTreeMap<AuthorId, u64> {
+        self.floors.clone()
+    }
+
+    fn seq_floor(&self, author: AuthorId) -> u64 {
+        self.floors.get(&author).copied().unwrap_or(0)
+    }
+
+    fn raise_seq_floor(&mut self, author: AuthorId, floor: u64) -> anyhow::Result<()> {
+        let f = self.floors.get(&author).copied().unwrap_or(0).max(floor);
+        self.conn.execute(
+            "INSERT OR REPLACE INTO seq_floors (author, floor) VALUES (?1, ?2)",
+            params![author.as_slice(), f as i64],
+        )?;
+        self.floors.insert(author, f);
+        self.have.0.entry(author).or_default().insert_range(1, f);
+        self.mesh.0.entry(author).or_default().insert_range(1, f);
+        Ok(())
     }
 
     fn replay(&self, f: &mut dyn FnMut(&StoredEvent)) {

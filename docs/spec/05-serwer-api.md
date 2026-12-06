@@ -58,7 +58,7 @@ Aktora wskazuje nagłówek `X-Actor`: `hq` albo `carrier:<id>`. W MVP nie ma log
 | `POST /api/obstructions` | `{lat, lon, kind, passable}` | `ObstructionObs` sztabu (przyciągnięte do najbliższego odcinka) |
 | `POST /api/keys/revoke` | `{author}` | `KeyRevoked` |
 | `POST /api/announcements` | `{text, alarm}` | `Announcement` |
-| `POST /api/demo/reset` | — | czyści dziennik i ładuje scenariusz od nowa |
+| `POST /api/demo/reset` | — | czyści dziennik i ładuje scenariusz od nowa; urządzenia z prawdziwym kluczem (nie sztabu i nie demo) zachowują oczekujące prośby, nadane role (sztab nadaje je od nowa) i własne zdarzenia, a numeracja sztabu i kluczy demo nie wraca do 1 (granice numeracji, rozdz. 03, sekcja 8) |
 | `POST /api/demo/inject-fake` | `{variant: "bad_sig" \| "unknown_author" \| "unauthorized"}` | serwer sam poddaje fałszywkę własnej weryfikacji (do pokazu w panelu) |
 
 Odpowiedź na polecenie: `200 {ok: true}` albo `4xx {ok: false, error: "kod", message: "po polsku"}`. Wynik polecenia widać w następnym stanie z WebSocket.

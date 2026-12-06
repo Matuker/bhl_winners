@@ -15,7 +15,7 @@ use prost::Message;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use sz_core::pb::{HopReport, SyncRequest, Transport};
-use sz_core::{demo_seed, Keypair, Payload, Reject, Role, Trust, Verified};
+use sz_core::{demo_seed, AuthorId, Keypair, Payload, Reject, Role, Trust, Verified};
 use sz_domain::{dto, seed_events, Scenario, SnapshotExtras, World};
 use sz_planner::Plan;
 use sz_routing::Graph;
@@ -187,6 +187,19 @@ pub struct Core {
     ws: broadcast::Sender<Arc<str>>,
 }
 
+/// To, co przeżywa `Core::reset_journal` (urządzenia prawdziwe i numeracja).
+struct Survivors {
+    /// `KeyGrant` i `KeyRevoked` dotyczące kluczy prawdziwych, w kolejności numerów sztabu.
+    grants: Vec<Payload>,
+    revokes: Vec<Payload>,
+    /// Zdarzenia podpisane kluczami prawdziwymi (dosłownie, w kolejności `(hlc, author, seq)`).
+    events: Vec<StoredEvent>,
+    /// Najwyższy dotychczasowy numer każdego autora innego niż prawdziwy (sztab i klucze demo).
+    floors: BTreeMap<AuthorId, u64>,
+    /// Oczekujące prośby o rolę.
+    pending: Vec<EnrollmentRow>,
+}
+
 /// Nazwa przyczyny odrzucenia, taka jak pole w `Stats.rejected`.
 pub fn reject_name(r: Reject) -> &'static str {
     match r {
@@ -269,6 +282,7 @@ impl Core {
             clock: Default::default(),
             device,
             label: "Serwer sztabu".to_string(),
+            seq_base: 0,
         };
 
         let (graph, graph_sha256) = match std::fs::read(graph_path(&cfg)) {
@@ -326,18 +340,24 @@ impl Core {
         Ok((core, boot))
     }
 
-    /// Gdy dziennik pusty: zdarzenia startowe ze scenariusza (podpisane kluczami demo).
+    /// Zdarzenia startowe ze scenariusza (podpisane kluczem sztabu). Numery zdarzeń sztabu
+    /// zaczynają się powyżej granicy numeracji po `demo/reset`, więc telefony je przyjmą.
+    fn emit_seeds(&mut self) {
+        let seeds = seed_events(&self.scenario);
+        let now = now_ms();
+        let n = seeds.len();
+        for (role, subject, payload) in seeds {
+            let kp = self.keypair_for(role, subject);
+            self.node.emit(&kp, payload, now);
+        }
+        tracing::info!("dziennik pusty: załadowano {n} zdarzeń startowych ze scenariusza");
+    }
+
+    /// Gdy dziennik pusty: zdarzenia startowe ze scenariusza.
     /// Potem odtwarza zaufanie i `World` z dziennika.
     fn load_journal(&mut self) -> anyhow::Result<()> {
-        if self.node.store.have().0.is_empty() {
-            let seeds = seed_events(&self.scenario);
-            let now = now_ms();
-            let n = seeds.len();
-            for (role, subject, payload) in seeds {
-                let kp = self.keypair_for(role, subject);
-                self.node.emit(&kp, payload, now);
-            }
-            tracing::info!("dziennik pusty: załadowano {n} zdarzeń startowych ze scenariusza");
+        if !self.node.store.has_events() {
+            self.emit_seeds();
         }
         let started = Instant::now();
         let n = self.rebuild_world();
@@ -370,9 +390,85 @@ impl Core {
         Keypair::from_seed(demo_seed(&self.scenario.demo_seed, role, subject_id))
     }
 
+    /// Autorzy demo: sztab i klucze wyprowadzone z `keypair_for` dla podmiotów scenariusza
+    /// (tożsamości ze zdarzeń startowych oraz firmy, pojazdy i punkty). Reszta to urządzenia prawdziwe.
+    fn demo_authors(&self) -> HashSet<AuthorId> {
+        let sc = &self.scenario;
+        let mut set = HashSet::from([self.hq.author_id()]);
+        for (_, _, p) in seed_events(sc) {
+            if let Payload::KeyGrant(g) = p {
+                set.insert(sz_core::author_of(&g.pubkey));
+            }
+        }
+        for c in &sc.carriers {
+            set.insert(self.keypair_for(Role::Dispatcher, c.id).author_id());
+        }
+        for v in &sc.vehicles {
+            set.insert(self.keypair_for(Role::Driver, v.id).author_id());
+        }
+        for s in &sc.sites {
+            set.insert(self.keypair_for(Role::Facility, s.id).author_id());
+            set.insert(self.keypair_for(Role::Warehouse, s.id).author_id());
+        }
+        set
+    }
+
+    /// Zbiera to, co musi przeżyć `demo/reset` (patrz `Survivors`).
+    fn collect_survivors(&self) -> anyhow::Result<Survivors> {
+        let demo = self.demo_authors();
+        let mut real: HashSet<AuthorId> = HashSet::new();
+        let mut grants: Vec<(u64, Payload)> = Vec::new();
+        self.node.store.replay(&mut |e| {
+            if let Payload::KeyGrant(g) = &e.v.payload {
+                let a = sz_core::author_of(&g.pubkey);
+                if !demo.contains(&a) {
+                    real.insert(a);
+                    grants.push((e.v.seq, e.v.payload.clone()));
+                }
+            }
+        });
+        let mut revokes: Vec<(u64, Payload)> = Vec::new();
+        let mut events: Vec<StoredEvent> = Vec::new();
+        self.node.store.replay(&mut |e| match &e.v.payload {
+            Payload::KeyRevoked(r) => {
+                if AuthorId::try_from(r.author.as_slice()).is_ok_and(|a| real.contains(&a)) {
+                    revokes.push((e.v.seq, e.v.payload.clone()));
+                }
+            }
+            Payload::KeyGrant(_) => {}
+            _ if real.contains(&e.v.author) => events.push(e.clone()),
+            _ => {}
+        });
+        grants.sort_by_key(|g| g.0);
+        revokes.sort_by_key(|g| g.0);
+        // `have()` zawiera też dotychczasowe granice, więc granice tylko rosną.
+        let floors = self
+            .node
+            .store
+            .have()
+            .0
+            .iter()
+            .filter(|(a, _)| !real.contains(*a))
+            .filter_map(|(a, r)| r.max().map(|m| (*a, m)))
+            .collect();
+        Ok(Survivors {
+            grants: grants.into_iter().map(|g| g.1).collect(),
+            revokes: revokes.into_iter().map(|g| g.1).collect(),
+            events,
+            floors,
+            pending: self.enrollments.list()?,
+        })
+    }
+
     /// Dla `POST /api/demo/reset`: czyści dziennik i prośby o rolę, ładuje scenariusz od nowa.
     /// Podpowiedź planu, feed i liczniki są zerowane; lista urządzeń zostaje.
+    ///
+    /// Urządzenia prawdziwe (klucz inny niż sztabu i kluczy demo) przeżywają reset: ich oczekujące
+    /// prośby, nadane role (sztab nadaje je od nowa) i własne zdarzenia. Numeracja sztabu i autorów
+    /// demo nie wraca do 1: zapamiętane granice (`seq_floors`) podnoszą numery nowych zdarzeń nad
+    /// wszystko, co telefony mogły już dostać, a stare zdarzenia z numerami w granicy są ignorowane.
     pub fn reset_journal(&mut self) -> anyhow::Result<()> {
+        let keep = self.collect_survivors()?;
         // Zwolnienie uchwytu do pliku (Windows nie pozwala usunąć otwartego pliku).
         self.node.store = Box::new(sz_sync::MemStore::new());
         self.enrollments = EnrollStore::open_in_memory()?;
@@ -385,14 +481,40 @@ impl Core {
             }
         }
         self.node.store = Box::new(SqliteStore::open(&self.cfg.db)?);
+        // Granice przed jakimkolwiek zapisem, żeby żadne nowe zdarzenie nie dostało starego numeru.
+        for (author, floor) in &keep.floors {
+            self.node.store.raise_seq_floor(*author, *floor)?;
+        }
         self.node.clock = Default::default();
         self.enrollments = EnrollStore::open(&self.cfg.db)?;
         self.enrollments.clear()?;
+        for row in &keep.pending {
+            self.enrollments.restore(row)?;
+        }
         self.plan = None;
         self.plan_approved.clear();
         self.feed.clear();
         self.stats = dto::Stats::default();
         self.orch = orchestrator::Orch::default();
+
+        self.emit_seeds();
+        let now = now_ms();
+        let hq = self.hq.clone();
+        // Nadania od nowa (nowe zdarzenia sztabu), potem zdarzenia urządzeń, na końcu unieważnienia.
+        for p in keep.grants {
+            self.node.emit(&hq, p, now);
+        }
+        for e in &keep.events {
+            self.node.store.insert(&e.v, e.via, e.received_ms)?;
+        }
+        for p in keep.revokes {
+            self.node.emit(&hq, p, now);
+        }
+        tracing::info!(
+            "reset dziennika: zachowano {} zdarzeń urządzeń prawdziwych i {} oczekujących próśb",
+            keep.events.len(),
+            keep.pending.len()
+        );
         self.load_journal()
     }
 

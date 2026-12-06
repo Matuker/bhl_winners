@@ -15,11 +15,14 @@ pub struct Node {
     pub clock: HlcClock,
     pub device: [u8; 8],
     pub label: String,
+    /// Dolna granica numeru własnych zdarzeń (0 = brak). Nie wpływa na `Have`: numery poniżej
+    /// pozostają dziurą. Symulator startuje tak nad granicami numeracji serwera po `demo/reset`.
+    pub seq_base: u64,
 }
 
 impl Node {
     pub fn new(trust: Trust, store: Box<dyn EventStore>, device: [u8; 8], label: &str) -> Node {
-        Node { trust, store, clock: HlcClock::default(), device, label: label.to_string() }
+        Node { trust, store, clock: HlcClock::default(), device, label: label.to_string(), seq_base: 0 }
     }
 
     /// Włącza tryb demo: `emit` używa wtedy `default_ttl_s(.., true)`. (Flaga leży w magazynie,
@@ -28,7 +31,9 @@ impl Node {
         self.store.set_demo(demo);
     }
 
-    /// Weryfikuje i zapisuje zdarzenie. `Ok(None)` = duplikat.
+    /// Weryfikuje i zapisuje zdarzenie. `Ok(None)` = duplikat albo zdarzenie z numerem w granicy
+    /// numeracji autora (po `demo/reset`: stare zdarzenie, które telefon ma jeszcze u siebie;
+    /// pomijamy je po cichu, bez weryfikacji i bez zmiany stanu).
     /// Zapis nowego `KeyGrant`/`KeyRevoked` aktualizuje zaufanie; `KeyRevoked` usuwa z magazynu
     /// zdarzenia autora o `seq > last_valid_seq` (spec 03 §3). Błąd zapisu do magazynu to
     /// błąd krytyczny (panika), nie odrzucenie zdarzenia.
@@ -39,6 +44,11 @@ impl Node {
         origin: Origin,
         now_ms: u64,
     ) -> Result<Option<Verified>, Reject> {
+        if let Some((author, seq)) = crate::event_key(&ev) {
+            if seq <= self.store.seq_floor(author) {
+                return Ok(None);
+            }
+        }
         let v = self.trust.verify(&ev, now_ms, origin)?;
         let is_new = self.store.insert(&v, via, now_ms).expect("błąd zapisu zdarzenia do magazynu");
         if !is_new {
@@ -71,7 +81,7 @@ impl Node {
     /// Jak `emit`, z jawnym TTL (np. tryb demo: `default_ttl_s(&payload, true)`).
     pub fn emit_with_ttl(&mut self, kp: &Keypair, payload: Payload, ttl_s: u32, now_ms: u64) -> Verified {
         let author = kp.author_id();
-        let seq = self.store.next_seq(author);
+        let seq = self.store.next_seq(author).max(self.seq_base);
         let hlc = self.clock.now(now_ms);
         let raw = sign_event(kp, seq, hlc, ttl_s, payload.clone());
         let v = Verified {

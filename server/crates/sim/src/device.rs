@@ -151,6 +151,10 @@ impl SimDevice {
         let device: [u8; 8] = Sha256::digest(format!("sztafeta-sim/{label}").as_bytes())[..8].try_into().expect("8 B");
         let mut node = Node::new(Trust::new(hq_pubkey(sc)), Box::new(MemStore::new()), device, label);
         node.set_demo(true);
+        // Serwer po `demo/reset` ignoruje numery autorów demo, które już widział (granice numeracji),
+        // a nowe urządzenie zaczyna od pustego magazynu; numeracja od czasu zegara ściennego (ms)
+        // leży zawsze nad poprzednim przebiegiem. Dziury w numeracji nikomu nie przeszkadzają.
+        node.seq_base = now_ms();
         SimDevice {
             label: label.to_string(),
             device,

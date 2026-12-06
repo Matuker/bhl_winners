@@ -308,9 +308,12 @@ CREATE TABLE events (
   PRIMARY KEY (author, seq)
 );
 CREATE TABLE meta (key TEXT PRIMARY KEY, value BLOB);
+CREATE TABLE seq_floors (author BLOB PRIMARY KEY, floor INTEGER NOT NULL);  -- tylko serwer, patrz niżej
 ```
 
 `via` i `received_ms` są lokalne (nie podróżują). Z nich pochodzi oznaczenie źródła w interfejsie: „sprzed 12 min · mesh”.
+
+**Granice numeracji (`seq_floors`, tylko serwer).** `POST /api/demo/reset` czyści dziennik, ale telefony mogą mieć zdarzenia sztabu i kluczy demo ze starej numeracji. Serwer zapamiętuje więc dla każdego takiego autora najwyższy dotychczasowy `seq` (granica tylko rośnie, przeżywa restart): nowe zdarzenia dostają numery powyżej granicy, `Have` serwera podaje `1..=granica` jako obecne (telefon nie odsyła starych zdarzeń), a przychodzące zdarzenia z `seq ≤ granica` są pomijane po cichu, jak duplikaty.
 
 ## 9. Kompresja i oszczędzanie transferu
 

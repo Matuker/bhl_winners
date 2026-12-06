@@ -97,6 +97,15 @@ impl EnrollStore {
         Ok(AddOutcome::Ok(EnrollmentRow { code, pubkey, label: label.to_string(), requested_at_ms: now_ms }))
     }
 
+    /// Wstawia prośbę w niezmienionej postaci (przywrócenie po `demo/reset`).
+    pub fn restore(&mut self, row: &EnrollmentRow) -> anyhow::Result<()> {
+        self.conn.execute(
+            "INSERT OR REPLACE INTO enrollments (code, pubkey, label, requested_at_ms) VALUES (?1, ?2, ?3, ?4)",
+            params![row.code, row.pubkey.as_slice(), row.label, row.requested_at_ms as i64],
+        )?;
+        Ok(())
+    }
+
     pub fn get(&self, code: &str) -> anyhow::Result<Option<EnrollmentRow>> {
         let row = self
             .conn
