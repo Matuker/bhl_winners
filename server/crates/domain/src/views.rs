@@ -100,6 +100,7 @@ impl World {
                     avail: st.avail,
                     lacking: st.lacking.clone(),
                     note: st.note.clone(),
+                    free_places: st.free_places,
                     info: self.info(&st.meta),
                 }),
             })

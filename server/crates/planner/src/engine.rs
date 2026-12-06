@@ -846,7 +846,7 @@ impl<'a> Ctx<'a> {
             return spec;
         }
         if let Some(&c) = p.orders[o].banned_carriers.last() {
-            spec.code = WhyKind::AfterRefusal;
+            spec.code = if p.orders[o].expired_carriers.contains(&c) { WhyKind::AfterExpiry } else { WhyKind::AfterRefusal };
             spec.refused_carrier_id = c;
             return spec;
         }

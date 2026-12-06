@@ -372,7 +372,7 @@ fn oferta_bez_odpowiedzi_wygasa_po_timeout_i_idzie_do_innej_firmy() {
     assert!(feed_texts(&st).iter().any(|t| t.contains(&n1) && t.contains(&n2)), "wpis w feed {n1} → {n2}: {:?}", feed_texts(&st));
     // Wygaśnięcie to nie odmowa: wyjaśnienie nowej oferty nie może twierdzić, że firma odmówiła.
     let wpis = feed_texts(&st).into_iter().find(|t| t.contains(&n1) && t.contains(&n2)).unwrap();
-    assert!(wpis.contains(&format!("{n1} nie odpowiedział w czasie; zaakceptowane trasy bez zmian")), "wyjaśnienie po wygaśnięciu: {wpis}");
+    assert!(wpis.contains(&format!("{n1} nie odpowiedział w terminie; zaakceptowane trasy bez zmian")), "wyjaśnienie po wygaśnięciu: {wpis}");
     assert!(!wpis.contains("odmówił"), "wygaśnięcie opisane jako odmowa: {wpis}");
     // Spóźniona akceptacja wygasłej oferty: odrzucona, zlecenie czeka na drugą firmę.
     let (code, _) = answer(&a, o1["id"].as_u64().unwrap(), c1, true);

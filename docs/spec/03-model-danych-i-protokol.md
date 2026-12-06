@@ -62,12 +62,12 @@ enum Stage { STAGE_UNSPECIFIED = 0; PICKED_UP = 1; DELIVERED = 2; FAILED = 3; }
 enum ProposalKind { PROPOSAL_KIND_UNSPECIFIED = 0; ADD = 1; CANCEL = 2; }
 enum OfferAnswer { OFFER_ANSWER_UNSPECIFIED = 0; ACCEPT = 1; REJECT = 2; EXPIRED = 3; }
 enum OrderStatus { ORDER_STATUS_UNSPECIFIED = 0; ACTIVE = 1; CANCELLED = 2; }
-enum WhyCode { WHY_UNSPECIFIED = 0; FASTEST = 1; ONLY_CAPACITY = 2; AFTER_REFUSAL = 3; UNCHANGED = 4; ONLY_AVAILABLE = 5; }
+enum WhyCode { WHY_UNSPECIFIED = 0; FASTEST = 1; ONLY_CAPACITY = 2; AFTER_REFUSAL = 3; UNCHANGED = 4; ONLY_AVAILABLE = 5; AFTER_EXPIRY = 6; }
 
 message KeyGrant     { bytes pubkey = 1; Role role = 2; uint32 subject_id = 3; string name = 4; }
 message KeyRevoked   { bytes author = 1; uint64 last_valid_seq = 2; }
 message SiteUpsert   { uint32 site_id = 1; SiteKind kind = 2; string name = 3; sint32 lat_e5 = 4; sint32 lon_e5 = 5; string contact = 6; }
-message SiteStatusSet{ uint32 site_id = 1; Availability avail = 2; repeated Product lacking = 3; string note = 4; }
+message SiteStatusSet{ uint32 site_id = 1; Availability avail = 2; repeated Product lacking = 3; string note = 4; optional uint32 free_places = 5; }
 message NeedReported { uint32 site_id = 1; Product product = 2; uint32 qty = 3; uint32 lasts_min = 4;
                        bool life_threat = 5; uint32 rate_per_h = 6; string note = 7; uint64 supersedes_seq = 8; }
 message OrderSet     { uint32 order_id = 1; uint32 version = 2; OrderStatus status = 3;

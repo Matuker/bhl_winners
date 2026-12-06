@@ -48,6 +48,7 @@ fn instance(seed: u64, nv: usize, no: usize) -> Problem {
             prev: None,
             banned_vehicles: vec![],
             banned_carriers: vec![],
+            expired_carriers: vec![],
             onboard: false,
             source_lock: None,
         })

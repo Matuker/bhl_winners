@@ -77,16 +77,18 @@ export function SiteStatusDialog({ state, canCmd, onClose }: { state: State; can
   const [avail, setAvail] = useState<'open' | 'limited' | 'full' | 'closed'>(site?.status?.avail ?? 'open');
   const [lacking, setLacking] = useState<Product[]>(site?.status?.lacking ?? []);
   const [note, setNote] = useState(site?.status?.note ?? '');
+  const [places, setPlaces] = useState(site?.status?.free_places != null ? String(site.status.free_places) : '');
   const [err, setErr] = useState<string | null>(null);
   const pick = (v: number) => {
     const s = sites.find((x) => x.id === v);
     setId(v); setAvail(s?.status?.avail ?? 'open'); setLacking(s?.status?.lacking ?? []); setNote(s?.status?.note ?? '');
+    setPlaces(s?.status?.free_places != null ? String(s.status.free_places) : '');
   };
   return (
     <Modal title="Status punktu bez konta" onClose={onClose} width={520}>
       <form className="flex flex-col gap-3" onSubmit={(e) => {
         e.preventDefault();
-        void run(setSiteStatus(id, { avail, lacking, note }), `Ustawiono status: ${site?.name ?? id}`).then((r) => { if (r.ok) onClose(); else setErr(r.message); });
+        void run(setSiteStatus(id, { avail, lacking, note, ...(places.trim() === '' ? {} : { free_places: Number(places) }) }), `Ustawiono status: ${site?.name ?? id}`).then((r) => { if (r.ok) onClose(); else setErr(r.message); });
       }}>
         <Field label="Punkt">
           <Select value={id} onChange={(e) => pick(Number(e.target.value))}>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
@@ -109,11 +111,12 @@ export function SiteStatusDialog({ state, canCmd, onClose }: { state: State; can
             ))}
           </div>
         </div>
+        <Field label="Wolne miejsca (opcjonalnie)"><TextInput type="number" min={0} max={100000} step={1} value={places} onChange={(e) => setPlaces(e.target.value)} /></Field>
         <Field label="Notatka"><TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} /></Field>
         <InlineError text={err} />
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Anuluj</Button>
-          <Button type="submit" variant="primary" disabled={!canCmd || !site}>Zapisz status</Button>
+          <Button type="submit" variant="primary" disabled={!canCmd || !site || (places.trim() !== '' && !/^[0-9]{1,6}$/.test(places.trim()))}>Zapisz status</Button>
         </div>
       </form>
     </Modal>

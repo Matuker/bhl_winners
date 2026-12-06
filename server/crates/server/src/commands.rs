@@ -417,7 +417,14 @@ fn site_status(core: &mut Core, req: &PanelReq) -> ApiResult<Value> {
     if note.chars().count() > 80 {
         return Err(bad("Uwaga może mieć najwyżej 80 znaków."));
     }
-    core.emit_hq(Payload::SiteStatus(pb::SiteStatusSet { site_id: id, avail: avail as i32, lacking, note, free_places: None }));
+    let free_places = match req.body.get("free_places") {
+        None | Some(Value::Null) => None,
+        Some(v) => match v.as_u64() {
+            Some(n) if n <= 100_000 => Some(n as u32),
+            _ => return Err(bad("Wolne miejsca: liczba całkowita od 0 do 100000.")),
+        },
+    };
+    core.emit_hq(Payload::SiteStatus(pb::SiteStatusSet { site_id: id, avail: avail as i32, lacking, note, free_places }));
     Ok(Value::Null)
 }
 

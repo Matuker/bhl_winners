@@ -76,6 +76,7 @@ pub struct StatusRt {
     pub avail: dto::Avail,
     pub lacking: Vec<Product>,
     pub note: Option<String>,
+    pub free_places: Option<u32>,
     pub meta: Meta,
 }
 
@@ -143,6 +144,7 @@ pub struct OrderRt {
     pub pending: Vec<PendingRt>,
     pub waiting_since_ms: Option<u64>,
     pub banned_carriers: Vec<u32>,
+    pub expired_carriers: Vec<u32>,
     pub banned_vehicles: Vec<u32>,
     pub why: Option<pb::Why>,
     pub stage: u8,
@@ -359,6 +361,7 @@ pub fn build(raw: &Raw, scn: &Scenario) -> Core {
                     avail,
                     lacking: r.p.lacking.iter().filter_map(|p| prod_from_pb(*p)).collect(),
                     note: (!r.p.note.is_empty()).then(|| r.p.note.clone()),
+                    free_places: r.p.free_places,
                     meta: r.meta(),
                 });
             }
@@ -558,6 +561,18 @@ pub fn build(raw: &Raw, scn: &Scenario) -> Core {
             .collect();
         banned_carriers.sort_unstable();
         banned_carriers.dedup();
+        // wygasła, a nie odrzucona: ostatnia oferta tego przewoźnika dla zlecenia ma stan Expired
+        let expired_carriers: Vec<u32> = banned_carriers
+            .iter()
+            .copied()
+            .filter(|&c| {
+                order_offers
+                    .iter()
+                    .filter(|o| o.carrier == c)
+                    .max_by_key(|o| (o.ord, o.id))
+                    .is_some_and(|o| o.state == OfferState::Expired)
+            })
+            .collect();
         banned_vehicles.sort_unstable();
 
         // postęp: tylko od kierowcy, który kiedykolwiek przyjął to zlecenie (kolejka autora)
@@ -793,6 +808,7 @@ pub fn build(raw: &Raw, scn: &Scenario) -> Core {
                 pending,
                 waiting_since_ms,
                 banned_carriers,
+                expired_carriers,
                 banned_vehicles,
                 why,
                 stage,

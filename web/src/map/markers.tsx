@@ -18,13 +18,14 @@ export function SiteMarker({ site, selected, zoom, hideLabel }: { site: Site; se
       <span
         className={`flex size-7 items-center justify-center rounded-md border-2 bg-bg text-text ${selected ? 'outline-2 outline-accent' : ''}`}
         style={{ borderColor: color }}
-        title={site.status ? `${site.name} · ${AVAIL_LABEL[site.status.avail]}` : site.name}
+        title={site.status ? `${site.name} · ${AVAIL_LABEL[site.status.avail]}${site.status.free_places != null ? ` · Wolne miejsca: ${site.status.free_places}` : ''}` : site.name}
       >
         <Icon icon={SITE_ICON[site.kind]} size={16} />
       </span>
       {showLabel && (
         <span className="flex flex-col rounded-sm bg-bg/85 px-1.5 py-0.5 text-[11px] leading-tight">
           <span className="font-medium text-text">{site.name}</span>
+          {site.status?.free_places != null && <span className="num text-muted">Wolne miejsca: {site.status.free_places}</span>}
           {showAge && site.status && <AgeTag info={site.status.info} />}
         </span>
       )}

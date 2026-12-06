@@ -127,6 +127,8 @@ pub struct SiteStatus {
     pub lacking: Vec<Product>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub free_places: Option<u32>,
     pub info: Info,
 }
 
@@ -532,7 +534,7 @@ mod tests {
             products: vec![ProductInfo { product: Product::Water, label: "Woda".into(), unit_label: "paleta".into() }],
             sites: vec![Site {
                 id: 1, kind: SiteKind::AidPoint, name: "P".into(), lat: 52.2, lon: 21.0, contact: None,
-                status: Some(SiteStatus { avail: Avail::Limited, lacking: vec![Product::Meds], note: None, info: info() }),
+                status: Some(SiteStatus { avail: Avail::Limited, lacking: vec![Product::Meds], note: None, free_places: Some(40), info: info() }),
             }],
             needs: vec![Need {
                 id: "a1b2c3d4e5f60718-42".into(), site_id: 1, product: Product::Meds, qty: 2, lasts_min: 90,

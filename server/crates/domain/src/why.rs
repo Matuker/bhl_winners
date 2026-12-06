@@ -13,6 +13,7 @@ pub fn why_from_spec(s: &WhySpec) -> pb::Why {
             WhyKind::Fastest => pb::WhyCode::Fastest,
             WhyKind::OnlyCapacity => pb::WhyCode::OnlyCapacity,
             WhyKind::AfterRefusal => pb::WhyCode::AfterRefusal,
+            WhyKind::AfterExpiry => pb::WhyCode::AfterExpiry,
             WhyKind::Unchanged => pb::WhyCode::Unchanged,
             WhyKind::OnlyAvailable => pb::WhyCode::OnlyAvailable,
         }
@@ -33,8 +34,7 @@ pub fn spec_from_why(w: &pb::Why) -> Option<WhySpec> {
         pb::WhyCode::Fastest => WhyKind::Fastest,
         pb::WhyCode::OnlyCapacity => WhyKind::OnlyCapacity,
         pb::WhyCode::AfterRefusal => WhyKind::AfterRefusal,
-        // Tymczasowo: planista nie ma jeszcze osobnego rodzaju dla wygasłej oferty.
-        pb::WhyCode::AfterExpiry => WhyKind::AfterRefusal,
+        pb::WhyCode::AfterExpiry => WhyKind::AfterExpiry,
         pb::WhyCode::Unchanged => WhyKind::Unchanged,
         pb::WhyCode::OnlyAvailable => WhyKind::OnlyAvailable,
         pb::WhyCode::WhyUnspecified => return None,
