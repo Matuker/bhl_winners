@@ -293,6 +293,8 @@ impl Core {
             device,
             label: "Serwer sztabu".to_string(),
             seq_base: 0,
+            own_authors: Default::default(),
+            foreign_own: 0,
         };
 
         let (graph, graph_sha256) = match std::fs::read(graph_path(&cfg)) {
@@ -346,6 +348,8 @@ impl Core {
             tx,
             ws,
         };
+        // Klucz sztabu ma tylko serwer: zdarzenie sztabu spoza naszego dziennika jest obce (patrz `Node::own_authors`).
+        core.node.own_authors.insert(core.hq.author_id());
         core.see_device(core.node.device, "Serwer sztabu", dto::DeviceKind::Server, now_ms());
         core.load_journal()?;
         Ok((core, boot))
@@ -833,8 +837,29 @@ impl Core {
                 self.see_device(dev, &h.label, dto::DeviceKind::Phone, now);
             }
         }
+        // Telefon z historią innego serwera (ten sam klucz sztabu demo) albo sprzed wyczyszczenia dziennika
+        // deklaruje numery sztabu, których u nas nie ma. Podnosimy numerację ponad nie, żeby nowe nadania
+        // i zlecenia do niego dotarły; jego starych zdarzeń sztabu nie przyjmujemy (`Node::ingest`).
+        let foreign_before = self.node.foreign_own;
+        let mut foreign_claim = false;
+        if let Some(h) = &req.have {
+            let claimed = sz_sync::Have::from_proto(h);
+            let ours = self.node.store.have();
+            for a in self.node.own_authors.clone() {
+                if let Some(m) = claimed.0.get(&a).and_then(|r| r.max()) {
+                    if !ours.contains(&a, m) {
+                        self.node.store.raise_seq_floor(a, m).map_err(|e| ApiError::internal(e.to_string()))?;
+                        foreign_claim = true;
+                    }
+                }
+            }
+        }
+        let label = req.hello.as_ref().map(|h| h.label.clone()).unwrap_or_default();
         let outcome = sz_sync::handle_sync_detailed(&mut self.node, req, now);
         let sz_sync::SyncOutcome { response: resp, accepted, hops, rejects, .. } = outcome;
+        if foreign_claim || self.node.foreign_own != foreign_before {
+            self.on_foreign_history(&label);
+        }
 
         // Zaufanie (nadania i unieważnienia) przed projekcją; `apply` ignoruje inne ładunki.
         for v in &accepted {
@@ -856,6 +881,47 @@ impl Core {
         self.stats.bytes_out += out.len() as u64;
         self.dirty = true;
         Ok(out)
+    }
+
+    /// Telefon przyniósł zdarzenia sztabu, których ten serwer nie wystawił. Numeracja została już
+    /// podniesiona; wystawiamy od nowa ważne nadania ról urządzeń prawdziwych (nowe numery), bo
+    /// wcześniejsze mogły mieć numery, które ten telefon uważa za już posiadane, i nigdy by nie dotarły.
+    fn on_foreign_history(&mut self, label: &str) {
+        let demo = self.demo_authors();
+        let hq_author = self.hq.author_id();
+        let mut grants: BTreeMap<AuthorId, (u64, Payload)> = BTreeMap::new();
+        let mut revoked: HashSet<AuthorId> = HashSet::new();
+        self.node.store.replay(&mut |e| {
+            if e.v.author != hq_author {
+                return;
+            }
+            match &e.v.payload {
+                Payload::KeyGrant(g) => {
+                    let a = sz_core::author_of(&g.pubkey);
+                    if !demo.contains(&a) && grants.get(&a).map_or(true, |(s, _)| e.v.seq > *s) {
+                        grants.insert(a, (e.v.seq, e.v.payload.clone()));
+                    }
+                }
+                Payload::KeyRevoked(r) => {
+                    if let Ok(a) = AuthorId::try_from(r.author.as_slice()) {
+                        revoked.insert(a);
+                    }
+                }
+                _ => {}
+            }
+        });
+        let mut n = 0;
+        for (a, (_, p)) in grants {
+            if !revoked.contains(&a) {
+                self.emit_hq(p);
+                n += 1;
+            }
+        }
+        let who = if label.is_empty() { "Telefon" } else { label };
+        let text = format!("{who} ma dane z innego serwera albo sprzed wyczyszczenia. Pominięto je; nadania ról wysłano ponownie ({n}). Wyczyść dane aplikacji na tym telefonie.");
+        if self.feed.back().map_or(true, |f| f.text != text) {
+            self.push_feed(dto::FeedLevel::Warn, text, None);
+        }
     }
 
     /// Raporty przeskoków idą na WebSocket w kolejności `at_ms`, także gdy przyszły hurtem.

@@ -18,11 +18,26 @@ pub struct Node {
     /// Dolna granica numeru własnych zdarzeń (0 = brak). Nie wpływa na `Have`: numery poniżej
     /// pozostają dziurą. Symulator startuje tak nad granicami numeracji serwera po `demo/reset`.
     pub seq_base: u64,
+    /// Autorzy, których klucze ma wyłącznie ten węzeł (serwer: sztab i spedytorzy). Ich zdarzenie
+    /// przychodzące z zewnątrz, którego nie ma w magazynie, pochodzi z innego serwera albo sprzed
+    /// wyczyszczenia dziennika: nie przyjmujemy go, a numerację autora podnosimy ponad jego numer.
+    pub own_authors: std::collections::BTreeSet<AuthorId>,
+    /// Ile takich obcych zdarzeń własnych autorów pominięto (licznik rośnie).
+    pub foreign_own: u64,
 }
 
 impl Node {
     pub fn new(trust: Trust, store: Box<dyn EventStore>, device: [u8; 8], label: &str) -> Node {
-        Node { trust, store, clock: HlcClock::default(), device, label: label.to_string(), seq_base: 0 }
+        Node {
+            trust,
+            store,
+            clock: HlcClock::default(),
+            device,
+            label: label.to_string(),
+            seq_base: 0,
+            own_authors: Default::default(),
+            foreign_own: 0,
+        }
     }
 
     /// Włącza tryb demo: `emit` używa wtedy `default_ttl_s(.., true)`. (Flaga leży w magazynie,
@@ -50,6 +65,16 @@ impl Node {
             }
         }
         let v = self.trust.verify(&ev, now_ms, origin)?;
+        // Własny autor (klucz ma tylko ten węzeł), a zdarzenia nie ma u nas: historia innego serwera albo
+        // sprzed wyczyszczenia. Poprawnie podpisane, ale nie nasze: pomijamy po cichu i podnosimy numerację,
+        // żeby nasze następne zdarzenia miały numery wyższe niż wszystko, co ten telefon już „ma”.
+        if self.own_authors.contains(&v.author) {
+            if !self.store.have().contains(&v.author, v.seq) {
+                self.store.raise_seq_floor(v.author, v.seq).expect("błąd zapisu granicy numeracji");
+                self.foreign_own += 1;
+            }
+            return Ok(None);
+        }
         let is_new = self.store.insert(&v, via, now_ms).expect("błąd zapisu zdarzenia do magazynu");
         if !is_new {
             return Ok(None);
