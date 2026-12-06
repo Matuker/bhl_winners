@@ -37,8 +37,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl libsqlite3-0 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin sztafeta \
-    && mkdir -p /app /var/lib/sztafeta \
-    && chown sztafeta:sztafeta /var/lib/sztafeta
+    && mkdir -p /app /var/lib/sztafeta /state \
+    && chown sztafeta:sztafeta /var/lib/sztafeta /state
 
 WORKDIR /app
 COPY --from=rust /out/sz-server /out/sz-sim /usr/local/bin/

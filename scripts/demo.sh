@@ -2,14 +2,15 @@
 # Pełne demo bez telefonów: serwer + panel + symulowane telefony w pętli (profil demo).
 # Czeka, aż GET /v1/bootstrap zwróci 200, i wypisuje adresy. Zatrzymanie: docker compose --profile demo down
 # Czysty start (kasuje dziennik): docker compose down -v
-# Zmienne: SZ_PORT (domyślnie 8080), SZ_WAIT_S (limit oczekiwania, domyślnie 300).
+# Zmienne: SZ_PORT (port hosta, domyślnie 8080), SZ_WAIT_S (limit oczekiwania, domyślnie 300), SZ_COMPOSE_PROJECT (nazwa projektu compose; opcjonalnie).
 set -eu
 cd "$(dirname "$0")/.."
 
 port="${SZ_PORT:-8080}"
 wait_s="${SZ_WAIT_S:-300}"
 
-docker compose --profile demo up --build -d "$@"
+export SZ_PORT="$port"
+docker compose ${SZ_COMPOSE_PROJECT:+-p "$SZ_COMPOSE_PROJECT"} --profile demo up --build -d "$@"
 
 url="http://localhost:${port}/v1/bootstrap"
 echo "Czekam na ${url} (do ${wait_s} s)..."

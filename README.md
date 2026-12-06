@@ -17,7 +17,7 @@ Wymagany jest tylko Docker (Docker Desktop na Windows 11).
 
 Skróty z oczekiwaniem na gotowość serwera i wypisaniem adresów: `scripts/demo.sh` (Linux, macOS, Git Bash) i `scripts/demo.ps1` (Windows PowerShell 5.1).
 
-Adresy panelu (serwer słucha na porcie 8080):
+Adresy panelu (serwer słucha na porcie 8080; inny port hosta: zmienna `SZ_PORT`, np. `SZ_PORT=8081 docker compose up`):
 
 | Widok | Adres |
 |---|---|
@@ -131,11 +131,11 @@ Kontakt bez zmian (sam `Hello` + `Done`): **118 B** łącznie w obie strony w kr
 
 | Co | Komenda | Pokrycie |
 |---|---|---|
-| Wszystko w kontenerach | `scripts/test.sh` lub `scripts/test.ps1` (opcja `mobile` / `-Mobile`: dodatkowo Flutter) | poniższe cztery |
+| Wszystko w kontenerach | `scripts/test.sh` lub `scripts/test.ps1` (opcja `mobile` / `-Mobile`: dodatkowo Flutter; `e2e` / `-OnlyE2E`: tylko E2E) | poniższe cztery |
 | Rust | `docker compose --profile test run --rm test-rust` | `cargo test --workspace`: rdzeń, synchronizacja, domena, trasy, planista, serwer, symulator |
 | Panel | `docker compose --profile test run --rm test-web` | `npm ci`, sprawdzenie typów, budowanie, Vitest |
 | Aplikacja | `docker compose --profile test run --rm test-mobile` | `flutter analyze`, `flutter test`, wektory zgodności z `testdata/vectors/` |
-| Scenariusz E2E | `docker compose --profile test up --build --abort-on-container-exit --exit-code-from e2e e2e server` | `sz-sim scenario demo --assert` na serwerze z obrazu; kod wyjścia = wynik |
+| Scenariusz E2E | `scripts/test.sh e2e` lub `scripts	est.ps1 -OnlyE2E` | `sz-sim scenario demo --assert` na serwerze z obrazu (kroki 1-10, 12-14), potem restart kontenera serwera i `check-state --compare` (krok 11); kod wyjścia = wynik, 14/14 |
 
 Natywnie: `cd server && cargo test --workspace`, `cd web && npm test`, `tests/e2e/run.sh` (ten ostatni obejmuje też restart serwera na tej samej bazie).
 
