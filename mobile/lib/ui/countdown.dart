@@ -6,14 +6,17 @@ import 'tokens.dart';
 
 /// Odliczanie do terminu, odświeżane co sekundę, cyfry o stałej szerokości.
 /// < 15 min: bursztynowe; po terminie: czerwone z dopiskiem „po terminie”.
-/// Zawsze z ikoną i tekstem (kolor nie jest jedynym nośnikiem).
+/// Kolor przechodzi płynnie przy progach. Zawsze z ikoną i tekstem (kolor nie jest jedynym nośnikiem).
 class Countdown extends StatefulWidget {
-  const Countdown({super.key, required this.deadline, this.large = false, this.now});
+  const Countdown({super.key, required this.deadline, this.large = false, this.extraLarge = false, this.now});
 
   final DateTime deadline;
 
   /// Duża liczba kluczowa (28 sp).
   final bool large;
+
+  /// Główne odliczanie ekranu (36 sp, [SzText.numberLarge]); ma pierwszeństwo przed [large].
+  final bool extraLarge;
 
   /// Stały „teraz” (testy, wzornik). Domyślnie zegar systemowy, odświeżany co 1 s.
   final DateTime? now;
@@ -24,6 +27,7 @@ class Countdown extends StatefulWidget {
     final h = d.inHours;
     final m = (d.inMinutes % 60).toString().padLeft(2, '0');
     final s = (d.inSeconds % 60).toString().padLeft(2, '0');
+
     return h > 0 ? '$h:$m:$s' : '$m:$s';
   }
 
@@ -33,6 +37,15 @@ class Countdown extends StatefulWidget {
 
 class _CountdownState extends State<Countdown> {
   Timer? _timer;
+
+  /// Próg „wkrótce”: poniżej tego czasu odliczanie jest bursztynowe.
+  static const Duration _soon = Duration(minutes: 15);
+
+  /// Dopisek „po terminie” w rozmiarze etykiety; kolor dziedziczy z animowanego stylu.
+  static final TextStyle _overdueStyle = TextStyle(
+    fontSize: SzText.label.fontSize,
+    fontWeight: SzText.label.fontWeight,
+  );
 
   @override
   void initState() {
@@ -54,32 +67,37 @@ class _CountdownState extends State<Countdown> {
   Widget build(BuildContext context) {
     final remaining = widget.deadline.difference(widget.now ?? DateTime.now());
     final overdue = remaining.isNegative;
-    final soon = !overdue && remaining < const Duration(minutes: 15);
+    final soon = !overdue && remaining < _soon;
 
-    final color = overdue
-        ? SzColors.critical
+    final (Color color, IconData icon) = overdue
+        ? (SzColors.critical, Icons.error_outline)
         : soon
-            ? SzColors.warning
-            : SzColors.text;
-    final icon = overdue
-        ? Icons.error_outline
-        : soon
-            ? Icons.hourglass_bottom_outlined
-            : Icons.timer_outlined;
-    final base = widget.large ? SzText.number : SzText.bodyStrong;
+        ? (SzColors.warning, Icons.hourglass_bottom_outlined)
+        : (SzColors.text, Icons.timer_outlined);
+    final base = widget.extraLarge
+        ? SzText.numberLarge
+        : widget.large
+        ? SzText.number
+        : SzText.bodyStrong;
+    final iconSize = widget.large || widget.extraLarge ? SzSize.iconLarge : SzSize.iconSmall;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: widget.large ? 28 : 20, color: color),
+        Icon(icon, size: iconSize, color: color),
         const SizedBox(width: SzSpace.s8),
         Flexible(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                if (overdue) TextSpan(text: 'po terminie ', style: SzText.label.copyWith(color: color)),
-                TextSpan(text: Countdown.format(remaining), style: base.copyWith(color: color)),
-              ],
+          child: AnimatedDefaultTextStyle(
+            style: base.copyWith(color: color),
+            duration: SzMotion.normal,
+            curve: SzMotion.enter,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  if (overdue) TextSpan(text: 'po terminie ', style: _overdueStyle),
+                  TextSpan(text: Countdown.format(remaining)),
+                ],
+              ),
             ),
           ),
         ),

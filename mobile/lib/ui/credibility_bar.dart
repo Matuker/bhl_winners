@@ -11,6 +11,11 @@ class CredibilityBar extends StatelessWidget {
   final CredibilityLevel level;
   final int confirmations;
 
+  static const int _segments = 3;
+  static const double _segmentWidth = 20;
+  static const double _segmentHeight = 8;
+  static const Radius _segmentCorner = Radius.circular(2);
+
   @override
   Widget build(BuildContext context) {
     final filled = credibilitySegments(level);
@@ -22,15 +27,15 @@ class CredibilityBar extends StatelessWidget {
       excludeSemantics: true,
       child: Row(
         children: [
-          for (var i = 0; i < 3; i++) ...[
+          for (var i = 0; i < _segments; i++) ...[
             if (i > 0) const SizedBox(width: SzSpace.s4),
             Container(
-              width: 20,
-              height: 8,
+              width: _segmentWidth,
+              height: _segmentHeight,
               decoration: BoxDecoration(
                 color: i < filled ? SzColors.text : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
-                border: Border.all(color: i < filled ? SzColors.text : SzColors.textDim),
+                borderRadius: const BorderRadius.all(_segmentCorner),
+                border: Border.all(color: i < filled ? SzColors.text : SzColors.textDim, width: SzSize.border),
               ),
             ),
           ],

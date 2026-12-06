@@ -11,6 +11,7 @@ import 'package:sztafeta/app/app.dart';
 import 'package:sztafeta/app/shell.dart';
 import 'package:sztafeta/features/permissions/permissions_screen.dart';
 import 'package:sztafeta/transport/nearby/radio_channel.dart';
+import 'package:sztafeta/ui/ui.dart';
 
 import '../features/support.dart';
 import '../test_fonts.dart';
@@ -71,12 +72,7 @@ Future<void> _pumpGate(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   final env = Env();
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: env.overrides,
-      child: const SztafetaApp(permissionGate: true),
-    ),
-  );
+  await tester.pumpWidget(ProviderScope(overrides: env.overrides, child: const SztafetaApp(permissionGate: true)));
   await tester.pump();
   await tester.pump();
 }
@@ -116,7 +112,7 @@ void main() {
     expect(find.byType(PermissionsScreen), findsOneWidget);
     expect(find.byType(Shell), findsNothing);
     expect(_button, findsOneWidget);
-    expect(find.byType(FilledButton), findsOneWidget);
+    expect(find.byType(BigActionButton), findsOneWidget);
     // Przed pierwszym dotknięciem nie ma jeszcze listy braków ani drogi do ustawień.
     expect(find.text('Brakuje:'), findsNothing);
     expect(_settings, findsNothing);

@@ -17,11 +17,14 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Android 13+. -->
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
-    <!-- Praca w tle: usługa pierwszoplanowa utrzymuje proces przy zgaszonym ekranie. -->
+    <!-- Synchronizacja w tle: usługa pierwszoplanowa (SyncForegroundService.kt) z blokadą uśpienia.
+         Typ connectedDevice (Nearby po Bluetooth/Wi-Fi), przy nadanej lokalizacji także location. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 13+: powiadomienia o zdarzeniach (opcjonalne, odmowa nie blokuje mesh). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:label="SZTAFETA"
         android:name="${applicationName}"
@@ -48,10 +51,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Usunięcie z ostatnich zadań kończy silnik Fluttera, więc i usługę (stopWithTask). -->
         <service
-            android:name=".RelayService"
-            android:foregroundServiceType="connectedDevice"
-            android:exported="false" />
+            android:name=".SyncForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice|location"
+            android:stopWithTask="true" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

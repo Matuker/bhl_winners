@@ -20,15 +20,19 @@ import io.flutter.plugin.common.MethodChannel
 /**
  * Most do stanu radia (docs/spec/07-mobile.md, sekcja 8): tryb samolotowy, Bluetooth,
  * usługi lokalizacji. Dart odpytuje `getState`, a system dodatkowo woła `changed`.
+ * Drugi kanał, `pl.sztafeta/background` ([BackgroundBridge]), steruje synchronizacją w tle.
  */
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
+    private var backgroundChannel: MethodChannel? = null
     private var receiver: BroadcastReceiver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Telefony leżą na stole podczas próby i pokazu: ekran nie ma gasnąć.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // Kanały powiadomień muszą istnieć, zanim system zapyta o zgodę na powiadomienia (Android 13+).
+        Notifications.ensureChannels(this)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -42,27 +46,14 @@ class MainActivity : FlutterActivity() {
                     openSettings(call.argument<String>("kind") ?: "app")
                     result.success(null)
                 }
-                "startRelay" -> result.success(startRelay())
-                "stopRelay" -> {
-                    stopService(Intent(this, RelayService::class.java))
-                    result.success(null)
-                }
-                "isRelayRunning" -> result.success(RelayService.running)
                 "getBattery" -> result.success(readBattery())
                 else -> result.notImplemented()
             }
         }
         registerStateReceiver()
-    }
-
-    private fun startRelay(): Boolean {
-        return try {
-            val i = Intent(this, RelayService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(i) else startService(i)
-            true
-        } catch (e: Exception) {
-            false
-        }
+        val background = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pl.sztafeta/background")
+        background.setMethodCallHandler(BackgroundBridge(applicationContext))
+        backgroundChannel = background
     }
 
     /** Poziom baterii (0–100) i ładowanie z lepkiego ACTION_BATTERY_CHANGED. */
@@ -125,6 +116,23 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /**
+     * „Wstecz” na pierwszym ekranie: aplikacja schodzi w tło zamiast się kończyć. Zakończenie
+     * aktywności zabija silnik Fluttera, a z nim synchronizację i powiadomienia w tle.
+     */
+    override fun popSystemNavigator(): Boolean {
+        moveTaskToBack(true)
+        return true
+    }
+
+    /**
+     * Na Androidzie 13+ Flutter oddaje „Wstecz” systemowi, gdy nie ma czego zamknąć, a system
+     * kończy wtedy aktywność. Zostawiamy obsługę we Flutterze, żeby trafiła do [popSystemNavigator].
+     */
+    override fun setFrameworkHandlesBack(frameworkHandlesBack: Boolean) {
+        super.setFrameworkHandlesBack(true)
+    }
+
     override fun onDestroy() {
         receiver?.let {
             try {
@@ -135,6 +143,10 @@ class MainActivity : FlutterActivity() {
         }
         receiver = null
         channel = null
+        backgroundChannel?.setMethodCallHandler(null)
+        backgroundChannel = null
+        // Silnik Fluttera ginie razem z aktywnością: bez kodu Dart usługa nie ma czego podtrzymywać.
+        SyncForegroundService.stop(this)
         super.onDestroy()
     }
 }

@@ -26,9 +26,11 @@ class _ConnectivityScreenState extends ConsumerState<ConnectivityScreen> {
     final repo = ref.read(appRepositoryProvider);
     final open = ref.read(radioSettingsOpenerProvider);
     final now = DateTime.now();
+    final backgroundOn = ref.watch(relayRunningProvider).value ?? false;
+    final settingsBroken = ref.watch(appStackProvider.select((stack) => stack?.settingsProblem != null));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Łączność')),
+      appBar: const InnerScreenHeader(title: 'Łączność'),
       body: ListView(
         padding: const EdgeInsets.only(bottom: SzSpace.s32),
         children: [
@@ -46,98 +48,77 @@ class _ConnectivityScreenState extends ConsumerState<ConnectivityScreen> {
               buttonLabel: 'Włącz lokalizację',
               onPressed: () => open(RadioSetting.location),
             ),
-          const SectionHeader('Połączenie'),
-          InfoRow(
-            label: 'Ostatni kontakt z serwerem',
-            icon: Icons.cloud_outlined,
-            value: _serverText(s, now),
+          const _Section('Przesłane dane'),
+          Padding(
+            padding: _inset,
+            child: _KeyNumbers(status: s),
           ),
-          InfoRow(
-            label: 'Urządzenia w pobliżu',
-            icon: Icons.devices_outlined,
-            value: '${s.peersInRange}',
-          ),
-          InfoRow(
-            label: 'Zdarzenia do wysłania',
-            icon: Icons.upload_outlined,
-            value: '${s.pendingOut}',
-          ),
-          InfoRow(
-            label: 'Różnica zegara względem serwera',
-            icon: Icons.schedule_outlined,
-            value: _skewText(s.clockSkewMs),
-          ),
-          const SectionHeader('Radio'),
-          InfoRow(
-            label: 'Tryb samolotowy',
-            icon: Icons.flight_outlined,
-            value: s.airplaneMode ? 'Włączony (działamy przez Bluetooth)' : 'Wyłączony',
-          ),
-          InfoRow(
-            label: 'Bluetooth',
-            icon: Icons.bluetooth_outlined,
-            value: s.bluetoothOn ? 'Włączony' : 'Wyłączony',
-          ),
-          InfoRow(
-            label: 'Lokalizacja',
-            icon: Icons.location_on_outlined,
-            value: s.locationOn ? 'Włączona' : 'Wyłączona',
-          ),
-          InfoRow(
-            label: 'Praca w tle',
-            icon: Icons.sync_outlined,
-            value: (ref.watch(relayRunningProvider).value ?? false) ? 'włączona' : 'wyłączona',
-          ),
-          const SectionHeader('Przesłane dane'),
           InfoRow(
             label: 'Na łączu (odebrane / wysłane)',
             icon: Icons.swap_vert_outlined,
             value: '${formatBytes(s.bytesIn)} / ${formatBytes(s.bytesOut)}',
           ),
+          const _Section('Połączenie'),
+          InfoRow(label: 'Ostatni kontakt z serwerem', icon: Icons.cloud_outlined, value: _serverText(s, now)),
+          InfoRow(label: 'Urządzenia w pobliżu', icon: Icons.devices_outlined, value: '${s.peersInRange}'),
+          InfoRow(label: 'Zdarzenia do wysłania', icon: Icons.upload_outlined, value: '${s.pendingOut}'),
           InfoRow(
-            label: 'Przed kompresją',
-            icon: Icons.compress_outlined,
-            value: formatBytes(s.rawBytes),
+            label: 'Różnica zegara względem serwera',
+            icon: Icons.schedule_outlined,
+            value: _skewText(s.clockSkewMs),
           ),
+          const _Section('Radio'),
           InfoRow(
-            label: 'Odpowiednik JSON',
-            icon: Icons.data_object_outlined,
-            value: formatBytes(s.jsonEquivBytes),
+            label: 'Tryb samolotowy',
+            icon: Icons.flight_outlined,
+            value: s.airplaneMode ? 'Włączony (działamy przez Bluetooth)' : 'Wyłączony',
           ),
-          const SectionHeader('Odrzucone komunikaty'),
+          InfoRow(label: 'Bluetooth', icon: Icons.bluetooth_outlined, value: s.bluetoothOn ? 'Włączony' : 'Wyłączony'),
+          InfoRow(
+            label: 'Lokalizacja',
+            icon: Icons.location_on_outlined,
+            value: s.locationOn ? 'Włączona' : 'Wyłączona',
+          ),
+          InfoRow(label: 'Praca w tle', icon: Icons.sync_outlined, value: backgroundOn ? 'włączona' : 'wyłączona'),
+          const _Section('Odrzucone komunikaty'),
           if (rejectedTotal(s.rejected) == 0)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: SzSpace.s16, vertical: SzSpace.s8),
               child: Text('Nic nie odrzucono.', style: SzText.body),
             )
           else
-            for (final e in s.rejected.entries.where((e) => e.value > 0))
-              InfoRow(
-                label: 'Przyczyna',
-                icon: Icons.gpp_bad_outlined,
-                value: '${rejectionLabel(e.key)}: ${e.value}',
-              ),
-          if (ref.watch(appStackProvider)?.settingsProblem != null)
+            ...s.rejected.entries
+                .where((e) => e.value > 0)
+                .map(
+                  (e) => InfoRow(
+                    label: 'Przyczyna',
+                    icon: Icons.gpp_bad_outlined,
+                    value: '${rejectionLabel(e.key)}: ${e.value}',
+                  ),
+                ),
+          if (settingsBroken)
             const InfoRow(
               label: 'Ustawienia',
               icon: Icons.info_outline,
               value: 'Plik ustawień był uszkodzony i został odłożony na bok; przywrócono ustawienia domyślne.',
             ),
-          const SectionHeader('Tryb energii'),
+          const _Section('Tryb energii'),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: SzSpace.s16),
+            padding: _inset,
             child: Column(
-              children: [
-                for (final m in SyncMode.values) ...[
-                  _ModeOption(
-                    label: syncModeLabel(m),
-                    detail: _modeDetail(m),
-                    selected: s.mode == m,
-                    onTap: () => repo.setSyncMode(m),
-                  ),
-                  const SizedBox(height: SzSpace.s8),
-                ],
-              ],
+              children: SyncMode.values
+                  .map(
+                    (m) => Padding(
+                      padding: const EdgeInsets.only(bottom: SzSpace.s8),
+                      child: _ModeOption(
+                        label: syncModeLabel(m),
+                        detail: _modeDetail(m),
+                        selected: s.mode == m,
+                        onTap: () => repo.setSyncMode(m),
+                      ),
+                    ),
+                  )
+                  .toList(),
             ),
           ),
           _DemoSection(
@@ -170,26 +151,156 @@ class _ConnectivityScreenState extends ConsumerState<ConnectivityScreen> {
   }
 
   static String _modeDetail(SyncMode m) => switch (m) {
-        SyncMode.demo => 'Mesh ciągle, serwer co 3 s',
-        SyncMode.normal => 'Okno mesh 15 s co minutę, serwer co 30 s',
-        SyncMode.saver => 'Okno mesh 10 s co 5 min, serwer co 2 min',
-      };
+    SyncMode.demo => 'Mesh ciągle, serwer co 3 s',
+    SyncMode.normal => 'Okno mesh 15 s co minutę, serwer co 30 s',
+    SyncMode.saver => 'Okno mesh 10 s co 5 min, serwer co 2 min',
+  };
 }
 
 /// „18,0 KB”, „2,1 MB”, „512 B”.
 String formatBytes(int n) {
-  if (n < 1024) return '$n B';
-  if (n < 1024 * 1024) return '${(n / 1024).toStringAsFixed(1).replaceAll('.', ',')} KB';
-  return '${(n / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',')} MB';
+  final (value, unit) = _splitBytes(n);
+
+  return '$value $unit';
 }
 
+/// Liczba i jednostka osobno (liczba kluczowa duża, jednostka mniejsza): („18,0”, „KB”).
+(String, String) _splitBytes(int n) {
+  if (n < 1024) return ('$n', 'B');
+  if (n < 1024 * 1024) return ((n / 1024).toStringAsFixed(1).replaceAll('.', ','), 'KB');
+
+  return ((n / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ','), 'MB');
+}
+
+/// Poziome wcięcie treści ekranu (wiersze `InfoRow` mają własne).
+const EdgeInsets _inset = EdgeInsets.symmetric(horizontal: SzSpace.s16);
+
+/// Nagłówek sekcji z wcięciem ekranu (`SectionHeader` nie ma własnego).
+class _Section extends StatelessWidget {
+  const _Section(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(padding: _inset, child: SectionHeader(title));
+  }
+}
+
+/// Trzy liczby kluczowe: bajty na łączu (odebrane + wysłane), przed kompresją, odpowiednik JSON.
+/// Obok siebie, a gdy najdłuższe słowo etykiety nie mieści się w kaflu (wąski ekran, duża skala tekstu),
+/// jedna pod drugą w wierszach, żeby nie łamać słów.
+class _KeyNumbers extends StatelessWidget {
+  const _KeyNumbers({required this.status});
+
+  final SyncStatus status;
+
+  static const String _wireLabel = 'Na łączu';
+  static const String _rawLabel = 'Przed kompresją';
+  static const String _jsonLabel = 'Odpowiednik JSON';
+  static const int _count = 3;
+  static const EdgeInsets _tilePadding = EdgeInsets.all(SzSpace.s12);
+
+  /// Szerokość najdłuższego słowa etykiet przy bieżącej skali tekstu.
+  static double _getLongestWordWidth(TextScaler scaler) => [_wireLabel, _rawLabel, _jsonLabel]
+      .expand((label) => label.split(' '))
+      .map((word) {
+        final painter = TextPainter(
+          text: TextSpan(text: word, style: SzText.label),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+        )..layout();
+        final width = painter.width;
+        painter.dispose();
+
+        return width;
+      })
+      .reduce((a, b) => a > b ? a : b);
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileWidth = (constraints.maxWidth - (_count - 1) * SzSpace.s8) / _count - _tilePadding.horizontal;
+        final sideBySide = _getLongestWordWidth(scaler) <= tileWidth;
+        final tiles = [
+          _KeyNumber(label: _wireLabel, bytes: status.bytesIn + status.bytesOut, row: !sideBySide, emphasized: true),
+          _KeyNumber(label: _rawLabel, bytes: status.rawBytes, row: !sideBySide),
+          _KeyNumber(label: _jsonLabel, bytes: status.jsonEquivBytes, row: !sideBySide),
+        ];
+
+        if (!sideBySide) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: SzSpace.s8, children: tiles);
+        }
+
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: SzSpace.s8,
+            children: tiles.map((tile) => Expanded(child: tile)).toList(),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Kafel liczby kluczowej: etykieta, liczba (tabelaryczna) i jednostka. W kaflu liczba zmniejsza się, zamiast
+/// przepełniać; w wierszu ([row]) etykieta stoi po lewej, a liczba z jednostką po prawej.
+/// Wyróżniony ([emphasized]) leży wyżej odcieniem: to dane, które naprawdę szły.
+class _KeyNumber extends StatelessWidget {
+  const _KeyNumber({required this.label, required this.bytes, this.row = false, this.emphasized = false});
+
+  final String label;
+  final int bytes;
+  final bool row;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final (value, unit) = _splitBytes(bytes);
+    final number = Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: value, style: SzText.number),
+          TextSpan(text: ' $unit', style: SzText.labelStrong),
+        ],
+      ),
+    );
+
+    return Semantics(
+      label: '$label: $value $unit',
+      excludeSemantics: true,
+      child: Surface(
+        tone: emphasized ? SurfaceTone.raised : SurfaceTone.base,
+        padding: _KeyNumbers._tilePadding,
+        child: row
+            ? Row(
+                children: [
+                  Expanded(child: Text(label, style: SzText.label)),
+                  const SizedBox(width: SzSpace.s12),
+                  number,
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: Text(label, style: SzText.label)),
+                  const SizedBox(height: SzSpace.s8),
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: number),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Baner brakującego radia (Bluetooth, lokalizacja): ikona i zdanie w ramce ostrzegawczej, pod nimi przycisk
+/// do ustawień systemu.
 class _Banner extends StatelessWidget {
-  const _Banner({
-    required this.icon,
-    required this.text,
-    required this.buttonLabel,
-    required this.onPressed,
-  });
+  const _Banner({required this.icon, required this.text, required this.buttonLabel, required this.onPressed});
 
   final IconData icon;
   final String text;
@@ -222,13 +333,10 @@ class _Banner extends StatelessWidget {
   }
 }
 
+/// Opcja trybu energii. Zaznaczona: tło [SzColors.accentSubtle], ramka akcentu 2 dp i pełne kółko
+/// (kształt ikony, nie tylko kolor).
 class _ModeOption extends StatelessWidget {
-  const _ModeOption({
-    required this.label,
-    required this.detail,
-    required this.selected,
-    required this.onTap,
-  });
+  const _ModeOption({required this.label, required this.detail, required this.selected, required this.onTap});
 
   final String label;
   final String detail;
@@ -237,19 +345,21 @@ class _ModeOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final side = selected
+        ? const BorderSide(color: SzColors.accent, width: SzSize.borderSelected)
+        : const BorderSide(color: SzColors.border, width: SzSize.border);
+
     return Semantics(
       button: true,
       selected: selected,
       label: 'Tryb energii: $label',
       excludeSemantics: true,
       child: Material(
-        color: SzColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: SzRadius.normalAll,
-          side: BorderSide(color: selected ? SzColors.accent : SzColors.border, width: SzSize.border),
-        ),
+        color: selected ? SzColors.accentSubtle : SzColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: SzRadius.normalAll, side: side),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          splashFactory: NoSplash.splashFactory,
           onTap: onTap,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: SzSize.touch),
@@ -282,6 +392,54 @@ class _ModeOption extends StatelessWidget {
   }
 }
 
+/// Wiersz z przełącznikiem: etykieta (i opis) po lewej, `Switch` po prawej, cel dotyku min. 56 dp.
+/// Dotknięcie całego wiersza przełącza. Własny `Material` (przezroczysty), bo wiersz leży na `Surface`.
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({required this.title, this.subtitle, required this.value, required this.onChanged});
+
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = this.subtitle;
+
+    return MergeSemantics(
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          splashFactory: NoSplash.splashFactory,
+          onTap: () => onChanged(!value),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: SzSize.touch),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: SzSpace.s16, vertical: SzSpace.s8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(title, style: SzText.body),
+                        if (subtitle != null) Text(subtitle, style: SzText.caption),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: SzSpace.s12),
+                  Switch(value: value, onChanged: onChanged),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Sekcja demo: wyraźnie oddzielona ramką i podpisana „Demo”.
 class _DemoSection extends ConsumerWidget {
   const _DemoSection({required this.status, required this.drive, required this.onDrive});
@@ -291,10 +449,10 @@ class _DemoSection extends ConsumerWidget {
   final ValueChanged<bool> onDrive;
 
   static String _fakeLabel(FakeVariant v) => switch (v) {
-        FakeVariant.badSignature => 'Zły podpis',
-        FakeVariant.unknownAuthor => 'Nieznany autor',
-        FakeVariant.unauthorized => 'Brak uprawnień',
-      };
+    FakeVariant.badSignature => 'Zły podpis',
+    FakeVariant.unknownAuthor => 'Nieznany autor',
+    FakeVariant.unauthorized => 'Brak uprawnień',
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -321,19 +479,13 @@ class _DemoSection extends ConsumerWidget {
               ),
             ),
             const Divider(),
-            SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: SzSpace.s16),
-              title: const Text('Odetnij serwer', style: SzText.body),
-              subtitle: const Text('Telefon działa tylko przez sąsiadów', style: SzText.caption),
+            _SwitchRow(
+              title: 'Odetnij serwer',
+              subtitle: 'Telefon działa tylko przez sąsiadów',
               value: status.serverCut,
-              onChanged: (v) => repo.setServerCut(v),
+              onChanged: repo.setServerCut,
             ),
-            SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: SzSpace.s16),
-              title: const Text('Symulacja jazdy po trasie (×20)', style: SzText.body),
-              value: drive,
-              onChanged: onDrive,
-            ),
+            _SwitchRow(title: 'Symulacja jazdy po trasie (×20)', value: drive, onChanged: onDrive),
             const Divider(),
             Padding(
               padding: const EdgeInsets.all(SzSpace.s16),
@@ -349,9 +501,9 @@ class _DemoSection extends ConsumerWidget {
                       variant: BigActionVariant.secondary,
                       onPressed: () {
                         repo.injectFake(v);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Wysłano fałszywkę: ${_fakeLabel(v).toLowerCase()}')),
-                        );
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text('Wysłano fałszywkę: ${_fakeLabel(v).toLowerCase()}')));
                       },
                     ),
                     const SizedBox(height: SzSpace.s8),
@@ -394,9 +546,9 @@ class _DemoSection extends ConsumerWidget {
                     label: 'Aktywacja demo',
                     icon: Icons.badge_outlined,
                     variant: BigActionVariant.secondary,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const DemoActivationScreen()),
-                    ),
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).push(MaterialPageRoute<void>(builder: (_) => const DemoActivationScreen())),
                   ),
                   const SizedBox(height: SzSpace.s8),
                   BigActionButton(
@@ -408,9 +560,7 @@ class _DemoSection extends ConsumerWidget {
                         context: context,
                         builder: (ctx) => AlertDialog(
                           title: const Text('Zresetować urządzenie?'),
-                          content: const Text(
-                            'Skasuje klucz i lokalny dziennik. Telefon wróci do roli mieszkańca.',
-                          ),
+                          content: const Text('Skasuje klucz i lokalny dziennik. Telefon wróci do roli mieszkańca.'),
                           actions: [
                             TextButton(
                               style: TextButton.styleFrom(minimumSize: const Size(SzSize.touch, SzSize.touch)),
@@ -465,6 +615,9 @@ class _AddressField extends StatefulWidget {
 }
 
 class _AddressFieldState extends State<_AddressField> {
+  /// Podpowiedź i błąd pod polem zawijają się zamiast ucinać.
+  static const int _messageMaxLines = 3;
+
   late final TextEditingController _c = TextEditingController(text: widget.initial);
   bool _edited = false;
   String? _error;
@@ -515,7 +668,9 @@ class _AddressFieldState extends State<_AddressField> {
         labelText: widget.label,
         hintText: widget.hint,
         helperText: _done ?? widget.helper,
+        helperMaxLines: _messageMaxLines,
         errorText: _error,
+        errorMaxLines: _messageMaxLines,
         suffixIcon: IconButton(
           tooltip: 'Zapisz: ${widget.label}',
           constraints: const BoxConstraints(minWidth: SzSize.touch, minHeight: SzSize.touch),
