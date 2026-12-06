@@ -76,6 +76,7 @@ SiteVM _siteVM(World w, SiteRt s, Viewer v) {
     avail: st?.avail,
     lacking: st?.lacking ?? const [],
     note: st?.note ?? '',
+    freePlaces: st?.freePlaces,
     info: st == null ? null : infoOf(w, st.meta),
     distanceM: v.pos == null ? null : distanceM(v.pos!, pos),
   );

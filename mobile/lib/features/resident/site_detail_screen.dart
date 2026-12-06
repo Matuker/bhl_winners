@@ -62,6 +62,12 @@ class _Body extends StatelessWidget {
           ),
         ),
         const SizedBox(height: SzSpace.s16),
+        if (site.freePlaces != null)
+          InfoRow(
+            label: 'Wolne miejsca',
+            icon: Icons.event_seat_outlined,
+            value: '${site.freePlaces}',
+          ),
         InfoRow(
           label: 'Czego brakuje',
           icon: Icons.inventory_2_outlined,

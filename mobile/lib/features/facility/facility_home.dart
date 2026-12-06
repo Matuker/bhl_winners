@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../contracts/models.dart';
 import '../../ui/ui.dart';
+import 'free_places_control.dart';
 
 /// Moja placówka (07 §6): stan jednym dotknięciem, „Czego brakuje” i notatka.
 class FacilityHome extends ConsumerStatefulWidget {
@@ -17,22 +18,29 @@ class _FacilityHomeState extends ConsumerState<FacilityHome> {
   final _note = TextEditingController();
   bool _noteLoaded = false;
   bool _noteDirty = false;
+  int? _pendingPlaces; // liczba wolnych miejsc zmieniona, a jeszcze niewysłana
+  SiteVM? _lastSite;
 
   @override
   void dispose() {
+    final s = _lastSite;
+    if (s != null && _pendingPlaces != null) _save(s);
     _note.dispose();
     super.dispose();
   }
 
-  Future<void> _save(SiteVM site, {Availability? avail, List<Product>? lacking}) {
+  Future<void> _save(SiteVM site, {Availability? avail, List<Product>? lacking, int? freePlaces}) {
     final a = avail ?? site.avail;
     if (a == null) return Future.value();
-    return ref.read(appRepositoryProvider).setMyStatus(a, lacking ?? site.lacking, _note.text.trim());
+    final places = freePlaces ?? _pendingPlaces ?? site.freePlaces;
+    _pendingPlaces = null; // oczekująca liczba idzie razem z tym zdarzeniem
+    return ref.read(appRepositoryProvider).setMyStatus(a, lacking ?? site.lacking, _note.text.trim(), freePlaces: places);
   }
 
   @override
   Widget build(BuildContext context) {
     final site = ref.watch(mySiteProvider).value;
+    _lastSite = site;
     if (site == null) {
       return const Padding(
         padding: EdgeInsets.all(SzSpace.s24),
@@ -71,6 +79,18 @@ class _FacilityHomeState extends ConsumerState<FacilityHome> {
           AgeTag.fromInfo(site.info!)
         else
           const Text('Stan nie był jeszcze podany.', style: SzText.caption),
+        if (site.kind == SiteKind.shelter || site.kind == SiteKind.hospital) ...[
+          const _Heading('Wolne miejsca'),
+          FreePlacesControl(
+            value: site.freePlaces,
+            enabled: hasStatus,
+            onPending: (n) => _pendingPlaces = n,
+            onCommit: (n) {
+              if (_pendingPlaces == null) return; // już wysłane razem z inną zmianą
+              _save(site, freePlaces: n);
+            },
+          ),
+        ],
         const _Heading('Czego brakuje'),
         if (!hasStatus)
           const Padding(

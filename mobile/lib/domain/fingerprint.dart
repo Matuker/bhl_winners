@@ -44,7 +44,7 @@ void _w(StringBuffer b, Object? v) {
     case SiteVM s:
       b.write('Site(${s.id}|${s.kind.index}|${s.name}|');
       _geo(b, s.pos);
-      b.write('|${s.contact}|${s.avail?.index}|${s.lacking.map((p) => p.index).join(',')}|${s.note}|');
+      b.write('|${s.contact}|${s.avail?.index}|${s.lacking.map((p) => p.index).join(',')}|${s.note}|${s.freePlaces}|');
       _info(b, s.info);
       b.write('|${s.distanceM})');
     case AnnouncementVM a:

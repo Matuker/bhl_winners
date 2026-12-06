@@ -156,6 +156,7 @@ class MockRepository implements AppRepository {
     Availability? avail,
     List<Product> lacking = const [],
     String note = '',
+    int? freePlaces,
     InfoVM? info,
   }) {
     final d = _siteData[id]!;
@@ -169,6 +170,7 @@ class MockRepository implements AppRepository {
       avail: avail,
       lacking: lacking,
       note: note,
+      freePlaces: freePlaces,
       info: info,
       distanceM: _distanceM(_myPos, pos),
     );
@@ -241,6 +243,7 @@ class MockRepository implements AppRepository {
       _site(6,
           avail: Availability.closed,
           note: 'Otwarcie o 18:00.',
+          freePlaces: 40,
           info: InfoVM(at: _ago(const Duration(minutes: 40)), authorLabel: 'Schronienie Torwar', via: Via.server)),
       _site(7,
           avail: Availability.open,
@@ -531,6 +534,7 @@ class MockRepository implements AppRepository {
       avail: avail,
       lacking: lacking,
       note: note,
+      freePlaces: freePlaces,
       info: _local('Szpital Praski'),
     );
     _mySite.set(updated);

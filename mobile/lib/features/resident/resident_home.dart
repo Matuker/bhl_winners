@@ -187,6 +187,10 @@ class _SiteCard extends StatelessWidget {
                 ),
                 const SizedBox(height: SzSpace.s12),
                 Align(alignment: Alignment.centerLeft, child: AvailabilityChip(availability: s.avail)),
+                if (s.freePlaces != null) ...[
+                  const SizedBox(height: SzSpace.s8),
+                  Text('Wolne miejsca: ${s.freePlaces}', style: SzText.bodyStrong),
+                ],
                 const SizedBox(height: SzSpace.s8),
                 if (s.info != null)
                   AgeTag.fromInfo(s.info!)
