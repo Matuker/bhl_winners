@@ -47,14 +47,14 @@ export function VehicleMarker({ vehicle, zoom }: { vehicle: Vehicle; zoom: numbe
   );
 }
 
-/** Szacowana pozycja pojazdu bez kontaktu: kształt znacznika pojazdu, obrys przerywany, dopisek „szacunek”. */
+/** Szacowana pozycja pojazdu bez kontaktu: kształt znacznika pojazdu, obrys przerywany, dopisek „oszacowanie”. */
 export function EstimateMarker({ vehicle }: { vehicle: Vehicle }) {
   return (
     <div className="flex items-center gap-1.5 rounded-md border border-dashed border-text bg-bg px-1.5 py-1 text-text select-none"
       title={`${vehicle.name}: szacowana pozycja na trasie, nie odczyt z urządzenia`}>
       <Icon icon={Truck} size={14} className="text-text" />
       <span className="text-[11px] font-semibold">{vehicle.name}</span>
-      <span className="text-[11px] text-muted">szacunek</span>
+      <span className="text-[11px] text-muted">oszacowanie</span>
     </div>
   );
 }
