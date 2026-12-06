@@ -27,11 +27,11 @@ class RoleDestination {
 }
 
 List<RoleDestination> destinationsFor(Role role) => switch (role) {
-      Role.driver => driverDestinations(),
-      Role.facility => facilityDestinations(),
-      Role.warehouse => warehouseDestinations(),
-      Role.resident => residentDestinations(),
-    };
+  Role.driver => driverDestinations(),
+  Role.facility => facilityDestinations(),
+  Role.warehouse => warehouseDestinations(),
+  Role.resident => residentDestinations(),
+};
 
 /// Etykiety, po których powłoka rozpoznaje zakładki (znaczniki, przełączanie z paska powiadomień).
 const kTabQueue = 'Kolejka';
@@ -45,68 +45,28 @@ final _announcements = RoleDestination(
 );
 
 List<RoleDestination> driverDestinations() => [
-      RoleDestination(label: 'Kolejka', icon: Icons.checklist_outlined, builder: (_) => const DriverHome()),
-      RoleDestination(
-        label: 'Mapa',
-        icon: Icons.map_outlined,
-        builder: (_) => const DriverMapScreen(),
-      ),
-      _announcements,
-    ];
+  RoleDestination(label: 'Kolejka', icon: Icons.checklist_outlined, builder: (_) => const DriverHome()),
+  RoleDestination(label: 'Mapa', icon: Icons.map_outlined, builder: (_) => const DriverMapScreen()),
+  _announcements,
+];
 
 List<RoleDestination> facilityDestinations() => [
-      RoleDestination(
-        label: 'Placówka',
-        icon: Icons.local_hospital_outlined,
-        builder: (_) => const FacilityHome(),
-      ),
-      RoleDestination(
-        label: 'Zgłoś',
-        icon: Icons.add_circle_outline,
-        builder: (_) => const ReportNeedScreen(),
-      ),
-      RoleDestination(
-        label: 'Zgłoszenia',
-        icon: Icons.timeline_outlined,
-        builder: (_) => const MyNeedsScreen(),
-      ),
-      RoleDestination(
-        label: 'Mapa',
-        icon: Icons.map_outlined,
-        builder: (_) => const ResidentHome(),
-      ),
-      _announcements,
-    ];
+  RoleDestination(label: 'Placówka', icon: Icons.local_hospital_outlined, builder: (_) => const FacilityHome()),
+  RoleDestination(label: 'Zgłoś', icon: Icons.add_circle_outline, builder: (_) => const ReportNeedScreen()),
+  RoleDestination(label: 'Zgłoszenia', icon: Icons.timeline_outlined, builder: (_) => const MyNeedsScreen()),
+  RoleDestination(label: 'Mapa', icon: Icons.map_outlined, builder: (_) => const ResidentHome()),
+  _announcements,
+];
 
 List<RoleDestination> warehouseDestinations() => [
-      RoleDestination(
-        label: 'Magazyn',
-        icon: Icons.warehouse_outlined,
-        builder: (_) => const WarehouseHome(),
-      ),
-      RoleDestination(
-        label: 'Inwentaryzacja',
-        icon: Icons.fact_check_outlined,
-        builder: (_) => const InventoryScreen(),
-      ),
-      RoleDestination(
-        label: 'Do wydania',
-        icon: Icons.outbox_outlined,
-        builder: (_) => const PickupsScreen(),
-      ),
-      _announcements,
-    ];
+  RoleDestination(label: 'Magazyn', icon: Icons.warehouse_outlined, builder: (_) => const WarehouseHome()),
+  RoleDestination(label: 'Inwentaryzacja', icon: Icons.fact_check_outlined, builder: (_) => const InventoryScreen()),
+  RoleDestination(label: 'Do wydania', icon: Icons.outbox_outlined, builder: (_) => const PickupsScreen()),
+  _announcements,
+];
 
 List<RoleDestination> residentDestinations() => [
-      RoleDestination(label: 'Mapa', icon: Icons.map_outlined, builder: (_) => const ResidentHome()),
-      RoleDestination(
-        label: 'Komunikaty',
-        icon: Icons.campaign_outlined,
-        builder: (_) => const AnnouncementsScreen(),
-      ),
-      RoleDestination(
-        label: 'Mój telefon',
-        icon: Icons.phone_android_outlined,
-        builder: (_) => const MyPhoneScreen(),
-      ),
-    ];
+  RoleDestination(label: 'Mapa', icon: Icons.map_outlined, builder: (_) => const ResidentHome()),
+  RoleDestination(label: 'Komunikaty', icon: Icons.campaign_outlined, builder: (_) => const AnnouncementsScreen()),
+  RoleDestination(label: 'Mój telefon', icon: Icons.phone_android_outlined, builder: (_) => const MyPhoneScreen()),
+];

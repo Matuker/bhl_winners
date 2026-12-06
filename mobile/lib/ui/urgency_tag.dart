@@ -4,7 +4,7 @@ import '../contracts/models.dart';
 import 'labels.dart';
 import 'tokens.dart';
 
-/// Pilność: zawsze ikona + słowo; kolor tylko dla krytycznej i wysokiej.
+/// Pilność: zawsze ikona + słowo, bez ramki; kolor tylko dla krytycznej i wysokiej.
 class UrgencyTag extends StatelessWidget {
   const UrgencyTag({super.key, required this.urgency});
 
@@ -13,17 +13,14 @@ class UrgencyTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = urgencyColor(urgency);
-    final strong = urgency == Urgency.critical || urgency == Urgency.high;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(urgencyIcon(urgency), size: 18, color: color),
-        const SizedBox(width: SzSpace.s4 + 2),
+        Icon(urgencyIcon(urgency), size: SzSize.iconSmall, color: color),
+        const SizedBox(width: SzSpace.s4),
         Flexible(
-          child: Text(
-            urgencyLabel(urgency),
-            style: (strong ? SzText.bodyStrong : SzText.body).copyWith(color: color),
-          ),
+          child: Text(urgencyLabel(urgency), style: SzText.labelStrong.copyWith(color: color)),
         ),
       ],
     );

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
-/// Nagłówek sekcji listy. Hierarchia rozmiarem i grubością, nie kolorem.
+/// Nagłówek sekcji listy: 14/w600 wersalikami ([SzText.sectionLabel]), żeby treść dominowała nad etykietą.
+/// Wersaliki robi komponent; [title] podaje się zwykłym zapisem (czytnik ekranu dostaje go bez zmian).
+/// Bez poziomego wcięcia: o odstępie od krawędzi decyduje rodzic.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.trailing});
 
@@ -11,18 +13,21 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final trailing = this.trailing;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(SzSpace.s16, SzSpace.s24, SzSpace.s16, SzSpace.s8),
+      padding: const EdgeInsets.only(top: SzSpace.s24, bottom: SzSpace.s8),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(title, style: SzText.title),
+              label: title,
+              excludeSemantics: true,
+              child: Text(title.toUpperCase(), style: SzText.sectionLabel),
             ),
           ),
-          if (trailing != null) ...[const SizedBox(width: SzSpace.s12), trailing!],
+          if (trailing != null) ...[const SizedBox(width: SzSpace.s12), trailing],
         ],
       ),
     );

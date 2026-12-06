@@ -5,14 +5,7 @@ import 'tokens.dart';
 /// Wiersz „etykieta + wartość”, opcjonalnie z ikoną i dodatkiem (np. `AgeTag`) pod wartością.
 /// Układ pionowy, żeby przy większej skali tekstu nic się nie ucinało.
 class InfoRow extends StatelessWidget {
-  const InfoRow({
-    super.key,
-    required this.label,
-    required this.value,
-    this.icon,
-    this.footer,
-    this.onTap,
-  });
+  const InfoRow({super.key, required this.label, required this.value, this.icon, this.footer, this.onTap});
 
   final String label;
   final String value;
@@ -24,6 +17,8 @@ class InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final footer = this.footer;
+    final onTap = this.onTap;
     final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: SzSpace.s16, vertical: SzSpace.s12),
       child: Row(
@@ -43,13 +38,14 @@ class InfoRow extends StatelessWidget {
                 Text(label, style: SzText.caption),
                 const SizedBox(height: SzSpace.s4),
                 Text(value, style: SzText.body),
-                if (footer != null) ...[const SizedBox(height: SzSpace.s4), footer!],
+                if (footer != null) ...[const SizedBox(height: SzSpace.s4), footer],
               ],
             ),
           ),
         ],
       ),
     );
+
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: SzSize.touch),
       child: onTap == null ? content : InkWell(onTap: onTap, child: content),

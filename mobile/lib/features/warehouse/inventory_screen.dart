@@ -38,10 +38,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   }
 
   void _reset() => setState(() {
-        _product = null;
-        _digits = '';
-        _saved = false;
-      });
+    _product = null;
+    _digits = '';
+    _saved = false;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -53,44 +53,37 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
         onContinue: _reset,
       );
     }
+
     final stock = ref.watch(myStockProvider).value ?? const <StockVM>[];
     final product = _product;
     if (product == null) return _picker(stock);
 
     final current = stock.where((s) => s.product == product).map((s) => s.qty).firstOrNull;
+
     return Column(
       children: [
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(SzSpace.s16),
             children: [
-              Row(
+              // Wąski ekran: „Zmień produkt” schodzi pod tytuł zamiast łamać słowo w tytule.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(child: Text('Inwentaryzacja', style: SzText.headline)),
+                  const Text('Inwentaryzacja', style: SzText.headline),
                   TextButton(
-                    style: TextButton.styleFrom(minimumSize: const Size(SzSize.touch, SzSize.touch)),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(SzSize.touch, SzSize.touch),
+                      splashFactory: NoSplash.splashFactory,
+                    ),
                     onPressed: _reset,
                     child: const Text('Zmień produkt'),
                   ),
                 ],
               ),
               const SizedBox(height: SzSpace.s8),
-              Row(
-                children: [
-                  Icon(productIcon(product), size: SzSize.icon),
-                  const SizedBox(width: SzSpace.s12),
-                  Expanded(child: Text(productLabel(product), style: SzText.title)),
-                ],
-              ),
-              Text('${productUnit(product)}${current == null ? '' : ' · w systemie: $current'}', style: SzText.caption),
-              const SizedBox(height: SzSpace.s16),
-              Surface(
-                child: Semantics(
-                  liveRegion: true,
-                  label: 'Nowy stan',
-                  child: Text(_digits.isEmpty ? '—' : _digits, style: SzText.display, textAlign: TextAlign.center),
-                ),
-              ),
+              _Readout(product: product, digits: _digits, current: current),
               const SizedBox(height: SzSpace.s16),
               _Keypad(onDigit: _press, onBackspace: _back),
             ],
@@ -98,11 +91,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
         ),
         Padding(
           padding: const EdgeInsets.all(SzSpace.s16),
-          child: BigActionButton(
-            label: 'Zapisz',
-            icon: Icons.save_outlined,
-            onPressed: _digits.isEmpty ? null : _save,
-          ),
+          child: BigActionButton(label: 'Zapisz', icon: Icons.save_outlined, onPressed: _digits.isEmpty ? null : _save),
         ),
       ],
     );
@@ -119,6 +108,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
         LayoutBuilder(
           builder: (context, c) {
             final w = (c.maxWidth - SzSpace.s8) / 2;
+
             return Wrap(
               spacing: SzSpace.s8,
               runSpacing: SzSpace.s8,
@@ -146,41 +136,113 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   }
 }
 
+/// Odczyt wpisywanej wartości: produkt, nowy stan dużą liczbą (tabelarycznie) i stan w systemie do porównania.
+class _Readout extends StatelessWidget {
+  const _Readout({required this.product, required this.digits, required this.current});
+
+  final Product product;
+  final String digits;
+
+  /// Stan w systemie; brak = produktu jeszcze nie ma w magazynie.
+  final int? current;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = this.current;
+
+    return Surface(
+      tone: SurfaceTone.raised,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(productIcon(product), size: SzSize.icon, color: SzColors.textSecondary),
+              const SizedBox(width: SzSpace.s12),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: productLabel(product), style: SzText.title),
+                      TextSpan(text: '  ${productUnit(product)}', style: SzText.caption),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: SzSpace.s16),
+          ExcludeSemantics(child: Text('Nowy stan'.toUpperCase(), style: SzText.sectionLabel)),
+          Semantics(
+            liveRegion: true,
+            label: 'Nowy stan',
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                digits.isEmpty ? '—' : digits,
+                style: digits.isEmpty ? SzText.display.copyWith(color: SzColors.textDim) : SzText.display,
+              ),
+            ),
+          ),
+          if (current != null) Text('W systemie: $current', style: SzText.caption),
+        ],
+      ),
+    );
+  }
+}
+
+/// Klawiatura numeryczna 3 × 4: cyfry, „0” i „Usuń cyfrę”. Klawisze o celu dotyku 56 dp.
 class _Keypad extends StatelessWidget {
   const _Keypad({required this.onDigit, required this.onBackspace});
 
   final ValueChanged<String> onDigit;
   final VoidCallback onBackspace;
 
+  static const List<List<String>> _digitRows = [
+    ['1', '2', '3'],
+    ['4', '5', '6'],
+    ['7', '8', '9'],
+  ];
+
   @override
   Widget build(BuildContext context) {
-    Widget key(String d) => _Key(label: d, onTap: () => onDigit(d));
-    Widget row(List<Widget> keys) => Padding(
-          padding: const EdgeInsets.only(bottom: SzSpace.s8),
-          child: Row(
-            children: [
-              for (var i = 0; i < keys.length; i++) ...[
-                if (i > 0) const SizedBox(width: SzSpace.s8),
-                Expanded(child: keys[i]),
-              ],
-            ],
-          ),
-        );
     return Column(
+      spacing: SzSpace.s8,
       children: [
-        row([key('1'), key('2'), key('3')]),
-        row([key('4'), key('5'), key('6')]),
-        row([key('7'), key('8'), key('9')]),
-        row([
-          const SizedBox(height: SzSize.touch),
-          key('0'),
-          _Key(icon: Icons.backspace_outlined, semantic: 'Usuń cyfrę', onTap: onBackspace),
-        ]),
+        ..._digitRows.map(
+          (row) => _KeyRow(
+            keys: row.map((d) => _Key(label: d, onTap: () => onDigit(d))).toList(),
+          ),
+        ),
+        _KeyRow(
+          keys: [
+            const SizedBox(height: SzSize.touch),
+            _Key(label: '0', onTap: () => onDigit('0')),
+            _Key(icon: Icons.backspace_outlined, semantic: 'Usuń cyfrę', onTap: onBackspace),
+          ],
+        ),
       ],
     );
   }
 }
 
+/// Rząd klawiszy równej szerokości.
+class _KeyRow extends StatelessWidget {
+  const _KeyRow({required this.keys});
+
+  final List<Widget> keys;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      spacing: SzSpace.s8,
+      children: keys.map((key) => Expanded(child: key)).toList(),
+    );
+  }
+}
+
+/// Klawisz: cyfra albo ikona. Dotykowy element: powierzchnia z ramką jak kafel produktu.
 class _Key extends StatelessWidget {
   const _Key({this.label, this.icon, this.semantic, required this.onTap});
 
@@ -191,6 +253,8 @@ class _Key extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final label = this.label;
+
     return Semantics(
       button: true,
       label: semantic ?? label,
@@ -203,11 +267,15 @@ class _Key extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: SzColors.surfaceRaised,
           onTap: onTap,
           child: SizedBox(
             height: SzSize.touch,
             child: Center(
-              child: label != null ? Text(label!, style: SzText.number) : Icon(icon, size: SzSize.icon),
+              child: label != null
+                  ? Text(label, style: SzText.number)
+                  : Icon(icon, size: SzSize.icon, color: SzColors.text),
             ),
           ),
         ),

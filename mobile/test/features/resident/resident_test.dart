@@ -167,8 +167,16 @@ void main() {
       final map = tester.widget<SztafetaMap>(find.byType(SztafetaMap));
       expect(map.obstructions, isNotEmpty);
       expect(map.obstructions.map((o) => o.edgeId), containsAll(expected.map((o) => o.edgeId)));
-      expect(find.text('Utrudnienia na drogach'), findsOneWidget);
-      // panel pod mapą ma ograniczoną wysokość: pierwszy wiersz jest zbudowany, reszta po przewinięciu
+
+      // Mapa jest pełnoekranowa; lista utrudnień leży w widoku „Lista”, pod punktami.
+      await tester.tap(find.text('Lista'));
+      await tester.pump();
+      await tester.pump();
+      await tester.scrollUntilVisible(_obstructionsHeader, 300, scrollable: find.byType(Scrollable).last);
+      expect(_obstructionsHeader, findsOneWidget);
+      // Nagłówek jest przy dolnej krawędzi: wiersze pod nim wjeżdżają po jeszcze jednym przewinięciu.
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -400));
+      await tester.pump();
       expect(expected.any((o) => find.text(obstructionKindLabel(o.kind)).evaluate().isNotEmpty), isTrue);
       expect(find.byType(CredibilityBar), findsWidgets);
       expect(tester.takeException(), isNull);
@@ -188,7 +196,7 @@ void main() {
       );
       _allowKnownMapAgeOverflow(tester);
       expect(tester.widget<SztafetaMap>(find.byType(SztafetaMap)).obstructions, isEmpty);
-      expect(find.text('Utrudnienia na drogach'), findsNothing);
+      expect(_obstructionsHeader, findsNothing);
       expect(find.byType(CredibilityBar), findsNothing);
     });
 
@@ -198,12 +206,15 @@ void main() {
       await tester.tap(find.text('Lista'));
       await tester.pump();
       await tester.pump();
-      await tester.scrollUntilVisible(find.text('Utrudnienia na drogach'), 300, scrollable: find.byType(Scrollable).last);
-      expect(find.text('Utrudnienia na drogach'), findsOneWidget);
+      await tester.scrollUntilVisible(_obstructionsHeader, 300, scrollable: find.byType(Scrollable).last);
+      expect(_obstructionsHeader, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
 }
+
+/// Nagłówek sekcji utrudnień (`SectionHeader` pokazuje tytuł wersalikami).
+final _obstructionsHeader = find.byWidgetPredicate((w) => w is SectionHeader && w.title == 'Utrudnienia na drogach');
 
 /// Znana, niezależna od utrudnień usterka mapy: etykieta wieku przy znaczniku punktu
 /// przy skali 1,3 wystaje o 3,2 px (lib/map/sztafeta_map.dart:352). Test jej nie maskuje poza tym jednym wyjątkiem.

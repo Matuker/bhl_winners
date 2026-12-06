@@ -66,25 +66,33 @@ class _WarehouseHomeState extends ConsumerState<WarehouseHome> {
       children: [
         const Text('Mój magazyn', style: SzText.headline),
         const SizedBox(height: SzSpace.s12),
-        if (stock.isNotEmpty) HqReachBanner(stock: stock, sync: sync),
-        const SizedBox(height: SzSpace.s12),
         if (stock.isEmpty)
-          const Text('Brak produktów w magazynie. Wpisz pierwszy stan w zakładce „Inwentaryzacja”.', style: SzText.body)
-        else
-          for (final s in stock) ...[
-            _StockCard(
-              stock: s,
-              qty: _pending[s.product] ?? s.qty,
-              onMinus: () => _bump(s, -1),
-              onPlus: () => _bump(s, 1),
+          const StateNotice(
+            icon: Icons.inventory_2_outlined,
+            text: 'Brak produktów w magazynie. Wpisz pierwszy stan w zakładce „Inwentaryzacja”.',
+          )
+        else ...[
+          HqReachBanner(stock: stock, sync: sync),
+          const SizedBox(height: SzSpace.s16),
+          ...stock.map(
+            (s) => Padding(
+              padding: const EdgeInsets.only(bottom: SzSpace.s8),
+              child: _StockCard(
+                stock: s,
+                qty: _pending[s.product] ?? s.qty,
+                onMinus: () => _bump(s, -1),
+                onPlus: () => _bump(s, 1),
+              ),
             ),
-            const SizedBox(height: SzSpace.s8),
-          ],
+          ),
+        ],
       ],
     );
   }
 }
 
+/// Karta produktu: stan dużą liczbą z „− / +”, pod nią zarezerwowane i dostępne (liczby tabelaryczne),
+/// wiek wpisu i stan dotarcia do sztabu (ikona i słowo).
 class _StockCard extends StatelessWidget {
   const _StockCard({required this.stock, required this.qty, required this.onMinus, required this.onPlus});
 
@@ -96,38 +104,83 @@ class _StockCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final available = qty - stock.reserved;
+    final name = productLabel(stock.product);
+
     return Surface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(productIcon(stock.product), size: SzSize.icon),
+              Icon(productIcon(stock.product), size: SzSize.icon, color: SzColors.textSecondary),
               const SizedBox(width: SzSpace.s12),
-              Expanded(child: Text(productLabel(stock.product), style: SzText.title)),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: name, style: SzText.title),
+                      TextSpan(text: '  ${productUnit(stock.product)}', style: SzText.caption),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
-          Text(productUnit(stock.product), style: SzText.caption),
           const SizedBox(height: SzSpace.s12),
           Row(
             children: [
-              StockStepButton(icon: Icons.remove, tooltip: 'Odejmij 1: ${productLabel(stock.product)}', onPressed: qty > 0 ? onMinus : null),
+              StockStepButton(icon: Icons.remove, tooltip: 'Odejmij 1: $name', onPressed: qty > 0 ? onMinus : null),
               Expanded(
                 child: Semantics(
-                  label: 'Stan ${productLabel(stock.product)}: $qty',
-                  child: Text('$qty', style: SzText.display, textAlign: TextAlign.center),
+                  label: 'Stan $name: $qty',
+                  child: ExcludeSemantics(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('$qty', style: SzText.display, textAlign: TextAlign.center),
+                    ),
+                  ),
                 ),
               ),
-              StockStepButton(icon: Icons.add, tooltip: 'Dodaj 1: ${productLabel(stock.product)}', onPressed: onPlus),
+              StockStepButton(icon: Icons.add, tooltip: 'Dodaj 1: $name', onPressed: onPlus),
             ],
           ),
           const SizedBox(height: SzSpace.s12),
-          Text('Zarezerwowane: ${stock.reserved}', style: SzText.body),
-          Text('Dostępne: $available', style: SzText.bodyStrong),
-          const SizedBox(height: SzSpace.s8),
+          Wrap(
+            spacing: SzSpace.s24,
+            runSpacing: SzSpace.s8,
+            children: [
+              _StockFigure(label: 'Zarezerwowane', value: stock.reserved),
+              _StockFigure(label: 'Dostępne', value: available, strong: true),
+            ],
+          ),
+          const SizedBox(height: SzSpace.s12),
+          StockReachLine(reached: stock.reachedHqAt != null),
+          const SizedBox(height: SzSpace.s4),
           AgeTag.fromInfo(stock.info),
-          if (stock.reachedHqAt == null)
-            const Text('Czeka na łączność ze sztabem', style: SzText.caption),
+        ],
+      ),
+    );
+  }
+}
+
+/// Liczba pod stanem: etykieta nad wartością (cyfry tabelaryczne). Główna ([strong]) jaśniejsza i grubsza.
+class _StockFigure extends StatelessWidget {
+  const _StockFigure({required this.label, required this.value, this.strong = false});
+
+  final String label;
+  final int value;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: '$label: $value',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: SzText.label),
+          Text('$value', style: strong ? SzText.title : SzText.title.copyWith(color: SzColors.textSecondary)),
         ],
       ),
     );

@@ -4,15 +4,12 @@ import '../contracts/models.dart';
 import 'labels.dart';
 import 'tokens.dart';
 
-/// Kafel produktu: ikona + nazwa. Dotykowy, gdy podano `onTap`; zaznaczony ma akcent.
+/// Kafel produktu: ikona + nazwa. Dotykowy, gdy podano `onTap`.
+/// Zaznaczony: tło [SzColors.accentSubtle], ramka akcentu 2 dp i znacznik „check” w miejscu
+/// ikony rodzaju (nie tylko kolor). Znacznik nie zabiera szerokości nazwie, więc w wąskiej
+/// kolumnie (360 dp, skala tekstu 1,3) nazwa nie łamie się w środku słowa.
 class ProductTile extends StatelessWidget {
-  const ProductTile({
-    super.key,
-    required this.product,
-    this.selected = false,
-    this.onTap,
-    this.caption,
-  });
+  const ProductTile({super.key, required this.product, this.selected = false, this.onTap, this.caption});
 
   final Product product;
   final bool selected;
@@ -23,29 +20,32 @@ class ProductTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = selected ? SzColors.accent : SzColors.border;
+    final caption = this.caption;
+    final label = productLabel(product);
+    final side = selected
+        ? const BorderSide(color: SzColors.accent, width: SzSize.borderSelected)
+        : const BorderSide(color: SzColors.border, width: SzSize.border);
+
     return Semantics(
       button: onTap != null,
       selected: selected,
-      label: productLabel(product),
+      label: caption == null ? label : '$label, $caption',
+      onTap: onTap,
       excludeSemantics: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: SzSize.bigAction),
         child: Material(
-          color: SzColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: SzRadius.normalAll,
-            side: BorderSide(color: borderColor, width: selected ? 2 : SzSize.border),
-          ),
+          color: selected ? SzColors.accentSubtle : SzColors.surface,
+          shape: RoundedRectangleBorder(borderRadius: SzRadius.normalAll, side: side),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: SzSpace.s12, vertical: SzSpace.s12),
+              padding: const EdgeInsets.all(SzSpace.s12),
               child: Row(
                 children: [
                   Icon(
-                    productIcon(product),
+                    selected ? Icons.check_circle : productIcon(product),
                     size: SzSize.icon,
                     color: selected ? SzColors.accent : SzColors.text,
                   ),
@@ -55,8 +55,8 @@ class ProductTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(productLabel(product), style: SzText.bodyStrong),
-                        if (caption != null) Text(caption!, style: SzText.caption),
+                        Text(label, style: SzText.bodyStrong),
+                        if (caption != null) Text(caption, style: SzText.caption),
                       ],
                     ),
                   ),
