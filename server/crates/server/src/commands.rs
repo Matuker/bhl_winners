@@ -472,5 +472,15 @@ fn obstruction(core: &mut Core, req: &PanelReq) -> ApiResult<Value> {
         lat_e5: (mlat * 1e5).round() as i32,
         lon_e5: (mlon * 1e5).round() as i32,
     }));
+    let what = match kind {
+        pb::ObstructionKind::Blocked => "droga zablokowana",
+        pb::ObstructionKind::Flooded => "zalanie",
+        pb::ObstructionKind::BridgeOut => "most wyłączony",
+        pb::ObstructionKind::Accident => "wypadek",
+        pb::ObstructionKind::Debris => "gruz na drodze",
+        _ => "utrudnienie",
+    };
+    let pass = if passable { "przejezdne" } else { "nieprzejezdne" };
+    core.push_feed(dto::FeedLevel::Warn, format!("Sztab zgłosił utrudnienie: {what} ({pass}); trafia do telefonów i planisty."), None);
     Ok(json!({"edge_id": edge_id}))
 }

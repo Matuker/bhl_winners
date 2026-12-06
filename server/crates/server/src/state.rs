@@ -198,6 +198,9 @@ struct Survivors {
     floors: BTreeMap<AuthorId, u64>,
     /// Oczekujące prośby o rolę.
     pending: Vec<EnrollmentRow>,
+    /// Polecenia operatora z panelu (komunikaty, utrudnienia sztabu), jeszcze nieprzeterminowane.
+    /// Ani scenariusz, ani symulator ich nie wydają, więc reset demo nie powinien ich kasować.
+    operator: Vec<Payload>,
 }
 
 /// Nazwa przyczyny odrzucenia, taka jak pole w `Stats.rejected`.
@@ -429,6 +432,15 @@ impl Core {
         });
         let mut revokes: Vec<(u64, Payload)> = Vec::new();
         let mut events: Vec<StoredEvent> = Vec::new();
+        let hq_author = self.hq.author_id();
+        let now = now_ms();
+        let mut operator: Vec<(u64, Payload)> = Vec::new();
+        self.node.store.replay(&mut |e| {
+            let live = e.v.ttl_s == 0 || e.received_ms + u64::from(e.v.ttl_s) * 1000 > now;
+            if e.v.author == hq_author && live && matches!(e.v.payload, Payload::Announcement(_) | Payload::Obstruction(_)) {
+                operator.push((e.v.seq, e.v.payload.clone()));
+            }
+        });
         self.node.store.replay(&mut |e| match &e.v.payload {
             Payload::KeyRevoked(r) => {
                 if AuthorId::try_from(r.author.as_slice()).is_ok_and(|a| real.contains(&a)) {
@@ -441,6 +453,7 @@ impl Core {
         });
         grants.sort_by_key(|g| g.0);
         revokes.sort_by_key(|g| g.0);
+        operator.sort_by_key(|g| g.0);
         // `have()` zawiera też dotychczasowe granice, więc granice tylko rosną.
         let floors = self
             .node
@@ -457,6 +470,7 @@ impl Core {
             events,
             floors,
             pending: self.enrollments.list()?,
+            operator: operator.into_iter().map(|g| g.1).collect(),
         })
     }
 
@@ -508,6 +522,10 @@ impl Core {
             self.node.store.insert(&e.v, e.via, e.received_ms)?;
         }
         for p in keep.revokes {
+            self.node.emit(&hq, p, now);
+        }
+        // Komunikaty i utrudnienia sztabu od nowa (nowe numery, więc dotrą też do telefonów).
+        for p in keep.operator {
             self.node.emit(&hq, p, now);
         }
         tracing::info!(
