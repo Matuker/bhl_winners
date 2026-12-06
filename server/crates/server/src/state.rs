@@ -5,7 +5,7 @@
 
 // Część publicznego API jest przeznaczona dla paczki R7 i nie jest jeszcze używana.
 
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -69,6 +69,8 @@ pub enum PanelRoute {
     KeyRevoke,
     Announcement,
     DemoReset,
+    DemoSnapshot,
+    DemoRestore,
     DemoInjectFake,
 }
 
@@ -91,6 +93,8 @@ impl PanelRoute {
             PanelRoute::KeyRevoke => "keys/revoke",
             PanelRoute::Announcement => "announcements",
             PanelRoute::DemoReset => "demo/reset",
+            PanelRoute::DemoSnapshot => "demo/snapshot",
+            PanelRoute::DemoRestore => "demo/restore",
             PanelRoute::DemoInjectFake => "demo/inject-fake",
         }
     }
@@ -362,7 +366,7 @@ impl Core {
 
     /// Gdy dziennik pusty: zdarzenia startowe ze scenariusza.
     /// Potem odtwarza zaufanie i `World` z dziennika.
-    fn load_journal(&mut self) -> anyhow::Result<()> {
+    pub(crate) fn load_journal(&mut self) -> anyhow::Result<()> {
         if !self.node.store.has_events() {
             self.emit_seeds();
         }
@@ -399,7 +403,7 @@ impl Core {
 
     /// Autorzy demo: sztab i klucze wyprowadzone z `keypair_for` dla podmiotów scenariusza
     /// (tożsamości ze zdarzeń startowych oraz firmy, pojazdy i punkty). Reszta to urządzenia prawdziwe.
-    fn demo_authors(&self) -> HashSet<AuthorId> {
+    pub(crate) fn demo_authors(&self) -> HashSet<AuthorId> {
         let sc = &self.scenario;
         let mut set = HashSet::from([self.hq.author_id()]);
         for (_, _, p) in seed_events(sc) {
@@ -418,6 +422,56 @@ impl Core {
             set.insert(self.keypair_for(Role::Warehouse, s.id).author_id());
         }
         set
+    }
+
+    /// Pojazdy, którym wolno przydzielać zlecenia. Bez `--real-drivers-only`: wszystkie pojazdy scenariusza.
+    /// Z flagą: tylko te, dla których istnieje ważne (nadane, nieunieważnione) `KeyGrant` roli kierowcy
+    /// z kluczem spoza kluczy demo, czyli prawdziwy telefon, któremu sztab nadał kierowcę.
+    pub fn eligible_vehicle_ids(&self) -> BTreeSet<u32> {
+        let all = self.scenario.vehicles.iter().map(|v| v.id);
+        if !self.cfg.real_drivers_only {
+            return all.collect();
+        }
+        let demo = self.demo_authors();
+        let hq = self.hq.author_id();
+        // Przy kilku nadaniach tego samego klucza obowiązuje najniższy numer sztabu (jak w `Trust`).
+        let mut grants: HashMap<AuthorId, (u64, Role, u32)> = HashMap::new();
+        let mut revoked: HashSet<AuthorId> = HashSet::new();
+        self.node.store.replay(&mut |e| {
+            if e.v.author != hq {
+                return;
+            }
+            match &e.v.payload {
+                Payload::KeyGrant(g) => {
+                    let Ok(role) = Role::try_from(g.role) else { return };
+                    let a = sz_core::author_of(&g.pubkey);
+                    if grants.get(&a).is_none_or(|old| e.v.seq < old.0) {
+                        grants.insert(a, (e.v.seq, role, g.subject_id));
+                    }
+                }
+                Payload::KeyRevoked(r) => {
+                    if let Ok(a) = AuthorId::try_from(r.author.as_slice()) {
+                        revoked.insert(a);
+                    }
+                }
+                _ => {}
+            }
+        });
+        let real: BTreeSet<u32> = grants
+            .iter()
+            .filter(|(a, (_, role, _))| *role == Role::Driver && !demo.contains(*a) && !revoked.contains(*a))
+            .map(|(_, (_, _, subject))| *subject)
+            .collect();
+        all.filter(|id| real.contains(id)).collect()
+    }
+
+    /// Pojazdy wykluczone z planowania, ofert i propozycji (puste, gdy flagi nie ma).
+    pub fn ineligible_vehicle_ids(&self) -> Vec<u32> {
+        if !self.cfg.real_drivers_only {
+            return Vec::new();
+        }
+        let ok = self.eligible_vehicle_ids();
+        self.scenario.vehicles.iter().map(|v| v.id).filter(|id| !ok.contains(id)).collect()
     }
 
     /// Zbiera to, co musi przeżyć `demo/reset` (patrz `Survivors`).
@@ -478,17 +532,9 @@ impl Core {
         })
     }
 
-    /// Dla `POST /api/demo/reset`: czyści dziennik i prośby o rolę, ładuje scenariusz od nowa.
-    /// Podpowiedź planu, feed i liczniki są zerowane; lista urządzeń zostaje.
-    ///
-    /// Urządzenia prawdziwe (klucz inny niż sztabu i kluczy demo) przeżywają reset: ich oczekujące
-    /// prośby, nadane role (sztab nadaje je od nowa) i własne zdarzenia. Numeracja sztabu i autorów
-    /// demo nie wraca do 1: zapamiętane granice (`seq_floors`) podnoszą numery nowych zdarzeń nad
-    /// wszystko, co telefony mogły już dostać, a stare zdarzenia z numerami w granicy są ignorowane.
-    pub fn reset_journal(&mut self) -> anyhow::Result<()> {
-        let keep = self.collect_survivors()?;
-        let ids = self.max_ids();
-        // Zwolnienie uchwytu do pliku (Windows nie pozwala usunąć otwartego pliku).
+    /// Usuwa plik dziennika (z `-wal` i `-shm`) i otwiera pusty. Wcześniej zwalnia uchwyty (Windows nie pozwala
+    /// usunąć otwartego pliku); tabela próśb o rolę jest po tym pusta w pamięci i trzeba ją otworzyć od nowa.
+    pub(crate) fn wipe_storage(&mut self) -> anyhow::Result<()> {
         self.node.store = Box::new(sz_sync::MemStore::new());
         self.enrollments = EnrollStore::open_in_memory()?;
         for suffix in ["", "-wal", "-shm"] {
@@ -500,6 +546,20 @@ impl Core {
             }
         }
         self.node.store = Box::new(SqliteStore::open(&self.cfg.db)?);
+        Ok(())
+    }
+
+    /// Dla `POST /api/demo/reset`: czyści dziennik i prośby o rolę, ładuje scenariusz od nowa.
+    /// Podpowiedź planu, feed i liczniki są zerowane; lista urządzeń zostaje.
+    ///
+    /// Urządzenia prawdziwe (klucz inny niż sztabu i kluczy demo) przeżywają reset: ich oczekujące
+    /// prośby, nadane role (sztab nadaje je od nowa) i własne zdarzenia. Numeracja sztabu i autorów
+    /// demo nie wraca do 1: zapamiętane granice (`seq_floors`) podnoszą numery nowych zdarzeń nad
+    /// wszystko, co telefony mogły już dostać, a stare zdarzenia z numerami w granicy są ignorowane.
+    pub fn reset_journal(&mut self) -> anyhow::Result<()> {
+        let keep = self.collect_survivors()?;
+        let ids = self.max_ids();
+        self.wipe_storage()?;
         // Granice przed jakimkolwiek zapisem, żeby żadne nowe zdarzenie nie dostało starego numeru.
         for (author, floor) in &keep.floors {
             self.node.store.raise_seq_floor(*author, *floor)?;

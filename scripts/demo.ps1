@@ -1,4 +1,5 @@
-# Pelne demo bez telefonow: serwer + panel + symulowane telefony w petli (profil demo).
+# Pokaz na prawdziwych telefonach: serwer + panel; zlecenia ida tylko do kierowcow z nadana rola na telefonie.
+# -Sim: zamiast tego pelne demo bez telefonow (symulowane telefony w petli, profil demo).
 # Czeka, az GET /v1/bootstrap zwroci 200, i wypisuje adresy.
 # Zatrzymanie: docker compose --profile demo down   (czysty start, kasuje dziennik: docker compose down -v)
 # Parametry: -Port (port hosta sztabu, domyslnie 8080), -PortDispatch (spedycja, 8081), -PortTopology (topologia, 8082), -WaitSeconds (domyslnie 300), -NoBuild.
@@ -9,7 +10,8 @@ param(
     [int]$PortDispatch = 8081,
     [int]$PortTopology = 8082,
     [int]$WaitSeconds = 300,
-    [switch]$NoBuild
+    [switch]$NoBuild,
+    [switch]$Sim
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
@@ -19,8 +21,15 @@ $env:SZ_PORT_DISPATCH = "$PortDispatch"
 $env:SZ_PORT_TOPOLOGY = "$PortTopology"
 $composeArgs = @('compose')
 if ($env:SZ_COMPOSE_PROJECT) { $composeArgs += @('-p', $env:SZ_COMPOSE_PROJECT) }
-$composeArgs += @('--profile', 'demo', 'up', '-d')
+if ($Sim) {
+    # Symulator gra kierowcow demo, wiec serwer musi przydzielac zlecenia takze im.
+    $env:SZ_REAL_DRIVERS_ONLY = "false"
+    $composeArgs += @("--profile", "demo", "up", "-d")
+} else {
+    $composeArgs += @("up", "-d")
+}
 if (-not $NoBuild) { $composeArgs += '--build' }
+if (-not $Sim) { $composeArgs += "server" }
 & docker @composeArgs
 if ($LASTEXITCODE -ne 0) { Write-Host "docker compose up zakonczylo sie kodem $LASTEXITCODE"; exit $LASTEXITCODE }
 

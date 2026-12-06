@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use axum::body::Bytes;
 use axum::extract::rejection::BytesRejection;
-use axum::extract::{FromRequestParts, Query, RawPathParams, State};
+use axum::extract::{DefaultBodyLimit, FromRequestParts, Query, RawPathParams, State};
 use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{any, get, post, MethodRouter};
@@ -17,6 +17,9 @@ use crate::ws::ws_handler;
 
 /// Nagłówek wskazujący aktora: `hq` albo `carrier:<id>` (spec 05 §3).
 pub const ACTOR_HEADER: &str = "x-actor";
+
+/// Największe ciało `POST /api/demo/restore` (migawka z dziennikiem całego stanu).
+const RESTORE_BODY_LIMIT: usize = 256 * 1024 * 1024;
 
 impl Actor {
     pub fn parse(s: &str) -> Option<Actor> {
@@ -65,6 +68,9 @@ pub fn router() -> Router<AppHandle> {
         .route("/api/keys/revoke", cmd_post(PanelRoute::KeyRevoke))
         .route("/api/announcements", cmd_post(PanelRoute::Announcement))
         .route("/api/demo/reset", cmd_post(PanelRoute::DemoReset))
+        .route("/api/demo/snapshot", cmd_get(PanelRoute::DemoSnapshot))
+        // Migawka ma tysiące zdarzeń: limit ciała większy niż domyślne 2 MB.
+        .route("/api/demo/restore", cmd_post(PanelRoute::DemoRestore).layer(DefaultBodyLimit::max(RESTORE_BODY_LIMIT)))
         .route("/api/demo/inject-fake", cmd_post(PanelRoute::DemoInjectFake))
         // Nieznane ścieżki API dostają błąd w formacie JSON, a nie pliki statyczne.
         .route("/api/{*reszta}", any(api_not_found))
@@ -105,7 +111,7 @@ async fn forward(
     let req = PanelReq { actor, route, id, query, body };
     let extra = app.ask(|reply| Cmd::Panel { req, reply }).await??;
     // `GET /api/stock/sources` zwraca samą tablicę `StockSource[]` (spec 05 §3).
-    if route == PanelRoute::StockSources {
+    if matches!(route, PanelRoute::StockSources | PanelRoute::DemoSnapshot) {
         return Ok(Json(extra).into_response());
     }
     Ok(ok_response(extra))

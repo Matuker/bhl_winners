@@ -19,6 +19,7 @@ function Invoke-Dc {
 }
 function Invoke-E2e {
     $env:SZ_PORT = "$E2EPort"
+    $env:SZ_REAL_DRIVERS_ONLY = "false" # symulator w E2E jezdzi kierowcami demo
     & docker compose -p "$Project-e2e" --profile test @args | Out-Host
     return $LASTEXITCODE
 }

@@ -8,6 +8,10 @@
 #   docker compose run --rm data | apk                 dane map | APK do dist/
 #   docker compose down -v                             czysty start
 #
+# UWAGA: serwer startuje z --real-drivers-only (zmienna SZ_REAL_DRIVERS_ONLY, domyślnie true): zlecenia idą tylko do
+# kierowców z prawdziwym telefonem. Profile sim/e2e sterują kierowcami demo, więc wymagają serwera BEZ tej flagi:
+#   SZ_REAL_DRIVERS_ONLY=false docker compose --profile demo up   (scripts/test.* ustawiają ją same dla E2E)
+#
 # Katalogi budowania (target, rejestr cargo, node_modules, pub-cache) leżą na wolumenach
 # nazwanych, nie na podmontowanym repo (Windows).
 
@@ -51,6 +55,10 @@ services:
       - "/app/data"
       - "--web"
       - "/app/web/dist"
+      # Zlecenia tylko do pojazdów z kierowcą na prawdziwym telefonie (spec 05 §1). Do pokazu z symulatorem
+      # (profil demo) uruchom z SZ_REAL_DRIVERS_ONLY=false.
+      - "--real-drivers-only"
+      - "${SZ_REAL_DRIVERS_ONLY:-true}"
 
   sim:
     profiles: ["demo"]

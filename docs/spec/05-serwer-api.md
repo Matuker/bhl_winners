@@ -22,6 +22,7 @@ Konfiguracja (flagi albo zmienne środowiskowe):
 | `--web` | `web/dist` | korzeń zbudowanego panelu; serwer wybiera podkatalog `sztab`, `spedycja` albo `topologia` zależnie od portu |
 | `--demo-timeouts` | `true` | krótkie czasy ofert i dublowania |
 | `--auto-reoffer` | `true` | automatyczna oferta do kolejnego przewoźnika |
+| `--real-drivers-only` (`SZ_REAL_DRIVERS_ONLY`) | `false` | zlecenia, oferty i propozycje tylko dla pojazdów, którym sztab nadał kierowcę z prawdziwym telefonem (klucz spoza kluczy demo, nadanie nieunieważnione); bez takiego pojazdu potrzeby zostają nieprzydzielone z powodem „Brak kierowcy z telefonem”, a ręczne „Zleć przewóz” i „Zdubluj” kończą się `409 brak_kierowcy`. `docker-compose.yml` włącza ją domyślnie; symulator (`sim`, `e2e`) jeździ kierowcami demo i wymaga serwera bez niej |
 | `--planner-ms` | `1500` | limit planisty |
 
 ## 2. Endpointy dla urządzeń (protobuf)
@@ -61,6 +62,8 @@ Aktora wskazuje nagłówek `X-Actor`: `hq` albo `carrier:<id>`. W MVP nie ma log
 | `POST /api/keys/revoke` | `{author}` | `KeyRevoked` |
 | `POST /api/announcements` | `{text, alarm}` | `Announcement` |
 | `POST /api/demo/reset` | — | czyści dziennik i ładuje scenariusz od nowa; urządzenia z prawdziwym kluczem (nie sztabu i nie demo) zachowują oczekujące prośby, nadane role (sztab nadaje je od nowa) i własne zdarzenia, a numeracja sztabu i kluczy demo nie wraca do 1 (granice numeracji, rozdz. 03, sekcja 8) |
+| `GET /api/demo/snapshot` | — | tylko sztab; zwraca dokument migawki (nie `{ok}`): `{format: "sztafeta-snapshot", version: 1, saved_at_ms, scenario, events: [{event_b64, via, received_ms}], seq_floors: {autor: n}, id_floors: {order, offer, proposal}, enrollments: [{code, pubkey, label, requested_at_ms}], summary: {events, orders, needs_open, real_devices}}`. `event_b64` to podpisane zdarzenie (`SignedEvent` z rozdz. 03, protobuf) w base64, w kolejności dziennika; `summary` jest tylko informacją |
+| `POST /api/demo/restore` | dokument migawki | tylko sztab; sprawdza `format`, `version`, nazwę scenariusza i weryfikację każdego zdarzenia względem korzenia zaufania sztabu (błąd: `400 zla_migawka`, stan nietknięty), potem czyści dziennik jak `demo/reset`, wstawia zdarzenia dosłownie (ten sam autor, numer, czas i TTL), przywraca oczekujące prośby o rolę i podnosi granice: dla każdego autora znanego przed przywróceniem (sztab, klucze demo i urządzenia prawdziwe) granica numeracji = max(najwyższy numer w dzienniku, dotychczasowa granica, granica z migawki), a numery zleceń, ofert i propozycji = max(dotychczasowe, z migawki). Zdarzenia z okresu testów, które telefon wyśle ponownie, są po cichu ignorowane. Odpowiedź: `{ok: true, events, real_devices, pending_enrollments}`; ciało może mieć do 256 MB |
 | `POST /api/demo/inject-fake` | `{variant: "bad_sig" \| "unknown_author" \| "unauthorized"}` | serwer sam poddaje fałszywkę własnej weryfikacji (do pokazu w panelu) |
 
 Odpowiedź na polecenie: `200 {ok: true}` albo `4xx {ok: false, error: "kod", message: "po polsku"}`. Wynik polecenia widać w następnym stanie z WebSocket.

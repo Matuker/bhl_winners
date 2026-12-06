@@ -72,6 +72,17 @@ pub fn handle_panel(core: &mut Core, req: PanelReq) -> ApiResult<Value> {
             core.push_feed(dto::FeedLevel::Info, "Dziennik wyczyszczony; scenariusz załadowany od nowa.", None);
             Ok(Value::Null)
         }
+        DemoSnapshot => {
+            hq(&req)?;
+            crate::migawka::snapshot(core)
+        }
+        DemoRestore => {
+            hq(&req)?;
+            let out = crate::migawka::restore(core, &req.body)?;
+            orchestrator::on_start(core);
+            core.push_feed(dto::FeedLevel::Info, "Przywrócono stan z migawki.", None);
+            Ok(out)
+        }
         DemoInjectFake => inject_fake(core, &req),
     }
 }
@@ -206,6 +217,7 @@ fn order_create(core: &mut Core, req: &PanelReq) -> ApiResult<Value> {
             None => return Err(ApiError::conflict("brak_towaru", "Żaden inny magazyn nie ma wolnego towaru w tej ilości.")),
         }
     }
+    offers::ensure_real_driver_exists(core)?;
     let order_id = core.max_ids().order + 1;
     let now = core.now();
     core.emit_hq(Payload::Order(pb::OrderSet {

@@ -78,6 +78,9 @@ fn plan_item(core: &Core, key: &str) -> Option<ItemOut> {
 /// Podpowiedź planu bywa starsza niż stan świata (plan przelicza się po 300 ms ciszy). Zatwierdzenie
 /// sprawdza więc bieżącą dostępność pojazdu i nie wystawia oferty pojazdowi wyłączonemu po policzeniu planu.
 fn vehicle_unavailable(core: &Core, item: &ItemOut) -> Option<String> {
+    if core.ineligible_vehicle_ids().contains(&item.vehicle_id) {
+        return Some(format!("Pojazd {} nie ma kierowcy z telefonem; przelicz plan.", vehicle_name(core, item.vehicle_id)));
+    }
     let available = core.world.vehicle(item.vehicle_id).is_none_or(|v| v.available);
     (!available).then(|| format!("Pojazd {} jest niedostępny; podpowiedź planu jest nieaktualna, przelicz plan.", vehicle_name(core, item.vehicle_id)))
 }
@@ -304,6 +307,9 @@ pub fn answer_offer(core: &mut Core, actor: Actor, offer_id: u32, accept: bool) 
     if state != Some(dto::OrderState::Offered) {
         return Err(ApiError::conflict("zlecenie_nieaktualne", "Zlecenie nie czeka już na odpowiedź na tę ofertę."));
     }
+    if accept && core.ineligible_vehicle_ids().contains(&offer.vehicle) {
+        return Err(ApiError::conflict("brak_kierowcy", format!("Pojazd {} nie ma już kierowcy z telefonem; zlecenie nie może do niego trafić.", vehicle_name(core, offer.vehicle))));
+    }
     let kp = core.keypair_for(Role::Dispatcher, offer.carrier);
     core.emit(
         &kp,
@@ -394,6 +400,7 @@ pub fn duplicate_order(core: &mut Core, order_id: u32) -> ApiResult<()> {
         return Err(ApiError::new(axum::http::StatusCode::SERVICE_UNAVAILABLE, "brak_grafu", "Brak grafu drogowego: nie można policzyć drugiego pojazdu."));
     };
 
+    ensure_real_driver_exists(core)?;
     // Problem z tym jednym zleceniem odmrożonym: pojazdy z propozycją wykluczone, inne firmy też.
     struct Rec(std::cell::RefCell<Vec<(f64, f64)>>);
     impl sz_domain::TravelTimes for Rec {
@@ -408,13 +415,14 @@ pub fn duplicate_order(core: &mut Core, order_id: u32) -> ApiResult<()> {
     let key = format!("order:{order_id}");
     let live: Vec<u32> = o.live_vehicles().into_iter().collect();
     let unavailable: Vec<u32> = core.world.scenario().vehicles.iter().filter(|v| core.world.vehicle(v.id).is_some_and(|r| !r.available)).map(|v| v.id).collect();
+    let ineligible = core.ineligible_vehicle_ids();
     let carriers: Vec<u32> = core.world.scenario().carriers.iter().map(|c| c.id).filter(|c| Some(*c) != o.carrier).collect();
     let Some(oi) = problem.orders.iter_mut().find(|x| x.key == key) else {
         return Err(ApiError::conflict("poza_planem", "Zlecenia nie ma w problemie planisty."));
     };
     oi.frozen = None;
     oi.prev = None;
-    oi.banned_vehicles = live.iter().chain(unavailable.iter()).copied().collect();
+    oi.banned_vehicles = live.iter().chain(unavailable.iter()).chain(ineligible.iter()).copied().collect();
     oi.banned_carriers = carriers;
     for v in &mut problem.vehicles {
         v.committed.retain(|s| s.order_key != key);
@@ -440,4 +448,12 @@ pub fn duplicate_order(core: &mut Core, order_id: u32) -> ApiResult<()> {
             Err(ApiError::conflict("brak_pojazdu", format!("Nie ma drugiego pojazdu tej firmy: {reason}.")))
         }
     }
+}
+
+/// Z flagą `--real-drivers-only` ręczne zlecenie i dublowanie wymagają choć jednego pojazdu z kierowcą z telefonem.
+pub fn ensure_real_driver_exists(core: &Core) -> ApiResult<()> {
+    if core.cfg.real_drivers_only && core.eligible_vehicle_ids().is_empty() {
+        return Err(ApiError::conflict("brak_kierowcy", crate::orchestrator::NO_REAL_DRIVER));
+    }
+    Ok(())
 }

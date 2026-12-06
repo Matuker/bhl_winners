@@ -17,6 +17,10 @@ Wymagany jest tylko Docker (Docker Desktop na Windows 11).
 
 Skróty z oczekiwaniem na gotowość serwera i wypisaniem adresów: `scripts/demo.sh` (Linux, macOS, Git Bash) i `scripts/demo.ps1` (Windows PowerShell 5.1).
 
+**Zlecenia tylko dla prawdziwych kierowców.** `docker compose up` startuje serwer z `--real-drivers-only` (zmienna `SZ_REAL_DRIVERS_ONLY`, domyślnie `true`): zlecenia trafiają tylko do pojazdów, którym sztab nadał kierowcę na prawdziwym telefonie. Symulator (`--profile demo`) jeździ kierowcami demo, więc uruchamiaj go z `SZ_REAL_DRIVERS_ONLY=false`.
+
+**Stan przed testami.** Po zarejestrowaniu telefonów: `scripts/stan.sh zapisz` (Windows: `scripts\stan.ps1 zapisz`) zapisuje migawkę całego stanu serwera, a `scripts/stan.sh przywroc <plik>` po testach przywraca dokładnie ten stan, z rolami telefonów. Szczegóły i ograniczenia: `docs/spec/11-demo-i-prezentacja.md`.
+
 Panel to trzy osobne aplikacje, każda na własnym porcie, podawane przez ten sam serwer (inny port hosta: `SZ_PORT`, `SZ_PORT_DISPATCH`, `SZ_PORT_TOPOLOGY`, np. `SZ_PORT=9080 docker compose up`):
 
 | Aplikacja | Adres |

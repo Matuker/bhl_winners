@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
-# Pełne demo bez telefonów: serwer + panel + symulowane telefony w pętli (profil demo).
+# Pokaz na prawdziwych telefonach: serwer + panel; zlecenia idą tylko do kierowców z nadaną rolą na telefonie.
+# SZ_SIM=1: zamiast tego pełne demo bez telefonów (symulowane telefony w pętli, profil demo).
 # Czeka, aż GET /v1/bootstrap zwróci 200, i wypisuje adresy. Zatrzymanie: docker compose --profile demo down
 # Czysty start (kasuje dziennik): docker compose down -v
 # Zmienne: SZ_PORT (port hosta sztabu, domyślnie 8080), SZ_PORT_DISPATCH (spedycja, 8081), SZ_PORT_TOPOLOGY (topologia, 8082), SZ_WAIT_S (limit oczekiwania, domyślnie 300), SZ_COMPOSE_PROJECT (nazwa projektu compose; opcjonalnie).
@@ -12,7 +13,13 @@ port_topology="${SZ_PORT_TOPOLOGY:-8082}"
 wait_s="${SZ_WAIT_S:-300}"
 
 export SZ_PORT="$port" SZ_PORT_DISPATCH="$port_dispatch" SZ_PORT_TOPOLOGY="$port_topology"
-docker compose ${SZ_COMPOSE_PROJECT:+-p "$SZ_COMPOSE_PROJECT"} --profile demo up --build -d "$@"
+if [ "${SZ_SIM:-0}" = "1" ]; then
+  # Symulator gra kierowców demo, więc serwer musi przydzielać zlecenia także im.
+  export SZ_REAL_DRIVERS_ONLY=false
+  docker compose ${SZ_COMPOSE_PROJECT:+-p "$SZ_COMPOSE_PROJECT"} --profile demo up --build -d "$@"
+else
+  docker compose ${SZ_COMPOSE_PROJECT:+-p "$SZ_COMPOSE_PROJECT"} up --build -d "$@" server
+fi
 
 url="http://localhost:${port}/v1/bootstrap"
 echo "Czekam na ${url} (do ${wait_s} s)..."

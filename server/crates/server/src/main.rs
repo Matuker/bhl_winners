@@ -10,6 +10,7 @@ mod enroll;
 mod error;
 mod http_panel;
 mod http_sync;
+mod migawka;
 mod offers;
 mod orchestrator;
 mod state;
@@ -88,7 +89,7 @@ async fn main() -> anyhow::Result<()> {
 
     let cfg = Config::parse();
     tracing::info!(
-        "start sz-server: nasłuch {} / {} / {}, dziennik {}, dane {}, panel {}, czasy demo: {}, auto-oferta: {}, limit planisty: {} ms",
+        "start sz-server: nasłuch {} / {} / {}, dziennik {}, dane {}, panel {}, czasy demo: {}, auto-oferta: {}, tylko prawdziwi kierowcy: {}, limit planisty: {} ms",
         cfg.listen,
         cfg.listen_dispatch,
         cfg.listen_topology,
@@ -97,6 +98,7 @@ async fn main() -> anyhow::Result<()> {
         cfg.web.display(),
         cfg.demo_timeouts,
         cfg.auto_reoffer,
+        cfg.real_drivers_only,
         cfg.planner_ms
     );
     let mut listeners = Vec::new();

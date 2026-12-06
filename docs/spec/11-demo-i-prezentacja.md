@@ -49,6 +49,17 @@ Układ jest dobrany pod blokadę mostu: szpital po prawej stronie Wisły, najlep
 
 Przygotowane na wypadek awarii: nagranie tego przebiegu oraz `docker compose --profile demo up` odtwarzający go na symulatorze. O tym, czy i który fragment pokazujemy z nagrania albo symulatora zamiast na żywo, decydujesz Ty — orkiestrator przedstawia stan po próbach (rozdz. 09, sekcja 9).
 
+### Stan przed testami: zapis i przywrócenie
+
+Gdy prawdziwe telefony mają już role, a potem chcemy je testować bez psucia stanu, zapisujemy migawkę i po testach z niej wracamy:
+
+1. Zarejestruj telefony (`POST /v1/enroll`) i nadaj im role w panelu sztabu.
+2. `scripts/stan.sh zapisz` (Windows: `scripts\stan.ps1 zapisz`); plik trafia do `data/snapshots/stan-<data>.json`, skrypt drukuje podsumowanie (zdarzenia, zlecenia, otwarte potrzeby, urządzenia prawdziwe).
+3. Testujemy: potrzeby, zlecenia, dostawy, utrudnienia, zmiany stanów magazynu.
+4. `scripts/stan.sh przywroc <plik>` (Windows: `scripts\stan.ps1 przywroc <plik>`; `-y` / `-Yes` pomija pytanie). Serwer wraca do stanu z zapisu (`/api/state` jak w `sz-sim check-state`: bez `rev`, `now_ms`, planu, kanału, urządzeń i liczników bajtów), telefony zachowują role, numeracja zdarzeń i zleceń rośnie dalej ponad wszystko z testów.
+
+Ograniczenie: telefony mają własne lokalne dzienniki, więc po przywróceniu telefon może nadal pokazywać pozycje z okresu testów (własne potrzeby, zlecenia, komunikaty), dopóki nie wyczyścimy danych aplikacji. Serwer takich zdarzeń nie przyjmuje ani nie rozsyła dalej. Spec: rozdz. 05, `GET /api/demo/snapshot` i `POST /api/demo/restore`.
+
 ## 4. Konspekt prezentacji (5 minut)
 
 | Czas | Slajd | Treść |

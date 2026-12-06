@@ -81,7 +81,9 @@ fn trigger_of(p: &Payload) -> Option<&'static str> {
 
 /// Zgłasza zdarzenie; jeśli jest istotne dla planu, uruchamia odliczanie 300 ms.
 pub fn note_payload(core: &mut Core, p: &Payload) {
-    if let Some(t) = trigger_of(p) {
+    // Nadanie roli kierowcy zmienia, które pojazdy są dostępne dla planisty (tylko z flagą).
+    let t = trigger_of(p).or_else(|| (core.cfg.real_drivers_only && matches!(p, Payload::KeyGrant(_))).then_some("Zmiana danych"));
+    if let Some(t) = t {
         mark_dirty(core, t);
     }
 }
@@ -199,7 +201,8 @@ fn start_plan(core: &mut Core) {
     let now = now_ms();
     let rec = PointRecorder::default();
     let params = planner_params(core);
-    let problem = core.world.planning_problem_with_prev(now, &rec, &params, &core.orch.prev);
+    let mut problem = core.world.planning_problem_with_prev(now, &rec, &params, &core.orch.prev);
+    restrict_to_real_drivers(core, &mut problem);
     let points = rec.0.take();
     let blocked = core.world.blocked_edges(now);
     let tx = core.tx.clone();
@@ -263,7 +266,12 @@ fn finish_plan(core: &mut Core, r: PlanReady) {
     core.orch.route_lines = r.route_lines;
     let keys: BTreeSet<&str> = r.plan.items.iter().filter(|i| !i.frozen).map(|i| i.order_key.as_str()).collect();
     core.plan_approved.retain(|k| keys.contains(k.as_str()));
-    let plan = r.plan;
+    let mut plan = r.plan;
+    if core.cfg.real_drivers_only && core.eligible_vehicle_ids().is_empty() {
+        for u in &mut plan.unassigned {
+            u.reason = NO_REAL_DRIVER.to_string();
+        }
+    }
     core.plan = Some(plan);
     core.touch();
     // Reguła `auto_reoffer` działa tylko na planie liczonym już po ostatniej zmianie.
@@ -281,5 +289,24 @@ pub fn order_id_of(key: &str) -> Option<u32> {
     match parse_key(key)? {
         ItemKey::Order(id) => Some(id),
         ItemKey::Need(_) => None,
+    }
+}
+
+/// Powód nieprzydziału, gdy z flagą `--real-drivers-only` żaden pojazd nie ma kierowcy z telefonem.
+pub const NO_REAL_DRIVER: &str = "Brak kierowcy z telefonem (żaden pojazd nie ma nadanego kierowcy)";
+
+/// Z flagą `--real-drivers-only` wolne zlecenia nie mogą trafić do pojazdów bez prawdziwego kierowcy.
+/// Pojazdy zostają w problemie (mogą mieć zamrożoną pracę), ale są wykluczone dla wolnych zleceń.
+fn restrict_to_real_drivers(core: &Core, problem: &mut Problem) {
+    let banned = core.ineligible_vehicle_ids();
+    if banned.is_empty() {
+        return;
+    }
+    for o in problem.orders.iter_mut().filter(|o| o.frozen.is_none()) {
+        for v in &banned {
+            if !o.banned_vehicles.contains(v) {
+                o.banned_vehicles.push(*v);
+            }
+        }
     }
 }

@@ -32,6 +32,10 @@ pub struct Config {
     /// Automatyczna oferta do kolejnego przewoźnika.
     #[arg(long, env = "SZ_AUTO_REOFFER", default_value_t = true, action = ArgAction::Set)]
     pub auto_reoffer: bool,
+    /// Zlecenia trafiają tylko do pojazdów z kierowcą na prawdziwym telefonie (klucz spoza kluczy demo,
+    /// rola nadana przez sztab). Domyślnie wyłączone: demo i symulator jeżdżą kierowcami demo.
+    #[arg(long, env = "SZ_REAL_DRIVERS_ONLY", default_value_t = false, action = ArgAction::Set)]
+    pub real_drivers_only: bool,
     /// Limit planisty w ms.
     #[arg(long, env = "SZ_PLANNER_MS", default_value_t = 1500)]
     pub planner_ms: u32,
