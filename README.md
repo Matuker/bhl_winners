@@ -28,7 +28,6 @@ SZ_REAL_DRIVERS_ONLY=false docker compose --profile demo up   # serwer, panel i 
 |---|---|
 | Sztab centralny | http://localhost:8080 |
 | Spedycja | http://localhost:8081 |
-| Topologia (na projektor) | http://localhost:8082 |
 
 Sam serwer do pracy z prawdziwymi telefonami: `docker compose up`. APK na Androida: `docker compose --profile tools run --rm apk` (wynik w `dist/sztafeta.apk`). Szczegóły: [DOKUMENTACJA.md, sekcja 7](DOKUMENTACJA.md#7-uruchomienie).
 

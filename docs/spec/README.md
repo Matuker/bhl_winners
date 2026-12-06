@@ -2,7 +2,7 @@
 
 Szczegółowy opis systemu dla osób, które chcą zrozumieć lub rozwijać kod. Przegląd całości: [../../DOKUMENTACJA.md](../../DOKUMENTACJA.md), skrót w jednym pliku: [../OVERVIEW.md](../OVERVIEW.md).
 
-Źródła: `ARKA — opis systemu.md` (zasady projektowe są wiążące) i `Zadanie-SW.pdf`.
+Źródła: [`docs/discussions/ARKA — opis systemu.md`](../discussions/ARKA%20—%20opis%20systemu.md) (zasady projektowe są wiążące) i `Zadanie-SW.pdf`.
 
 ## Rozdziały
 
