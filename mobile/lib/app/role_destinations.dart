@@ -33,6 +33,17 @@ List<RoleDestination> destinationsFor(Role role) => switch (role) {
       Role.resident => residentDestinations(),
     };
 
+/// Etykiety, po których powłoka rozpoznaje zakładki (znaczniki, przełączanie z paska powiadomień).
+const kTabQueue = 'Kolejka';
+const kTabMap = 'Mapa';
+const kTabAnnouncements = 'Komunikaty';
+
+final _announcements = RoleDestination(
+  label: kTabAnnouncements,
+  icon: Icons.campaign_outlined,
+  builder: (_) => const AnnouncementsScreen(),
+);
+
 List<RoleDestination> driverDestinations() => [
       RoleDestination(label: 'Kolejka', icon: Icons.checklist_outlined, builder: (_) => const DriverHome()),
       RoleDestination(
@@ -40,6 +51,7 @@ List<RoleDestination> driverDestinations() => [
         icon: Icons.map_outlined,
         builder: (_) => const DriverMapScreen(),
       ),
+      _announcements,
     ];
 
 List<RoleDestination> facilityDestinations() => [
@@ -63,6 +75,7 @@ List<RoleDestination> facilityDestinations() => [
         icon: Icons.map_outlined,
         builder: (_) => const ResidentHome(),
       ),
+      _announcements,
     ];
 
 List<RoleDestination> warehouseDestinations() => [
@@ -81,6 +94,7 @@ List<RoleDestination> warehouseDestinations() => [
         icon: Icons.outbox_outlined,
         builder: (_) => const PickupsScreen(),
       ),
+      _announcements,
     ];
 
 List<RoleDestination> residentDestinations() => [

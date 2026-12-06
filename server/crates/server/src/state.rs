@@ -178,6 +178,8 @@ pub struct Core {
     pub devices: BTreeMap<String, dto::DeviceInfo>,
     pub stats: dto::Stats,
     pub enrollments: EnrollStore,
+    /// Numery zleceń, ofert i propozycji sprzed ostatniego `demo/reset` (order, offer, proposal).
+    pub id_floor: (u32, u32, u32),
     pub rev: u64,
     dirty: bool,
     /// Stan orkiestracji (liczniki odroczeń, cache tras, pamięć podpowiedzi).
@@ -200,7 +202,7 @@ struct Survivors {
     pending: Vec<EnrollmentRow>,
     /// Polecenia operatora z panelu (komunikaty, utrudnienia sztabu), jeszcze nieprzeterminowane.
     /// Ani scenariusz, ani symulator ich nie wydają, więc reset demo nie powinien ich kasować.
-    operator: Vec<Payload>,
+    operator: Vec<StoredEvent>,
 }
 
 /// Nazwa przyczyny odrzucenia, taka jak pole w `Stats.rejected`.
@@ -272,6 +274,7 @@ impl Core {
         let store = SqliteStore::open(&cfg.db)
             .map_err(|e| anyhow::anyhow!("nie można otworzyć dziennika {}: {e}", cfg.db.display()))?;
         let enrollments = EnrollStore::open(&cfg.db)?;
+        let id_floor = enrollments.id_floors()?;
 
         let device = {
             let h = Sha256::digest([hq.public().as_slice(), b"sztafeta-server"].concat());
@@ -332,6 +335,7 @@ impl Core {
             devices: BTreeMap::new(),
             stats: dto::Stats::default(),
             enrollments,
+            id_floor,
             rev: 0,
             dirty: true,
             orch: orchestrator::Orch::default(),
@@ -434,11 +438,11 @@ impl Core {
         let mut events: Vec<StoredEvent> = Vec::new();
         let hq_author = self.hq.author_id();
         let now = now_ms();
-        let mut operator: Vec<(u64, Payload)> = Vec::new();
+        let mut operator: Vec<StoredEvent> = Vec::new();
         self.node.store.replay(&mut |e| {
             let live = e.v.ttl_s == 0 || e.received_ms + u64::from(e.v.ttl_s) * 1000 > now;
             if e.v.author == hq_author && live && matches!(e.v.payload, Payload::Announcement(_) | Payload::Obstruction(_)) {
-                operator.push((e.v.seq, e.v.payload.clone()));
+                operator.push(e.clone());
             }
         });
         self.node.store.replay(&mut |e| match &e.v.payload {
@@ -453,7 +457,7 @@ impl Core {
         });
         grants.sort_by_key(|g| g.0);
         revokes.sort_by_key(|g| g.0);
-        operator.sort_by_key(|g| g.0);
+        operator.sort_by_key(|e| e.v.seq);
         // `have()` zawiera też dotychczasowe granice, więc granice tylko rosną.
         let floors = self
             .node
@@ -470,7 +474,7 @@ impl Core {
             events,
             floors,
             pending: self.enrollments.list()?,
-            operator: operator.into_iter().map(|g| g.1).collect(),
+            operator,
         })
     }
 
@@ -483,6 +487,7 @@ impl Core {
     /// wszystko, co telefony mogły już dostać, a stare zdarzenia z numerami w granicy są ignorowane.
     pub fn reset_journal(&mut self) -> anyhow::Result<()> {
         let keep = self.collect_survivors()?;
+        let ids = self.max_ids();
         // Zwolnienie uchwytu do pliku (Windows nie pozwala usunąć otwartego pliku).
         self.node.store = Box::new(sz_sync::MemStore::new());
         self.enrollments = EnrollStore::open_in_memory()?;
@@ -502,6 +507,9 @@ impl Core {
         self.node.clock = Default::default();
         self.enrollments = EnrollStore::open(&self.cfg.db)?;
         self.enrollments.clear()?;
+        // Numery zleceń, ofert i propozycji rosną dalej: stare odpowiedzi kierowców nie mogą trafić w nowe zlecenia.
+        self.id_floor = (ids.order, ids.offer, ids.proposal);
+        self.enrollments.set_id_floors(ids.order, ids.offer, ids.proposal)?;
         for row in &keep.pending {
             self.enrollments.restore(row)?;
         }
@@ -524,9 +532,10 @@ impl Core {
         for p in keep.revokes {
             self.node.emit(&hq, p, now);
         }
-        // Komunikaty i utrudnienia sztabu od nowa (nowe numery, więc dotrą też do telefonów).
-        for p in keep.operator {
-            self.node.emit(&hq, p, now);
+        // Komunikaty i utrudnienia sztabu wracają dosłownie (ten sam numer, czas i TTL): telefon,
+        // który ma je sprzed resetu, nie dostaje ich drugi raz, a czas życia się nie odnawia.
+        for e in &keep.operator {
+            self.node.store.insert(&e.v, e.via, e.received_ms)?;
         }
         tracing::info!(
             "reset dziennika: zachowano {} zdarzeń urządzeń prawdziwych i {} oczekujących próśb",
@@ -537,6 +546,16 @@ impl Core {
     }
 
     // ── pomocnicze dla R7 ──
+
+    /// Najwyższe wydane numery zleceń, ofert i propozycji: z dziennika albo sprzed resetu.
+    pub fn max_ids(&self) -> sz_domain::MaxIds {
+        let m = self.world.max_ids();
+        sz_domain::MaxIds {
+            order: m.order.max(self.id_floor.0),
+            offer: m.offer.max(self.id_floor.1),
+            proposal: m.proposal.max(self.id_floor.2),
+        }
+    }
 
     pub fn now(&self) -> u64 {
         now_ms()

@@ -69,9 +69,34 @@ impl EnrollStore {
                 pubkey BLOB NOT NULL,
                 label TEXT NOT NULL,
                 requested_at_ms INTEGER NOT NULL
-            );",
+            );
+            CREATE TABLE IF NOT EXISTS id_floors (kind TEXT PRIMARY KEY, floor INTEGER NOT NULL);",
         )?;
         Ok(EnrollStore { conn })
+    }
+
+    /// Najwyższe numery zleceń, ofert i propozycji wydane przed ostatnim `demo/reset`.
+    /// Reset czyści dziennik, ale numery nie mogą wrócić do 1: telefony i przywrócone zdarzenia
+    /// urządzeń prawdziwych nadal odwołują się do starych numerów.
+    pub fn id_floors(&self) -> anyhow::Result<(u32, u32, u32)> {
+        let get = |kind: &str| -> anyhow::Result<u32> {
+            let v: Option<i64> = self
+                .conn
+                .query_row("SELECT floor FROM id_floors WHERE kind = ?1", params![kind], |r| r.get(0))
+                .optional()?;
+            Ok(v.unwrap_or(0) as u32)
+        };
+        Ok((get("order")?, get("offer")?, get("proposal")?))
+    }
+
+    pub fn set_id_floors(&mut self, order: u32, offer: u32, proposal: u32) -> anyhow::Result<()> {
+        for (kind, floor) in [("order", order), ("offer", offer), ("proposal", proposal)] {
+            self.conn.execute(
+                "INSERT OR REPLACE INTO id_floors (kind, floor) VALUES (?1, ?2)",
+                params![kind, i64::from(floor)],
+            )?;
+        }
+        Ok(())
     }
 
     /// Tymczasowy zbiór w pamięci (na czas podmiany pliku dziennika).
@@ -80,7 +105,8 @@ impl EnrollStore {
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS enrollments (
                 code TEXT PRIMARY KEY, pubkey BLOB NOT NULL, label TEXT NOT NULL, requested_at_ms INTEGER NOT NULL
-            );",
+            );
+            CREATE TABLE IF NOT EXISTS id_floors (kind TEXT PRIMARY KEY, floor INTEGER NOT NULL);",
         )?;
         Ok(EnrollStore { conn })
     }

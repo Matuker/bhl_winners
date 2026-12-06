@@ -206,7 +206,7 @@ fn order_create(core: &mut Core, req: &PanelReq) -> ApiResult<Value> {
             None => return Err(ApiError::conflict("brak_towaru", "Żaden inny magazyn nie ma wolnego towaru w tej ilości.")),
         }
     }
-    let order_id = core.world.max_ids().order + 1;
+    let order_id = core.max_ids().order + 1;
     let now = core.now();
     core.emit_hq(Payload::Order(pb::OrderSet {
         order_id,

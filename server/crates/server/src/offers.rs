@@ -108,7 +108,7 @@ pub fn approve_key(core: &mut Core, key: &str) -> Approved {
             if avail < n.qty {
                 return Approved::Refused(format!("W magazynie {} jest tylko {} j.ł. wolnych (potrzeba {}).", item.source_site, avail, n.qty));
             }
-            let order_id = core.world.max_ids().order + 1;
+            let order_id = core.max_ids().order + 1;
             let (author, seq) = nid.split_once('-').unwrap_or(("", "0"));
             let urgency = urgency_at(n.depletes_at_ms, now, n.life_threat);
             core.emit_hq(Payload::Order(pb::OrderSet {
@@ -179,7 +179,7 @@ pub fn approve_key(core: &mut Core, key: &str) -> Approved {
 fn issue_offer(core: &mut Core, order_id: u32, from_site: u32, item: &ItemOut) -> u32 {
     let now = core.now();
     let urgency = core.world.order_dto(order_id, now).map(|o| o.urgency).unwrap_or(dto::Urgency::Normal);
-    let offer_id = core.world.max_ids().offer + 1;
+    let offer_id = core.max_ids().offer + 1;
     core.emit_hq(Payload::OfferIssued(pb::OfferIssued {
         offer_id,
         order_id,
@@ -274,7 +274,7 @@ fn add_proposal(core: &mut Core, order_id: u32, vehicle_id: u32, spec: Option<sz
     // nie ma albo nie zawiera tej dostawy (np. drugi pojazd przy dublowaniu), pozycja trafia na koniec kolejki.
     let position = route_position(core, order_id, vehicle_id)
         .unwrap_or_else(|| core.world.vehicle(vehicle_id).map_or(1, |v| (v.queue.len() + v.pending.len()) as u32 + 1));
-    let proposal_id = core.world.max_ids().proposal + 1;
+    let proposal_id = core.max_ids().proposal + 1;
     core.emit_hq(Payload::Proposal(pb::Proposal {
         proposal_id,
         kind: pb::ProposalKind::Add as i32,
@@ -341,7 +341,7 @@ pub fn driver_silent(core: &mut Core, order_id: u32, now: u64) {
 /// Przegrani po zdublowaniu i kierowcy anulowanych zleceń dostają `Proposal{CANCEL}`.
 pub fn process_cancel_due(core: &mut Core) {
     for (order_id, vehicle_id) in core.world.cancel_proposals_due() {
-        let proposal_id = core.world.max_ids().proposal + 1;
+        let proposal_id = core.max_ids().proposal + 1;
         core.emit_hq(Payload::Proposal(pb::Proposal {
             proposal_id,
             kind: pb::ProposalKind::Cancel as i32,
