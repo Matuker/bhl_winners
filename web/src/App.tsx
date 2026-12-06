@@ -1,10 +1,9 @@
 import { useLayoutEffect } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { Activity, LayoutGrid, Network, Radio, Truck } from 'lucide-react';
+import { Activity, LayoutGrid, Network, Truck } from 'lucide-react';
 import { HqView } from './views/hq/HqView';
 import { DispatcherView } from './views/dispatcher/DispatcherView';
 import { TopologyView } from './views/topology/TopologyView';
-import { ZoneView } from './views/zone/ZoneView';
 import { WzornikView } from './views/wzornik/WzornikView';
 import { useActor, useNow, useStore } from './store';
 import { ConnectionBanner, fmtClock, Icon, CONN_LABEL } from './ui';
@@ -13,7 +12,6 @@ const NAV = [
   { to: '/', label: 'Sztab', icon: LayoutGrid, end: true },
   { to: '/spedytor', label: 'Spedytor', icon: Truck, end: false },
   { to: '/topologia', label: 'Topologia', icon: Network, end: false },
-  { to: '/strefa', label: 'Strefa', icon: Radio, end: false },
 ];
 
 const CONN_DOT = {
@@ -88,7 +86,6 @@ export function App() {
           <Route path="/" element={<HqView />} />
           <Route path="/spedytor" element={<DispatcherView />} />
           <Route path="/topologia" element={<TopologyView />} />
-          <Route path="/strefa" element={<ZoneView />} />
           <Route path="/wzornik" element={<WzornikView />} />
           <Route path="*" element={<HqView />} />
         </Routes>

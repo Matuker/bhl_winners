@@ -72,15 +72,6 @@ Cel: w kilka sekund pokazać jury, że dane naprawdę skaczą między urządzeni
 
 Widok nie ma żadnych akcji poza „Wyczyść”.
 
-## 5a. Widok strefy bez zasięgu (`/strefa`)
-
-Animacja z opisu projektu (pkt 7), do prezentacji: pokazuje, jak informacja wychodzi ze strefy bez sieci. Widok nie czyta stanu serwera i nie ma akcji poza „Wstrzymaj” i „Od początku”.
-
-- **Scena:** okrąg „brak zasięgu”, sztab poza nim, kierowca (kropka z ikoną), przechodzień i samochód. Aktor w strefie ma czerwone obramowanie, poza strefą zielone.
-- **Przebieg (pętla 32 s):** kierowca jedzie w zasięgu i ma łącze ze sztabem (0–5 s) → wjeżdża w strefę, kontakt znika → przechodzień wchodzi do strefy i bierze zgłoszenie przez Bluetooth (12,5–15 s) → wychodzi ze strefy i przekazuje je sztabowi (21,5–23,5 s) → sztab odpowiada przez samochód (24–26 s), który wjeżdża w strefę i przekazuje kierowcy objazd (29,5–31,5 s).
-- **Linie:** mesh przerywana, HTTP ciągła; pakiety z etykietą i rozmiarem jak w topologii.
-- **Kod:** `views/zone/scene.ts` to czysta funkcja `scene(t)` (sekundy → pozycje, łącza, pakiety, podpis, status kierowcy), bez stanu i losowości; `ZoneView.tsx` tylko ją rysuje. Skrypt `web/scripts/check-scene.mjs` sprawdza kluczowe chwile.
-
 ## 6. Struktura kodu
 
 ```
@@ -89,7 +80,7 @@ web/src/
   store/      połączenie WS, tryb wzorcowy, zegar
   ui/         Button, Badge, AgeTag, UrgencyTag, CredibilityBar, Countdown, Panel, Sparkline
   map/        MapView (MapLibre + PMTiles), warstwy: punkty, pojazdy, trasy, utrudnienia
-  views/hq/  views/dispatcher/  views/topology/  views/zone/
+  views/hq/  views/dispatcher/  views/topology/
   mocks/      state.json, hops.json
 ```
 

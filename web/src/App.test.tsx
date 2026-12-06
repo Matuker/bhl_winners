@@ -27,7 +27,7 @@ describe('panel: trasy i nawigacja', () => {
   it('nagłówek ma linki do widoków (bez Wzornika) i scenariusz, stanowisko, status połączenia', () => {
     renderApp('/');
     const nav = screen.getByRole('navigation');
-    for (const n of ['Sztab', 'Spedytor', 'Topologia', 'Strefa']) expect(within(nav).getByRole('link', { name: n })).toBeInTheDocument();
+    for (const n of ['Sztab', 'Spedytor', 'Topologia']) expect(within(nav).getByRole('link', { name: n })).toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Wzornik' })).not.toBeInTheDocument();
     expect(screen.getByText(freshState().scenario.name)).toBeInTheDocument();
     expect(screen.getByText('Stanowisko: Sztab')).toBeInTheDocument();
