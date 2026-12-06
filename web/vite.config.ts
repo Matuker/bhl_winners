@@ -72,16 +72,19 @@ function localData(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), localData(), maplibreWorker()],
-  server: {
-    proxy: {
-      '/api': { target, ws: true, changeOrigin: true },
-      '/v1': { target, changeOrigin: true },
-      '/data': { target, changeOrigin: true },
-    },
-  },
-  optimizeDeps: { exclude: ['maplibre-gl'] },
-  preview: { proxy: { '/api': { target, ws: true, changeOrigin: true }, '/v1': { target, changeOrigin: true }, '/data': { target, changeOrigin: true } } },
-  build: { outDir: 'dist', chunkSizeWarningLimit: 1500 },
+const APPS = { sztab: 5173, spedycja: 5174, topologia: 5175 } as const;
+type AppId = keyof typeof APPS;
+
+/** Trzy aplikacje, jeden kod: `vite --mode spedycja` (dev) albo `vite build --mode spedycja`; domyślnie sztab. */
+export default defineConfig(({ mode }) => {
+  const app: AppId = mode in APPS ? (mode as AppId) : 'sztab';
+  const proxy = { '/api': { target, ws: true, changeOrigin: true }, '/v1': { target, changeOrigin: true }, '/data': { target, changeOrigin: true } };
+  return {
+    root: path.resolve(import.meta.dirname, 'apps', app),
+    plugins: [react(), tailwindcss(), localData(), maplibreWorker()],
+    server: { port: APPS[app], strictPort: true, proxy, fs: { allow: [import.meta.dirname] } },
+    optimizeDeps: { exclude: ['maplibre-gl'] },
+    preview: { proxy },
+    build: { outDir: path.resolve(import.meta.dirname, 'dist', app), emptyOutDir: true, chunkSizeWarningLimit: 1500 },
+  };
 });

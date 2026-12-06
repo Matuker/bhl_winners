@@ -18,7 +18,7 @@ Ryzyko wyjątku („u mnie działa, w kontenerze nie”) zamykają bramki: **ka�
 
 | Usługa | Profil | Obraz | Co robi | Priorytet |
 |---|---|---|---|---|
-| `server` | domyślny | `docker/server.Dockerfile` | Serwer + zbudowany panel + dane map. Port 8080. Wolumen na dziennik. `restart: unless-stopped`, kontrola zdrowia na `/v1/bootstrap`. | musi |
+| `server` | domyślny | `docker/server.Dockerfile` | Serwer + zbudowany panel (trzy aplikacje) + dane map. Porty 8080 (sztab), 8081 (spedycja), 8082 (topologia). Wolumen na dziennik. `restart: unless-stopped`, kontrola zdrowia na `/v1/bootstrap`. | musi |
 | `sim` | `demo` | ten sam | Symulowane telefony odtwarzające scenariusz w pętli w tempie demo. | musi |
 | `e2e` | `test` | ten sam | Scenariusz z asercjami (rozdz. 10, sekcja 4); kod wyjścia = wynik. | musi |
 | `test-rust` | `test` | `docker/dev.Dockerfile` | `cargo test --workspace` na podmontowanym repo. | musi |
@@ -34,7 +34,7 @@ Obraz serwera jest wieloetapowy: etap Node buduje panel, etap Rust buduje `sz-se
 
 | Cel | Komenda |
 |---|---|
-| Serwer i panel | `docker compose up` → `http://localhost:8080` (inny port hosta: `SZ_PORT=8081 docker compose up`) |
+| Serwer i panel | `docker compose up` → sztab `http://localhost:8080`, spedycja `:8081`, topologia `:8082` (inne porty hosta: `SZ_PORT`, `SZ_PORT_DISPATCH`, `SZ_PORT_TOPOLOGY`) |
 | Pełne demo bez telefonów | `docker compose --profile demo up` |
 | Wszystkie testy | `scripts/test.sh` / `scripts	est.ps1`: `docker compose --profile test run --rm test-rust`, `test-web`, (`mobile`: `test-mobile`), potem E2E: serwer w osobnym projekcie `<projekt>-e2e`, `run --rm e2e` (kroki 1-10, 12-14), `check-state --save` na wolumenie `e2e-state`, `restart server`, `check-state --compare` (krok 11) |
 | Kod z proto | `docker compose run --rm proto` |
@@ -60,7 +60,7 @@ Obraz serwera jest wieloetapowy: etap Node buduje panel, etap Rust buduje `sz-se
 - **`.dockerignore`** wyklucza `target/`, `node_modules/`, `build/`, `.dart_tool/`, `var/`, `.git/`.
 - **Dane map w obrazie**, nie pobierane przy starcie: kontener serwera nie wykonuje żadnych połączeń wychodzących.
 - **Dziennik na wolumenie** `sztafeta-db`: `docker compose restart server` pokazuje odtworzenie stanu; `down -v` czyści.
-- **Sieć w demo:** port 8080 opublikowany na wszystkich interfejsach laptopa; telefony łączą się z adresem laptopa w sieci lokalnej. Zapora Windows musi przepuszczać ten port.
+- **Sieć w demo:** porty 8080, 8081 i 8082 opublikowane na wszystkich interfejsach laptopa; telefony łączą się z portem 8080 pod adresem laptopa w sieci lokalnej. Zapora Windows musi przepuszczać port 8080; pozostałe dwa tylko przy otwieraniu Spedycji i Topologii z innego komputera. Podział na porty nie jest kontrolą dostępu: każdy port udostępnia to samo API bez uwierzytelniania.
 
 ## 6. Serwer na scenie: kontener czy plik
 

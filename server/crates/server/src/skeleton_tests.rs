@@ -34,6 +34,8 @@ async fn start_serwera_bootstrap_i_stan() {
     std::fs::create_dir_all(&dir).unwrap();
     let cfg = Config {
         listen: "127.0.0.1:0".parse().unwrap(),
+        listen_dispatch: "127.0.0.1:0".parse().unwrap(),
+        listen_topology: "127.0.0.1:0".parse().unwrap(),
         db: dir.join("sztafeta.db"),
         data: repo_data(),
         web: dir.join("brak-panelu"),
@@ -62,7 +64,7 @@ async fn start_serwera_bootstrap_i_stan() {
     assert!(v["plan"].is_null());
 
     // Brak panelu nie wywraca serwera.
-    let (st, _, _) = http(addr, &get("/spedytor")).await;
+    let (st, _, _) = http(addr, &get("/")).await;
     assert_eq!(st, 404);
     // Nieznana trasa API: błąd w formacie JSON.
     let (st, _, body) = http(addr, &get("/api/nie-ma")).await;
@@ -81,12 +83,16 @@ async fn pliki_statyczne_range_i_spa() {
     let dir = std::env::temp_dir().join(format!("sz-static-{}", std::process::id()));
     let web = dir.join("web");
     let data = dir.join("data");
-    std::fs::create_dir_all(web.join("assets")).unwrap();
+    for app in ["sztab", "spedycja", "topologia"] {
+        std::fs::create_dir_all(web.join(app).join("assets")).unwrap();
+        std::fs::write(web.join(app).join("index.html"), format!("<html>{app}</html>")).unwrap();
+    }
     std::fs::create_dir_all(data.join("tiles")).unwrap();
-    std::fs::write(web.join("index.html"), "<html>panel</html>").unwrap();
     std::fs::write(data.join("tiles").join("warszawa.pmtiles"), (0u8..=255).collect::<Vec<u8>>()).unwrap();
     let cfg = Config {
         listen: "127.0.0.1:0".parse().unwrap(),
+        listen_dispatch: "127.0.0.1:0".parse().unwrap(),
+        listen_topology: "127.0.0.1:0".parse().unwrap(),
         db: dir.join("x.db"),
         data: data.clone(),
         web: web.clone(),
@@ -94,10 +100,20 @@ async fn pliki_statyczne_range_i_spa() {
         auto_reoffer: true,
         planner_ms: 1,
     };
-    let app: axum::Router = crate::static_files::router::<()>(&cfg).layer(crate::static_files::compression());
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let addr = listener.local_addr().unwrap();
-    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    use crate::WebApp;
+    let serve_kind = |kind: WebApp| {
+        let cfg = cfg.clone();
+        async move {
+            let app: axum::Router = crate::static_files::router::<()>(&cfg, kind).layer(crate::static_files::compression());
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let addr = listener.local_addr().unwrap();
+            tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+            addr
+        }
+    };
+    let addr = serve_kind(WebApp::Sztab).await;
+    let addr_dispatch = serve_kind(WebApp::Spedycja).await;
+    let addr_topology = serve_kind(WebApp::Topologia).await;
 
     let req = "GET /data/tiles/warszawa.pmtiles HTTP/1.1\r\nHost: x\r\nConnection: close\r\nRange: bytes=10-19\r\nAccept-Encoding: gzip\r\n\r\n";
     let (st, head, body) = http(addr, req).await;
@@ -105,11 +121,26 @@ async fn pliki_statyczne_range_i_spa() {
     assert_eq!(body, (10u8..20).collect::<Vec<u8>>());
     assert!(!head.to_lowercase().contains("content-encoding"));
 
-    for p in ["/", "/spedytor", "/topologia", "/wzornik"] {
-        let (st, _, body) = http(addr, &get(p)).await;
-        assert_eq!(st, 200, "{p}");
-        assert_eq!(body, b"<html>panel</html>");
+    for (a, name, routes) in [
+        (addr, "sztab", &["/"][..]),
+        (addr_dispatch, "spedycja", &["/"][..]),
+        (addr_topology, "topologia", &["/", "/wzornik"][..]),
+    ] {
+        for p in routes {
+            let (st, _, body) = http(a, &get(p)).await;
+            assert_eq!(st, 200, "{name} {p}");
+            assert_eq!(body, format!("<html>{name}</html>").into_bytes());
+        }
     }
+    for p in ["/spedytor", "/topologia", "/wzornik"] {
+        let (st, _, _) = http(addr, &get(p)).await;
+        assert_eq!(st, 404, "sztab {p}");
+    }
+    let (st, _, _) = http(addr_dispatch, &get("/wzornik")).await;
+    assert_eq!(st, 404);
+    // `/data/*` dostępne także na portach pozostałych paneli.
+    let (st, _, _) = http(addr_topology, &get("/data/tiles/warszawa.pmtiles")).await;
+    assert_eq!(st, 200);
     let (st, _, _) = http(addr, &get("/data/graph/brak.szg")).await;
     assert_eq!(st, 404);
     let _ = std::fs::remove_dir_all(&dir);
@@ -122,4 +153,47 @@ fn naglowek_aktora_jest_parsowany() {
     assert_eq!(Actor::parse("carrier:3"), Some(Actor::Carrier(3)));
     assert_eq!(Actor::parse("carrier:x"), None);
     assert_eq!(Actor::parse(""), None);
+}
+
+/// Wszystkie trzy porty jednego procesu: wspólny stan (API) i własny panel na każdym.
+#[tokio::test]
+async fn trzy_porty_wspolny_stan() {
+    let dir = std::env::temp_dir().join(format!("sz-3porty-{}", std::process::id()));
+    let web = dir.join("web");
+    for app in ["sztab", "spedycja", "topologia"] {
+        std::fs::create_dir_all(web.join(app)).unwrap();
+        std::fs::write(web.join(app).join("index.html"), format!("<html>{app}</html>")).unwrap();
+    }
+    let cfg = Config {
+        listen: "127.0.0.1:0".parse().unwrap(),
+        listen_dispatch: "127.0.0.1:0".parse().unwrap(),
+        listen_topology: "127.0.0.1:0".parse().unwrap(),
+        db: dir.join("sztafeta.db"),
+        data: repo_data(),
+        web,
+        demo_timeouts: true,
+        auto_reoffer: false,
+        planner_ms: 100,
+    };
+    let mut listeners = Vec::new();
+    let mut addrs = Vec::new();
+    for kind in [crate::WebApp::Sztab, crate::WebApp::Spedycja, crate::WebApp::Topologia] {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        addrs.push(l.local_addr().unwrap());
+        listeners.push((kind, l));
+    }
+    let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
+    let server = tokio::spawn(crate::serve_all(cfg, listeners, async {
+        let _ = stop_rx.await;
+    }));
+    for (addr, name) in addrs.iter().zip(["sztab", "spedycja", "topologia"]) {
+        let (st, _, body) = http(*addr, &get("/")).await;
+        assert_eq!(st, 200);
+        assert_eq!(body, format!("<html>{name}</html>").into_bytes());
+        let (st, _, _) = http(*addr, &get("/api/state")).await;
+        assert_eq!(st, 200, "API na porcie {name}");
+    }
+    let _ = stop_tx.send(());
+    let _ = server.await.unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
 }

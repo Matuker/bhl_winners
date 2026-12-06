@@ -14,7 +14,7 @@ flowchart LR
     DB[("SQLite WAL<br/>dziennik zdarzeń")]
     PL["Planista ALNS"]
     RT["Routing<br/>graf OSM"]
-    W["Panel web<br/>sztab · spedytor · topologia"]
+    W["Panel web: trzy aplikacje<br/>sztab · spedycja · topologia"]
   end
   P <-- "mesh" --> M
   M <-- "mesh" --> K
@@ -30,7 +30,7 @@ flowchart LR
 |---|---|---|
 | **Aplikacja mobilna** (jedna, cztery role nadawane przez sztab) | Lokalny dziennik zdarzeń, podpisywanie własnych zdarzeń, weryfikacja cudzych, synchronizacja meshem i z serwerem, projekcja widoków roli, trasy i objazdy z lokalnego grafu | Nie planuje przydziałów, nie zna stanów magazynów |
 | **sz-server** | Jedyne źródło prawdy dla zleceń; dziennik; projekcja `World`; planista; cykl ofert i liczniki czasu; API panelu; punkt synchronizacji dla bram; podaje panel i dane map | Nie wymaga internetu ani żadnej usługi zewnętrznej |
-| **Panel web** | Widok sztabu, widok spedytora, widok topologii na projektor | Nie trzyma kluczy, nie liczy niczego sam |
+| **Panel web** | Trzy osobne aplikacje: Sztab centralny, Spedycja, Topologia (na projektor); każda na własnym porcie, bez wspólnej nawigacji (rozdz. 08) | Nie trzyma kluczy, nie liczy niczego sam |
 | **Symulator** (`sz-sim`) | Udaje telefony tym samym kodem rdzenia i tym samym protokołem; odtwarza scenariusz demo; wstrzykuje fałszywki | Nie jest częścią produkcyjną |
 
 **Brama** to nie osobny komponent. Każdy telefon, który w danej chwili widzi adres serwera, wykonuje `POST /v1/sync` i przy okazji przenosi wszystko, co zebrał z meshu.
@@ -121,7 +121,7 @@ docker-compose.yml  .dockerignore  .gitattributes  README.md
 ## 6. Model wdrożenia
 
 - **Uruchamianie:** podstawowo w kontenerze (`docker compose up`); szczegóły i lista usług w rozdz. 12. Natywny plik wykonywalny daje to samo.
-- **Demo:** laptop uruchamia `sz-server` (port 8080) i przeglądarkę z panelem. Telefony znają adres serwera z ustawień aplikacji. Telefon „z internetem” to ten, który jest w sieci laptopa.
+- **Demo:** laptop uruchamia `sz-server` (porty 8080, 8081, 8082) i przeglądarkę z trzema aplikacjami panelu (po jednej na port). Telefony znają adres serwera z ustawień aplikacji. Telefon „z internetem” to ten, który jest w sieci laptopa.
 - **Docelowo:** ten sam plik na Raspberry Pi w sztabie, zasilanie z akumulatora, punkt dostępowy Wi-Fi. Przy działającym internecie serwer jest dodatkowo osiągalny z sieci komórkowej.
 - **Restart serwera:** otwiera SQLite, odtwarza `World` z dziennika, wznawia liczniki ofert z czasów zapisanych w zdarzeniach.
 

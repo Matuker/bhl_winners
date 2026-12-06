@@ -1,72 +1,73 @@
-// Powłoka panelu wg docs/spec/08-panel-web.md §1 i nagłówek: trzy widoki pod jednym adresem, baner utraty serwera.
+// Trzy osobne aplikacje panelu (docs/spec/08-panel-web.md §1): własny nagłówek i widok, bez nawigacji między nimi, baner utraty serwera.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { useStore } from './store/store';
 import { freshState, mockFetch, setOnline } from './test/helpers';
 import { renderApp } from './test/render';
 
 beforeEach(() => {
   mockFetch();
+  localStorage.clear();
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1920);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(700);
-  setOnline(freshState(), { actor: 'carrier:2' });
+  setOnline(freshState());
 });
 
-describe('panel: trasy i nawigacja', () => {
-  it('/ to Sztab, /spedytor to Spedytor, /topologia to Topologia', () => {
-    const a = renderApp('/');
+describe('panel: trzy aplikacje', () => {
+  it('sztab: nazwa, widok sztabu, stanowisko hq, scenariusz i status połączenia', () => {
+    renderApp('sztab');
+    expect(screen.getByText('SZTAFETA')).toBeInTheDocument();
+    expect(screen.getByText('Sztab centralny')).toBeInTheDocument();
     expect(screen.getByText('Podpowiedź planu')).toBeInTheDocument();
-    a.unmount();
-    const b = renderApp('/spedytor');
-    expect(screen.getByRole('heading', { name: 'SpedPol' })).toBeInTheDocument();
-    b.unmount();
-    renderApp('/topologia');
-    expect(screen.getByText('Ostatnie przeskoki')).toBeInTheDocument();
-  });
-
-  it('nagłówek ma linki do widoków (bez Wzornika) i scenariusz, stanowisko, status połączenia', () => {
-    renderApp('/');
-    const nav = screen.getByRole('navigation');
-    for (const n of ['Sztab', 'Spedytor', 'Topologia']) expect(within(nav).getByRole('link', { name: n })).toBeInTheDocument();
-    expect(within(nav).queryByRole('link', { name: 'Wzornik' })).not.toBeInTheDocument();
+    expect(useStore.getState().actor).toBe('hq');
     expect(screen.getByText(freshState().scenario.name)).toBeInTheDocument();
-    expect(screen.getByText('Stanowisko: Sztab')).toBeInTheDocument();
     expect(screen.getByText('Połączono')).toBeInTheDocument();
   });
 
-  it('stanowisko idzie za widokiem: Sztab wysyła jako hq, Spedytor jako wybrana firma', () => {
-    const a = renderApp('/spedytor');
-    expect(screen.getByText('Stanowisko: SpedPol')).toBeInTheDocument();
+  it('spedycja: nazwa i wybrana firma; bez wyboru pokazuje ekran wyboru firmy', () => {
+    renderApp('spedycja');
+    expect(useStore.getState().actor).toBeNull();
+    expect(screen.getByText('Spedycja')).toBeInTheDocument();
+    expect(screen.getByText('Stanowisko demo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'SpedPol' }));
+    expect(screen.getByRole('heading', { name: 'SpedPol' })).toBeInTheDocument();
     expect(useStore.getState().actor).toBe('carrier:2');
-    a.unmount();
-    renderApp('/');
-    expect(screen.getByText('Stanowisko: Sztab')).toBeInTheDocument();
+  });
+
+  it('spedycja: zapamiętana firma z localStorage jest od razu stanowiskiem', () => {
+    localStorage.setItem('sztafeta.actor', 'carrier:2');
+    renderApp('spedycja');
+    expect(useStore.getState().actor).toBe('carrier:2');
+    expect(screen.getByRole('heading', { name: 'SpedPol' })).toBeInTheDocument();
+  });
+
+  it('topologia: nazwa, widok topologii, stanowisko hq, ukryty /wzornik po adresie', () => {
+    const a = renderApp('topologia');
+    expect(screen.getByText('Topologia sieci')).toBeInTheDocument();
+    expect(screen.getByText('Ostatnie przeskoki')).toBeInTheDocument();
     expect(useStore.getState().actor).toBe('hq');
-  });
-
-  it('w trybie ?mock=1 linki zachowują ?mock=1, a baner mówi, że polecenia nie są wysyłane', () => {
-    useStore.setState({ mock: true, conn: 'mock' });
-    renderApp('/?mock=1');
-    expect(screen.getByRole('link', { name: 'Spedytor' })).toHaveAttribute('href', '/spedytor?mock=1');
-    expect(screen.getByText(/Tryb danych wzorcowych/)).toBeInTheDocument();
-  });
-
-  it('/wzornik działa po adresie, choć nie ma go w nawigacji', () => {
-    renderApp('/wzornik');
+    a.unmount();
+    renderApp('topologia', '/wzornik');
     expect(screen.getByText('Tokeny: kolory')).toBeInTheDocument();
-    expect(within(screen.getByRole('navigation')).queryByRole('link', { name: 'Wzornik' })).not.toBeInTheDocument();
   });
 
-  it('nieznana ścieżka pokazuje widok sztabu', () => {
-    renderApp('/nie-ma-takiej');
-    expect(screen.getByText('Podpowiedź planu')).toBeInTheDocument();
+  it.each(['sztab', 'spedycja', 'topologia'] as const)('%s: bez nawigacji i linków do pozostałych aplikacji', (app) => {
+    renderApp(app);
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('w trybie ?mock=1 baner mówi, że polecenia nie są wysyłane', () => {
+    useStore.setState({ mock: true, conn: 'mock' });
+    renderApp('sztab', '/?mock=1');
+    expect(screen.getByText(/Tryb danych wzorcowych/)).toBeInTheDocument();
   });
 });
 
 describe('panel: utrata serwera (spec 08 §1)', () => {
   it('baner „Brak połączenia z serwerem — dane sprzed N min”, polecenia wyłączone, stan widoczny', () => {
     useStore.setState({ conn: 'offline', receivedAt: Date.now() - 3 * 60_000 });
-    renderApp('/');
+    renderApp('sztab');
     const banner = screen.getByRole('alert');
     expect(banner).toHaveTextContent(/Brak połączenia z serwerem — dane sprzed 3 min/);
     expect(screen.getByRole('button', { name: /^Zleć przewóz/ })).toBeDisabled();
@@ -80,7 +81,7 @@ describe('panel: utrata serwera (spec 08 §1)', () => {
     vi.stubGlobal('WebSocket', class { onopen = null; onclose = null; onmessage = null; onerror = null; close() {} });
     const { startLive } = await import('./store/store');
     const stop = startLive();
-    renderApp('/');
+    renderApp('sztab');
     expect(screen.getByRole('button', { name: /Szpital Praski/ })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(/dane sprzed 2 min/);
     stop();
@@ -88,7 +89,7 @@ describe('panel: utrata serwera (spec 08 §1)', () => {
 
   it('przed pierwszym stanem i bez zapisu: „Łączenie z serwerem…”', () => {
     useStore.setState({ state: null, conn: 'connecting', receivedAt: null });
-    renderApp('/');
+    renderApp('sztab');
     expect(screen.getByRole('alert')).toHaveTextContent('Łączenie z serwerem…');
   });
 });

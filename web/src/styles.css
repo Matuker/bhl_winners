@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
+/* Vite ma root w apps/<id>, więc automatyczne wykrywanie klas nie widzi src/: wskazujemy je wprost. */
+@source './';
 
 @theme {
   --font-sans: 'Inter Variable', system-ui, sans-serif;
@@ -22,6 +24,10 @@
   --radius-lg: 8px;
 }
 
+/* Akcent aplikacji: każda z trzech ma własny, odmienny od kolorów statusu (ok/warn/critical). */
+:root[data-app='spedycja'] { --color-accent: #2fd0c8; }
+:root[data-app='topologia'] { --color-accent: #b69cff; }
+
 html, body, #root { height: 100%; }
 
 body {
@@ -41,7 +47,7 @@ button { font: inherit; }
 
 /* Ruch tylko gdy niesie informację (150-250 ms lub jednorazowe podświetlenie zmiany) */
 @keyframes flash-change {
-  from { background-color: rgb(77 163 255 / 0.25); }
+  from { background-color: color-mix(in srgb, var(--color-accent) 25%, transparent); }
   to { background-color: transparent; }
 }
 .flash-change { animation: flash-change 2s ease-out; }

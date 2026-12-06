@@ -21,7 +21,7 @@ Układ jest dobrany pod blokadę mostu: szpital po prawej stronie Wisły, najlep
 
 | Urządzenie | Rola | Łączność |
 |---|---|---|
-| Laptop | serwer (kontener) + panel (dwa okna: sztab, spedytor) + projektor z topologią | sieć lokalna |
+| Laptop | serwer (kontener) + panel (trzy okna na trzech portach: Sztab centralny :8080, Spedycja :8081, Topologia :8082 na projektorze) | sieć lokalna |
 | Telefon A | placówka (Szpital Praski) | **tryb samolotowy** + Bluetooth |
 | Telefon B | mieszkaniec (bez nadanej roli) | **tryb samolotowy** + Bluetooth |
 | Telefon C | kierowca K3, jednocześnie brama | **tryb samolotowy** + Bluetooth + Wi-Fi sieci sztabu |

@@ -23,7 +23,7 @@ tylko `scenario demo --assert`, więc krok 11 (restart) jest tam raportowany jak
 
 ```sh
 cd server && cargo build -p sz-server -p sz-sim && cd ..
-server/target/debug/sz-server --listen 127.0.0.1:8080 --db /tmp/e2e.db --data data --web web/dist &
+server/target/debug/sz-server --listen 127.0.0.1:8080 --listen-dispatch 127.0.0.1:0 --listen-topology 127.0.0.1:0 --db /tmp/e2e.db --data data --web web/dist &
 server/target/debug/sz-sim scenario demo --server http://127.0.0.1:8080 --assert
 server/target/debug/sz-sim check-state --server http://127.0.0.1:8080 --save /tmp/state.json
 # restart serwera ...

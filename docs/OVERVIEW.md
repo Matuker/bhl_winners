@@ -19,7 +19,7 @@ flowchart LR
   subgraph Sztab["Sztab — laptop w sieci lokalnej"]
     S["Serwer<br/>(Rust, jeden plik, kontener)"] --- PL["Planista ALNS"]
     S --- EW["Ewidencja magazynów"]
-    S --- W["Panel web:<br/>sztab · spedytor · topologia"]
+    S --- W["Panel web (3 aplikacje):<br/>sztab · spedycja · topologia"]
   end
   K <-- "brama: każdy telefon,<br/>który widzi serwer" --> S
 ```
@@ -28,7 +28,7 @@ flowchart LR
 |---|---|---|
 | Aplikacja mobilna | Flutter (Android), jedna aplikacja | Kierowca, placówka, magazynier, mieszkaniec. Działa w pełni na danych lokalnych. Widok zależy od roli nadanej przez sztab. |
 | Serwer | Rust (axum), SQLite, kontener | Źródło prawdy dla zleceń, ewidencja magazynów, planista, cykl ofert. Bez chmury: laptop albo Raspberry Pi. |
-| Panel web | React + TypeScript | Sztab, spedytor i widok topologii na projektor. |
+| Panel web | React + TypeScript | Trzy osobne aplikacje na osobnych portach: Sztab centralny (8080), Spedycja (8081) i Topologia na projektor (8082). |
 | Symulator | Rust, kontener | Udaje telefony tym samym kodem; testy end-to-end i pokaz bez sprzętu. |
 
 **Uruchamianie w kontenerach.** `docker compose --profile demo up` stawia serwer, panel i symulowane telefony, więc całą ścieżkę widać w przeglądarce bez żadnego sprzętu. W kontenerach biegną też testy na bramkach, generowanie kodu ze schematu i budowanie danych map. Poza kontenerem zostaje tylko to, co wymaga telefonu, oraz codzienna pętla pracy agentów (Docker ma tu ok. 8 GB RAM, za mało na 12 równoległych kompilacji).

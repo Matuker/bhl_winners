@@ -1,6 +1,6 @@
 # SZTAFETA — kontenery (docs/spec/12-kontenery.md).
 #
-#   docker compose up                                  serwer + panel na http://localhost:8080
+#   docker compose up                                  serwer; trzy aplikacje panelu: sztab :8080, spedycja :8081, topologia :8082
 #   docker compose --profile demo up                   + symulowane telefony w pętli
 #   docker compose run --rm test-rust | test-web       testy
 #   docker compose --profile test up --build --abort-on-container-exit --exit-code-from e2e
@@ -32,13 +32,19 @@ services:
     image: sztafeta-server
     restart: unless-stopped
     ports:
-      - "${SZ_PORT:-8080}:8080" # wszystkie interfejsy hosta: telefony łączą się z adresem laptopa
+      - "${SZ_PORT:-8080}:8080" # sztab centralny i API; wszystkie interfejsy hosta: telefony łączą się z adresem laptopa
+      - "${SZ_PORT_DISPATCH:-8081}:8081" # aplikacja Spedycja
+      - "${SZ_PORT_TOPOLOGY:-8082}:8082" # aplikacja Topologia (projektor)
     volumes:
       - sztafeta-db:/var/lib/sztafeta
     # Flagi zgodne z docs/spec/05 §1; wartości domyślne pozostałych (demo-timeouts, auto-reoffer, planner-ms).
     command:
       - "--listen"
       - "0.0.0.0:8080"
+      - "--listen-dispatch"
+      - "0.0.0.0:8081"
+      - "--listen-topology"
+      - "0.0.0.0:8082"
       - "--db"
       - "/var/lib/sztafeta/sztafeta.db"
       - "--data"

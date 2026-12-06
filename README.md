@@ -17,15 +17,15 @@ Wymagany jest tylko Docker (Docker Desktop na Windows 11).
 
 Skróty z oczekiwaniem na gotowość serwera i wypisaniem adresów: `scripts/demo.sh` (Linux, macOS, Git Bash) i `scripts/demo.ps1` (Windows PowerShell 5.1).
 
-Adresy panelu (serwer słucha na porcie 8080; inny port hosta: zmienna `SZ_PORT`, np. `SZ_PORT=8081 docker compose up`):
+Panel to trzy osobne aplikacje, każda na własnym porcie, podawane przez ten sam serwer (inny port hosta: `SZ_PORT`, `SZ_PORT_DISPATCH`, `SZ_PORT_TOPOLOGY`, np. `SZ_PORT=9080 docker compose up`):
 
-| Widok | Adres |
+| Aplikacja | Adres |
 |---|---|
-| Sztab | http://localhost:8080/ |
-| Spedytor | http://localhost:8080/spedytor |
-| Topologia (na projektor) | http://localhost:8080/topologia |
+| Sztab centralny | http://localhost:8080/ |
+| Spedycja | http://localhost:8081/ |
+| Topologia (na projektor) | http://localhost:8082/ |
 
-Telefony łączą się z adresem laptopa w sieci lokalnej (`http://<IP laptopa>:8080`); zapora Windows musi przepuszczać port 8080. Skrypt demo wypisuje wykryte adresy IP.
+Telefony łączą się z adresem laptopa w sieci lokalnej (`http://<IP laptopa>:8080`); zapora Windows musi przepuszczać port 8080 (porty 8081 i 8082 tylko przy otwieraniu Spedycji i Topologii z innego komputera). Podział na porty rozdziela systemy dla ich użytkowników; nie jest kontrolą dostępu (każdy port udostępnia to samo API, brak uwierzytelniania). Skrypt demo wypisuje wykryte adresy IP.
 
 **Aplikacja na telefon (APK, Android).** Docelowe budowanie pełnego APK w kontenerze (`docker compose run --rm apk`, wynik `dist/sztafeta.apk`) jest zdefiniowane, ale w tej dokumentacji niesprawdzone. Role (placówka, kierowca, magazynier) nadaje sztab; bez nadania telefon jest mieszkańcem.
 
@@ -45,7 +45,7 @@ flowchart LR
     DB[("SQLite WAL<br/>dziennik zdarzeń")]
     PL["Planista ALNS"]
     RT["Routing<br/>graf OSM"]
-    W["Panel web<br/>sztab · spedytor · topologia"]
+    W["Panel web: trzy aplikacje<br/>sztab · spedycja · topologia"]
   end
   P <-- "mesh" --> M
   M <-- "mesh" --> K
@@ -83,7 +83,7 @@ Brama to nie osobny komponent: każdy telefon, który w danej chwili widzi adres
 | Nearby Connections (Bluetooth) | mesh telefon–telefon w trybie samolotowym | obowiązkowy element pokazu; protokół niezależny od transportu |
 | Graf OSM na urządzeniu | objazdy offline | trasa reaguje na nowe blokady bez serwera |
 | PMTiles (Protomaps) | mapa wektorowa Warszawy | jeden plik, zero serwera kafli |
-| React + TypeScript + Vite, Tailwind v4, MapLibre GL JS | panel sztabu, spedytora i topologii | cienki klient: stan przez WebSocket; podawany przez ten sam serwer |
+| React + TypeScript + Vite, Tailwind v4, MapLibre GL JS | trzy osobne aplikacje: sztab centralny, spedycja, topologia (osobne budowania Vite, wspólny kod) | cienki klient: stan przez WebSocket; podawany przez ten sam serwer |
 | Docker Compose | uruchamianie, testy, budowanie | odtwarzalność dla jury, jedna komenda |
 
 **Biblioteki.** Licencje sprawdzone narzędziowo dla bezpośrednich zależności: Rust z `cargo metadata` (pole `license`), panel z `package.json` zainstalowanych pakietów w `node_modules`, aplikacja z plików `LICENSE` pakietów w pamięci podręcznej pub (wersje z `pubspec.yaml`). Zależności pośrednie nie były sprawdzane.

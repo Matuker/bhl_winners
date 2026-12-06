@@ -1,11 +1,13 @@
 # Pelne demo bez telefonow: serwer + panel + symulowane telefony w petli (profil demo).
 # Czeka, az GET /v1/bootstrap zwroci 200, i wypisuje adresy.
 # Zatrzymanie: docker compose --profile demo down   (czysty start, kasuje dziennik: docker compose down -v)
-# Parametry: -Port (port hosta, domyslnie 8080), -WaitSeconds (domyslnie 300), -NoBuild.
+# Parametry: -Port (port hosta sztabu, domyslnie 8080), -PortDispatch (spedycja, 8081), -PortTopology (topologia, 8082), -WaitSeconds (domyslnie 300), -NoBuild.
 # Zmienna srodowiskowa SZ_COMPOSE_PROJECT (opcjonalnie): nazwa projektu compose.
 # Windows PowerShell 5.1.
 param(
     [int]$Port = 8080,
+    [int]$PortDispatch = 8081,
+    [int]$PortTopology = 8082,
     [int]$WaitSeconds = 300,
     [switch]$NoBuild
 )
@@ -13,6 +15,8 @@ $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 
 $env:SZ_PORT = "$Port"
+$env:SZ_PORT_DISPATCH = "$PortDispatch"
+$env:SZ_PORT_TOPOLOGY = "$PortTopology"
 $composeArgs = @('compose')
 if ($env:SZ_COMPOSE_PROJECT) { $composeArgs += @('-p', $env:SZ_COMPOSE_PROJECT) }
 $composeArgs += @('--profile', 'demo', 'up', '-d')
@@ -41,11 +45,11 @@ if ($code -ne 200) {
 
 Write-Host ''
 Write-Host 'Serwer dziala (200).'
-Write-Host "  Sztab:      http://localhost:$Port/"
-Write-Host "  Spedytor:   http://localhost:$Port/spedytor"
-Write-Host "  Topologia:  http://localhost:$Port/topologia"
+Write-Host "  Sztab centralny:  http://localhost:$Port/"
+Write-Host "  Spedycja:         http://localhost:$PortDispatch/"
+Write-Host "  Topologia:        http://localhost:$PortTopology/"
 Write-Host ''
-Write-Host "Adres serwera dla telefonow (ta sama siec, zapora musi przepuszczac port $Port):"
+Write-Host "Adres serwera dla telefonow (ta sama siec, zapora musi przepuszczac port $Port; porty $PortDispatch i $PortTopology tylko przy otwieraniu Spedycji i Topologii z innego komputera):"
 $ips = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
     Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' -and $_.InterfaceAlias -notmatch 'vEthernet|WSL|Loopback|Docker' } |
     ForEach-Object { $_.IPAddress })

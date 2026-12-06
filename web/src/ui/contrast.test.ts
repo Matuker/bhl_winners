@@ -21,6 +21,13 @@ function ratio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** Akcenty pozostałych aplikacji (nadpisania `:root[data-app=…]` w styles.css). */
+const appAccent = (id: string): string => {
+  const m = new RegExp(`data-app='${id}'\\]\\s*\\{\\s*--color-accent:\\s*(#[0-9a-fA-F]{6})`).exec(css);
+  if (!m) throw new Error(`brak akcentu aplikacji ${id}`);
+  return m[1];
+};
+
 const BACKGROUNDS = ['bg', 'surface', 'surface-2'] as const;
 
 describe('kontrast tokenów (WCAG)', () => {
@@ -34,6 +41,26 @@ describe('kontrast tokenów (WCAG)', () => {
 
   it.each(['accent', 'critical', 'warn', 'ok'])('kolor znaczeniowy „%s” (etykiety pomocnicze) na każdym tle ≥ 4,5:1', (c) => {
     for (const bg of BACKGROUNDS) expect(ratio(token(c), token(bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(['spedycja', 'topologia'])('akcent aplikacji „%s” na każdym tle ≥ 4,5:1', (id) => {
+    for (const bg of BACKGROUNDS) expect(ratio(appAccent(id), token(bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('akcenty aplikacji różnią się od siebie i od kolorów statusu (odcień w innej okolicy niż ok/warn/critical)', () => {
+    const hue = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+      const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+      const h = d === 0 ? 0 : mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return (h * 60 + 360) % 360;
+    };
+    const accents = [token('accent'), appAccent('spedycja'), appAccent('topologia')];
+    const status = ['ok', 'warn', 'critical'].map(token);
+    for (const a of accents) for (const st of status) {
+      const diff = Math.abs(hue(a) - hue(st));
+      expect(Math.min(diff, 360 - diff)).toBeGreaterThanOrEqual(30);
+    }
+    expect(new Set(accents).size).toBe(3);
   });
 
   it('tokeny mają wartości z spec 07 §5', () => {

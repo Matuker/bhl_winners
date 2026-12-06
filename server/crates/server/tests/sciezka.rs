@@ -105,7 +105,7 @@ impl Srv {
         let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         let addr = SocketAddr::from(([127, 0, 0, 1], port)).to_string();
         let child = Command::new(env!("CARGO_BIN_EXE_sz-server"))
-            .args(["--listen", &addr, "--planner-ms", "400"])
+            .args(["--listen", &addr, "--listen-dispatch", "127.0.0.1:0", "--listen-topology", "127.0.0.1:0", "--planner-ms", "400"])
             .arg("--db")
             .arg(db)
             .arg("--data")

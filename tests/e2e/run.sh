@@ -38,7 +38,7 @@ cleanup() {
 trap cleanup EXIT
 
 start_server() {
-  "$bin/sz-server$exe" --listen "127.0.0.1:${PORT}" --db "$db" --data data --web web/dist >>"$log" 2>&1 &
+  "$bin/sz-server$exe" --listen "127.0.0.1:${PORT}" --listen-dispatch 127.0.0.1:0 --listen-topology 127.0.0.1:0 --db "$db" --data data --web web/dist >>"$log" 2>&1 &
   pid=$!
 }
 

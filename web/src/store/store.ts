@@ -38,13 +38,11 @@ function loadCarrier(): Actor | null {
   return v !== null && /^carrier:\d+$/.test(v) ? (v as Actor) : null;
 }
 
-/** Stanowisko wynika z adresu: /spedytor to wybrana firma, każdy inny widok to sztab. */
-export function isDispatcherPath(pathname: string): boolean {
-  return pathname === '/spedytor' || pathname.startsWith('/spedytor/');
-}
+export type AppId = 'sztab' | 'spedycja' | 'topologia';
 
-function initialActor(): Actor | null {
-  return isDispatcherPath(window.location.pathname) ? loadCarrier() : 'hq';
+/** Stanowisko wynika z aplikacji: sztab i topologia to `hq`, spedycja to wybrana firma (z localStorage). */
+function actorFor(app: AppId): Actor | null {
+  return app === 'spedycja' ? loadCarrier() : 'hq';
 }
 
 type Store = {
@@ -56,13 +54,10 @@ type Store = {
   receivedAt: number | null;
   /** serwer.now_ms − Date.now() w chwili odbioru stanu. */
   clockOffset: number;
+  app: AppId;
   actor: Actor | null;
-  /** Ostatnio wybrana firma (stanowisko spedytora), pamiętana także poza widokiem /spedytor. */
-  lastCarrier: Actor | null;
   rejectedLog: { reason: string; via: string; at_ms: number }[];
   setActor: (a: Actor) => void;
-  /** Ustawia stanowisko według ścieżki widoku (bez zapisu do localStorage). */
-  syncActorToPath: (pathname: string) => void;
   clearHops: () => void;
 };
 
@@ -73,8 +68,8 @@ export const useStore = create<Store>((set) => ({
   mock: false,
   receivedAt: null,
   clockOffset: 0,
-  actor: initialActor(),
-  lastCarrier: loadCarrier(),
+  app: 'sztab',
+  actor: 'hq',
   rejectedLog: [],
   setActor: (a) => {
     if (a === 'hq') {
@@ -82,16 +77,15 @@ export const useStore = create<Store>((set) => ({
       return;
     }
     localStorage.setItem(LS_ACTOR, a);
-    set({ actor: a, lastCarrier: a });
+    set({ actor: a });
   },
-  syncActorToPath: (pathname) =>
-    set((s) => {
-      const carrier = s.actor !== null && s.actor !== 'hq' ? s.actor : s.lastCarrier;
-      const actor = isDispatcherPath(pathname) ? carrier : 'hq';
-      return actor === s.actor && carrier === s.lastCarrier ? s : { actor, lastCarrier: carrier };
-    }),
   clearHops: () => set({ hops: [], rejectedLog: [] }),
 }));
+
+/** Ustawia rodzaj aplikacji i wynikające z niego stanowisko; wołane z main.tsx przed renderem (i w testach). */
+export function configureApp(app: AppId): void {
+  useStore.setState({ app, actor: actorFor(app) });
+}
 
 /** Czas serwera „teraz” (ms), skorygowany o zegar przeglądarki. */
 export function now(): number {

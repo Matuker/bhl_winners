@@ -14,10 +14,12 @@ Konfiguracja (flagi albo zmienne środowiskowe):
 
 | Flaga | Domyślnie | Znaczenie |
 |---|---|---|
-| `--listen` | `0.0.0.0:8080` | adres nasłuchu |
+| `--listen` | `0.0.0.0:8080` | adres nasłuchu: API, `/data/*` i aplikacja Sztab centralny (telefony łączą się z tym portem) |
+| `--listen-dispatch` (`SZ_LISTEN_DISPATCH`) | `0.0.0.0:8081` | drugi nasłuch: to samo API i `/data/*`, aplikacja Spedycja |
+| `--listen-topology` (`SZ_LISTEN_TOPOLOGY`) | `0.0.0.0:8082` | trzeci nasłuch: to samo API i `/data/*`, aplikacja Topologia i strona `/wzornik` |
 | `--db` | `var/sztafeta.db` | plik SQLite |
 | `--data` | `data` | scenariusz, graf, kafle |
-| `--web` | `web/dist` | zbudowany panel |
+| `--web` | `web/dist` | korzeń zbudowanego panelu; serwer wybiera podkatalog `sztab`, `spedycja` albo `topologia` zależnie od portu |
 | `--demo-timeouts` | `true` | krótkie czasy ofert i dublowania |
 | `--auto-reoffer` | `true` | automatyczna oferta do kolejnego przewoźnika |
 | `--planner-ms` | `1500` | limit planisty |

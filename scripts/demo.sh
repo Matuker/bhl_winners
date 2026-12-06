@@ -2,14 +2,16 @@
 # Pełne demo bez telefonów: serwer + panel + symulowane telefony w pętli (profil demo).
 # Czeka, aż GET /v1/bootstrap zwróci 200, i wypisuje adresy. Zatrzymanie: docker compose --profile demo down
 # Czysty start (kasuje dziennik): docker compose down -v
-# Zmienne: SZ_PORT (port hosta, domyślnie 8080), SZ_WAIT_S (limit oczekiwania, domyślnie 300), SZ_COMPOSE_PROJECT (nazwa projektu compose; opcjonalnie).
+# Zmienne: SZ_PORT (port hosta sztabu, domyślnie 8080), SZ_PORT_DISPATCH (spedycja, 8081), SZ_PORT_TOPOLOGY (topologia, 8082), SZ_WAIT_S (limit oczekiwania, domyślnie 300), SZ_COMPOSE_PROJECT (nazwa projektu compose; opcjonalnie).
 set -eu
 cd "$(dirname "$0")/.."
 
 port="${SZ_PORT:-8080}"
+port_dispatch="${SZ_PORT_DISPATCH:-8081}"
+port_topology="${SZ_PORT_TOPOLOGY:-8082}"
 wait_s="${SZ_WAIT_S:-300}"
 
-export SZ_PORT="$port"
+export SZ_PORT="$port" SZ_PORT_DISPATCH="$port_dispatch" SZ_PORT_TOPOLOGY="$port_topology"
 docker compose ${SZ_COMPOSE_PROJECT:+-p "$SZ_COMPOSE_PROJECT"} --profile demo up --build -d "$@"
 
 url="http://localhost:${port}/v1/bootstrap"
@@ -29,11 +31,11 @@ fi
 
 echo
 echo "Serwer działa (200)."
-echo "  Sztab:      http://localhost:${port}/"
-echo "  Spedytor:   http://localhost:${port}/spedytor"
-echo "  Topologia:  http://localhost:${port}/topologia"
+echo "  Sztab centralny:  http://localhost:${port}/"
+echo "  Spedycja:         http://localhost:${port_dispatch}/"
+echo "  Topologia:        http://localhost:${port_topology}/"
 echo
-echo "Adres serwera dla telefonów (ta sama sieć, zapora musi przepuszczać port ${port}):"
+echo "Adres serwera dla telefonów (ta sama sieć, zapora musi przepuszczać port ${port}; porty ${port_dispatch} i ${port_topology} tylko przy otwieraniu Spedycji i Topologii z innego komputera):"
 ips=$( (hostname -I 2>/dev/null || ipconfig getifaddr en0 2>/dev/null || true) | tr ' ' '\n' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' || true)
 if [ -z "$ips" ]; then
   echo "  (nie wykryto adresu IP; sprawdź ipconfig / ip addr)"

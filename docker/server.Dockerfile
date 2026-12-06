@@ -46,11 +46,11 @@ COPY --from=web /web/dist /app/web/dist
 COPY data/ /app/data/
 
 USER sztafeta
-EXPOSE 8080
+EXPOSE 8080 8081 8082
 VOLUME ["/var/lib/sztafeta"]
 
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \
     CMD curl -fsS http://127.0.0.1:8080/v1/bootstrap >/dev/null || exit 1
 
 ENTRYPOINT ["sz-server"]
-CMD ["--listen", "0.0.0.0:8080", "--db", "/var/lib/sztafeta/sztafeta.db", "--data", "/app/data", "--web", "/app/web/dist"]
+CMD ["--listen", "0.0.0.0:8080", "--listen-dispatch", "0.0.0.0:8081", "--listen-topology", "0.0.0.0:8082", "--db", "/var/lib/sztafeta/sztafeta.db", "--data", "/app/data", "--web", "/app/web/dist"]

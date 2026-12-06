@@ -8,16 +8,22 @@ use clap::{ArgAction, Parser};
 #[derive(Debug, Clone, Parser)]
 #[command(name = "sz-server", version, about = "Serwer SZTAFETA")]
 pub struct Config {
-    /// Adres nasłuchu.
+    /// Adres nasłuchu głównego (telefony i panel Sztabu).
     #[arg(long, env = "SZ_LISTEN", default_value = "0.0.0.0:8080")]
     pub listen: SocketAddr,
+    /// Adres nasłuchu panelu Spedycji.
+    #[arg(long, env = "SZ_LISTEN_DISPATCH", default_value = "0.0.0.0:8081")]
+    pub listen_dispatch: SocketAddr,
+    /// Adres nasłuchu panelu Topologii.
+    #[arg(long, env = "SZ_LISTEN_TOPOLOGY", default_value = "0.0.0.0:8082")]
+    pub listen_topology: SocketAddr,
     /// Plik SQLite.
     #[arg(long, env = "SZ_DB", default_value = "var/sztafeta.db")]
     pub db: PathBuf,
     /// Katalog danych: scenariusz, graf, kafle.
     #[arg(long, env = "SZ_DATA", default_value = "data")]
     pub data: PathBuf,
-    /// Zbudowany panel.
+    /// Katalog zbudowanych paneli (podkatalogi `sztab`, `spedycja`, `topologia`).
     #[arg(long, env = "SZ_WEB", default_value = "web/dist")]
     pub web: PathBuf,
     /// Krótkie czasy ofert i dublowania.

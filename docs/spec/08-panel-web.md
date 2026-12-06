@@ -1,10 +1,27 @@
 # 08 — Panel web
 
-React + TypeScript + Vite, Tailwind v4, MapLibre GL JS. Trzy widoki pod jednym adresem: **Sztab** (`/`), **Spedytor** (`/spedytor`), **Topologia** (`/topologia`). Zbudowany panel podaje `sz-server`.
+React + TypeScript + Vite, Tailwind v4, MapLibre GL JS. Trzy osobne aplikacje dla trzech aktorów: **Sztab centralny**, **Spedycja**, **Topologia sieci**. Każda jest osobnym budowaniem Vite, ma własny port i własną tożsamość wizualną, a wspólny jest kod (`api/`, `store/`, `ui/`, `map/`, `views/`). Zbudowane aplikacje podaje `sz-server`.
+
+## Podział na aplikacje
+
+| Aplikacja | Wynik budowania | Flaga serwera (zmienna) | Domyślnie | Adres | Nagłówek | Akcent |
+|---|---|---|---|---|---|---|
+| Sztab centralny | `web/dist/sztab/` | `--listen` (`SZ_LISTEN`) | `0.0.0.0:8080` | `http://localhost:8080/` | SZTAFETA · Sztab centralny | niebieski |
+| Spedycja | `web/dist/spedycja/` | `--listen-dispatch` (`SZ_LISTEN_DISPATCH`) | `0.0.0.0:8081` | `http://localhost:8081/` | SZTAFETA · Spedycja | morski (teal) |
+| Topologia (na projektor) oraz strona deweloperska `/wzornik` | `web/dist/topologia/` | `--listen-topology` (`SZ_LISTEN_TOPOLOGY`) | `0.0.0.0:8082` | `http://localhost:8082/` | SZTAFETA · Topologia sieci | fioletowy |
+
+Uzasadnienie:
+
+- Osobne systemy dla osobnych aktorów: sztab, firma przewozowa i widownia pokazu to inni użytkownicy z innymi zadaniami. Nie ma wspólnej nawigacji między aplikacjami.
+- Stanowisko wynika z aplikacji: Sztab zawsze działa jako `hq`; Spedycja jako firma wybrana raz na ekranie startowym (uproszczenie demo, bez zmian).
+- Wspólna rodzina wizualna (te same tokeny i komponenty), własna tożsamość każdej aplikacji: nazwa w nagłówku, kolor akcentu, tytuł karty, favicon. Morski i fioletowy wybrano, bo bursztyn i zieleń już znaczą „ostrzeżenie” i „OK”.
+- Każdy port udostępnia pełne API (`/api/*`, `/v1/*`, WebSocket) i `/data/*`; różni się tylko aplikacja statyczna. Telefony łączą się nadal z portem 8080. Brak uwierzytelniania: podział na porty rozdziela systemy dla ich użytkowników, nie jest kontrolą dostępu.
+- `--web` wskazuje korzeń (`web/dist`, w obrazie `/app/web/dist`); serwer wybiera podkatalog zależnie od portu.
+- `npm run build` w `web/` buduje wszystkie trzy; `npm run dev`, `dev:spedycja`, `dev:topologia` uruchamiają serwery deweloperskie na portach 5173, 5174, 5175.
 
 ## 1. Dane
 
-- Jeden magazyn stanu (`store/`): łączy się z `GET /api/ws`, trzyma ostatni `State` i listę ostatnich `Hop`. Widoki tylko czytają magazyn i wywołują funkcje poleceń z `api/`.
+- Jeden magazyn stanu (`store/`, wspólny kod; każda aplikacja ma własną instancję): łączy się z `GET /api/ws`, trzyma ostatni `State` i listę ostatnich `Hop`. Widoki tylko czytają magazyn i wywołują funkcje poleceń z `api/`.
 - Tryb wzorcowy: `?mock=1` ładuje `mocks/state.json` i odtwarza `mocks/hops.json`. Na nim powstają widoki, zanim serwer jest gotowy.
 - **Utrata serwera:** baner „Brak połączenia z serwerem — dane sprzed N min”, przyciski poleceń wyłączone, automatyczne wznawianie połączenia. Ostatni stan zostaje w `localStorage`, więc odświeżenie strony nie daje pustego ekranu.
 - Czas „teraz” do odliczań: `State.now_ms` skorygowany o zegar przeglądarki.
@@ -18,7 +35,7 @@ Ten sam kierunek wizualny i te same tokeny co w aplikacji mobilnej (rozdz. 07, s
 - jedna akcja główna w każdym wierszu listy, zawsze w tym samym miejscu (prawa krawędź);
 - każda zmiana wywołana przez system (nie przez użytkownika) pojawia się też w kanale zdarzeń, żeby nic nie „przeskakiwało” bez wyjaśnienia.
 
-## 3. Widok sztabu
+## 3. Aplikacja Sztab centralny
 
 Układ trzykolumnowy, bez przełączania zakładek dla głównej ścieżki.
 
@@ -47,9 +64,9 @@ Działania rzadsze (status punktu bez konta, komunikat do mieszkańców, uniewa�
 
 **Szacowana pozycja (pojazd bez kontaktu).** Gdy kontakt z pojazdem jest starszy niż 5 min (próg `useVehicleContact`) i pojazd ma `route`, mapa obok wyszarzonej ostatniej pozycji pokazuje znacznik „szacunek” (obrys przerywany) na linii trasy, cienki okrąg niepewności i przerywany odcinek trasy od ostatniej pozycji; lista floty dopisuje „Ostatni kontakt … temu · szacunkowo … dalej na trasie”. Obliczenie (`web/src/map/estimate.ts`): ostatnia pozycja jest rzutowana na `Vehicle.route`, a pojazd „jedzie” wzdłuż linii przez czas od `pos.info.at_ms`, nie dalej niż koniec trasy; prędkość = długość linii planu / (ETA ostatniego przystanku z `plan.routes` − `plan.computed_at_ms`), obcięta do 10–80 km/h, a bez planu stała 30 km/h (jak w `sz-domain::forecast`); postojów na przystankach nie modelujemy, a przy ostatniej pozycji dalej niż 1 km od trasy szacunku nie pokazujemy; promień = 20% przejechanego dystansu, nie mniej niż 150 m i nie więcej niż 3 km.
 
-## 4. Widok spedytora
+## 4. Aplikacja Spedycja
 
-Stanowisko (firma) ustawiane raz przy otwarciu widoku — uproszczenie demo. Docelowo wynika z logowania i roli nadanej przez sztab; operator nie wybiera sobie firmy.
+Stanowisko (firma) ustawiane raz na ekranie startowym aplikacji — uproszczenie demo. Docelowo wynika z logowania i roli nadanej przez sztab; operator nie wybiera sobie firmy.
 
 | Obszar | Zawartość | Akcja | Kliknięcia |
 |---|---|---|---|
@@ -59,7 +76,7 @@ Stanowisko (firma) ustawiane raz przy otwarciu widoku — uproszczenie demo. Doc
 
 Oferta, która wygasła, zostaje na liście przez 30 s jako „Wygasła — przekazana dalej”, żeby spedytor wiedział, co się stało.
 
-## 5. Widok topologii (projektor)
+## 5. Aplikacja Topologia (projektor)
 
 Cel: w kilka sekund pokazać jury, że dane naprawdę skaczą między urządzeniami i ile ważą.
 
@@ -70,7 +87,7 @@ Cel: w kilka sekund pokazać jury, że dane naprawdę skaczą między urządzeni
 - **Liczniki:** trzy liczby obok siebie — **na łączu** (po kompresji), przed kompresją, odpowiednik w JSON — z procentem oszczędności; liczba zdarzeń; liczba odrzuconych; liczba kontaktów zakończonych samym skrótem stanu („bez zmian: 80 B”).
 - **Oś czasu na dole:** ostatnie 10 przeskoków jako tekst.
 
-Widok nie ma żadnych akcji poza „Wyczyść”.
+Aplikacja nie ma żadnych akcji poza „Wyczyść”.
 
 ## 6. Struktura kodu
 
@@ -80,8 +97,10 @@ web/src/
   store/      połączenie WS, tryb wzorcowy, zegar
   ui/         Button, Badge, AgeTag, UrgencyTag, CredibilityBar, Countdown, Panel, Sparkline
   map/        MapView (MapLibre + PMTiles), warstwy: punkty, pojazdy, trasy, utrudnienia
+  shell/      wspólny nagłówek aplikacji (nazwa, akcent, stan połączenia)
   views/hq/  views/dispatcher/  views/topology/
   mocks/      state.json, hops.json
+web/apps/<id>/   punkt wejścia każdej aplikacji: sztab, spedycja, topologia
 ```
 
 `ui/`, `map/`, `store/` i `api/` powstają w fali 0. Widoki nie definiują własnych kolorów ani przycisków.

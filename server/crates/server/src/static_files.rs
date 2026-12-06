@@ -7,22 +7,47 @@ use tower_http::services::{ServeDir, ServeFile};
 
 use crate::config::Config;
 
-/// Trasy aplikacji jednostronicowej: zawsze `index.html`.
-const SPA_ROUTES: [&str; 4] = ["/", "/spedytor", "/topologia", "/wzornik"];
+/// Który panel serwuje dany port.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WebApp {
+    Sztab,
+    Spedycja,
+    Topologia,
+}
+
+impl WebApp {
+    /// Podkatalog w `--web` ze zbudowanym panelem.
+    pub fn dir_name(self) -> &'static str {
+        match self {
+            WebApp::Sztab => "sztab",
+            WebApp::Spedycja => "spedycja",
+            WebApp::Topologia => "topologia",
+        }
+    }
+
+    /// Trasy aplikacji jednostronicowej: zawsze `index.html` tego panelu.
+    pub fn spa_routes(self) -> &'static [&'static str] {
+        match self {
+            WebApp::Topologia => &["/", "/wzornik"],
+            _ => &["/"],
+        }
+    }
+}
 
 /// Pliki statyczne: panel z `--web` oraz dane z `--data`. Brak katalogu nie jest błędem —
 /// odpowiedzi są wtedy 404, a serwer działa dalej.
-pub fn router<S>(cfg: &Config) -> Router<S>
+pub fn router<S>(cfg: &Config, kind: WebApp) -> Router<S>
 where
     S: Clone + Send + Sync + 'static,
 {
-    let index = cfg.web.join("index.html");
+    let web = cfg.web.join(kind.dir_name());
+    let index = web.join("index.html");
     if !index.is_file() {
         tracing::warn!("brak panelu {}; trasy panelu będą zwracać 404 (zbuduj web albo podaj --web)", index.display());
     }
 
     let mut r: Router<S> = Router::new();
-    for path in SPA_ROUTES {
+    for &path in kind.spa_routes() {
         r = r.route_service(path, ServeFile::new(&index));
     }
     // `ServeDir` obsługuje `Range` (206, `Accept-Ranges`), czego wymaga PMTiles.
@@ -31,7 +56,7 @@ where
         .nest_service("/data/tiles", ServeDir::new(cfg.data.join("tiles")))
         .nest_service("/data/map-assets", ServeDir::new(cfg.data.join("map-assets")));
     // Zasoby panelu (`/assets/...`, favicon); nieznane ścieżki zostają 404.
-    r.fallback_service(ServeDir::new(&cfg.web).append_index_html_on_directories(false))
+    r.fallback_service(ServeDir::new(&web).append_index_html_on_directories(false))
 }
 
 /// Kompresja tylko odpowiedzi tekstowych. Binariów (kafle, graf, czcionki) nie ruszamy,
