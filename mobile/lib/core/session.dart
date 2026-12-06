@@ -102,6 +102,15 @@ class Session {
   pb.Hello? _peerHello;
   Uint8List _peerDevice = Uint8List(8);
   Have? _peerHave;
+
+  /// Stan rozmówcy, na który powołałem się w swoim `Hello` (`known_peer_hash`). Rozmówca, którego
+  /// skrót się z nim zgadza, nie przyśle `Have`, więc muszę ten stan mieć pod ręką do końca sesji.
+  /// Pamięć rozmówców w magazynie do tego nie wystarcza: inna sesja (drugie łącze do tego samego
+  /// telefonu, trzeci telefon) może w tym czasie podmienić wpis i sesja czekałaby bez końca.
+  Have? _claimed;
+
+  /// Skrót mojego stanu z mojego `Hello`: z nim rozmówca porównuje to, co o mnie pamięta.
+  Uint8List? _advertised;
   bool _payloadSent = false;
   bool _sentDone = false;
   bool _gotDone = false;
@@ -116,11 +125,14 @@ class Session {
   /// [maxBytes] = limit (0 = bez limitu) na to, co rozmówca może mi wysłać.
   Frame start(Node node, {Uint8List? peerDevice, int maxBytes = 0}) {
     final known = peerDevice != null ? node.store.recallPeer(peerDevice) : node.store.lastPeer()?.$2;
+    final myHash = node.store.meshHave().hash();
+    _claimed = known;
+    _advertised = myHash;
     final f = Frame(
       hello: buildHello(
         node,
         maxBytes: maxBytes,
-        haveHash: node.store.meshHave().hash(),
+        haveHash: myHash,
         knownPeerHash: known?.hash() ?? const <int>[],
       ),
     );
@@ -176,7 +188,9 @@ class Session {
     final myHave = node.store.meshHave();
     final myHash = myHave.hash();
     final equal = bytesEqual(h.haveHash, myHash);
-    final peerKnowsMe = bytesEqual(h.knownPeerHash, myHash);
+    // Rozmówca zna mój stan, jeśli pamięta dokładnie ten, który ogłosiłem w swoim `Hello` (mój stan
+    // mógł się od tamtej chwili zmienić, a on porównuje z tym, co dostał).
+    final peerKnowsMe = bytesEqual(h.knownPeerHash, _advertised ?? myHash);
     final peerHash = List<int>.from(h.haveHash);
     _peerHello = h;
 
@@ -193,7 +207,11 @@ class Session {
     }
     // Skrót stanu rozmówcy może być mi znany z poprzedniego kontaktu (wtedy nie przyśle `Have`).
     if (peerHash.length == 8) {
-      final known = node.store.recallByHash(peerHash);
+      final claimed = _claimed;
+      // Najpierw stan, na który sam się powołałem (rozmówca mógł z tego powodu pominąć `Have`).
+      final known = claimed != null && claimed.hashEquals(peerHash)
+          ? claimed.clone()
+          : node.store.recallByHash(peerHash);
       if (known != null) _peerHave = known;
     }
     _trySend(node, out, nowMs);
