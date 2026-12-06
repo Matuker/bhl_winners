@@ -24,9 +24,30 @@
   --radius-lg: 8px;
 }
 
-/* Akcent aplikacji: każda z trzech ma własny, odmienny od kolorów statusu (ok/warn/critical). */
+/* Tryb jasny: płaski, bez cieni. Kolory statusu i akcenty są ciemniejsze niż w trybie ciemnym (kontrast na bieli). */
+:root { color-scheme: dark; }
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-surface-2: #eef0f3;
+  --color-line: #d5d9df;
+  --color-text: #14171a;
+  --color-muted: #565e69;
+  --color-accent: #0a5fbf;
+  --color-critical: #c62828;
+  --color-warn: #8a5a00;
+  --color-ok: #1a7a3a;
+  --color-primary: #14171a;
+  --color-primary-text: #ffffff;
+}
+
+/* Akcent aplikacji: każda z trzech ma własny, odmienny od kolorów statusu (ok/warn/critical).
+   Warianty jasne muszą stać po ciemnych i mieć wyższą specyficzność. */
 :root[data-app='spedycja'] { --color-accent: #2fd0c8; }
 :root[data-app='topologia'] { --color-accent: #b69cff; }
+:root[data-app='spedycja'][data-theme='light'] { --color-accent: #086a66; }
+:root[data-app='topologia'][data-theme='light'] { --color-accent: #6a45c9; }
 
 html, body, #root { height: 100%; }
 
@@ -52,5 +73,17 @@ button { font: inherit; }
 }
 .flash-change { animation: flash-change 2s ease-out; }
 
+/* Kontrolki MapLibre: domyślnie jasne, więc kolory bierzemy z tokenów (oba motywy). */
 .maplibregl-ctrl-attrib { background: var(--color-surface) !important; color: var(--color-muted) !important; }
 .maplibregl-ctrl-attrib a { color: var(--color-muted) !important; }
+.maplibregl-ctrl-group { background: var(--color-surface) !important; border: 1px solid var(--color-line); border-radius: var(--radius-md); box-shadow: none !important; }
+.maplibregl-ctrl-group button + button { border-top: 1px solid var(--color-line); }
+.maplibregl-ctrl-group button:not(:disabled):hover { background-color: var(--color-surface-2); }
+.maplibregl-ctrl-group button:focus-visible { box-shadow: none; outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.maplibregl-ctrl-group button { color: var(--color-text); }
+/* Ikony kontrolek są ciemnymi grafikami: w trybie ciemnym odwracamy je. */
+:root:not([data-theme='light']) .maplibregl-ctrl-icon,
+:root:not([data-theme='light']) .maplibregl-ctrl-attrib-button { filter: invert(1); }
+.maplibregl-ctrl-attrib.maplibregl-compact { background: var(--color-surface) !important; border: 1px solid var(--color-line); border-radius: var(--radius-md); box-shadow: none; }
+.maplibregl-ctrl-scale { background: color-mix(in srgb, var(--color-surface) 85%, transparent) !important; color: var(--color-text) !important; border: 1px solid var(--color-muted) !important; border-top: 0 !important; font-size: 11px; line-height: 14px; }
+.sztafeta-ctrl-fit button { display: flex; align-items: center; justify-content: center; }

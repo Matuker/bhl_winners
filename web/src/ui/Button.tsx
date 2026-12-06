@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 export type ButtonVariant = 'primary' | 'secondary' | 'danger';
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-primary-text border-primary hover:bg-white',
+  primary: 'bg-primary text-primary-text border-primary hover:opacity-90',
   secondary: 'bg-transparent text-text border-line hover:bg-surface-2',
   danger: 'bg-transparent text-critical border-critical/60 hover:bg-critical/10',
 };

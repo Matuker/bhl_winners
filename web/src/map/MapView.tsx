@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as maplibregl from 'maplibre-gl';
-import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MlMap, StyleSpecification } from 'maplibre-gl';
 import type { Feature, FeatureCollection } from 'geojson';
 import { Protocol } from 'pmtiles';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { MapPinOff } from 'lucide-react';
 import type { Id, Obstruction, Site, Vehicle } from '../api/types';
 import { Icon } from '../ui/Icon';
-import { buildBlankStyle, buildStyle, TILES_PATH } from './style';
+import { useTheme, type Theme } from '../shell/theme';
+import { buildBlankStyle, buildStyle } from './style';
+import { FitAreaControl } from './controls';
+import { MAX_ZOOM, MIN_ZOOM, resolveTileSource, TILE_CANDIDATES, type TileSource } from './tiles';
 import { EstimateMarker, ObstructionMarker, SiteMarker, SpotMarker, VehicleMarker } from './markers';
 import { circleRing, type VehicleEstimate } from './estimate';
 
@@ -36,14 +39,6 @@ export type MapViewProps = {
   className?: string;
 };
 
-/** Obszar danych powiększony o margines: mapa nie wychodzi poza niego przy przesuwaniu. */
-function paddedBounds(bbox: [number, number, number, number] | undefined): [[number, number], [number, number]] {
-  const [la0, lo0, la1, lo1] = bbox ?? [52.185, 20.94, 52.275, 21.09];
-  const dLa = (la1 - la0) * 0.25;
-  const dLo = (lo1 - lo0) * 0.25;
-  return [[lo0 - dLo, la0 - dLa], [lo1 + dLo, la1 + dLa]];
-}
-
 /** Przybliżony prostokąt etykiety punktu w pikselach ekranu (ikona 28 px + nazwa 11 px). */
 function labelBox(name: string, x: number, y: number) {
   const w = 28 + 6 + name.length * 6.4 + 12;
@@ -57,17 +52,8 @@ function ensureProtocol() {
   protocolAdded = true;
 }
 
-type TilesState = 'checking' | 'ok' | 'missing';
-
-async function checkTiles(): Promise<boolean> {
-  try {
-    const r = await fetch(TILES_PATH, { headers: { Range: 'bytes=0-1' } });
-    if (!(r.status === 200 || r.status === 206)) return false;
-    return !(r.headers.get('content-type') ?? '').includes('text/html');
-  } catch {
-    return false;
-  }
-}
+/** Wybór archiwum kafli: 'checking' (trwa sondowanie), źródło albo 'missing' (sam styl bez kafli). */
+type TilesState = 'checking' | 'missing' | TileSource;
 
 /** MapLibre nie czyta zmiennych CSS, więc kolor tokenu odczytujemy z arkusza stylów. */
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -80,17 +66,25 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const entries = useRef(new Map<string, Entry>());
+  const [theme] = useTheme();
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
   const [tiles, setTiles] = useState<TilesState>('checking');
+  const [styleVer, setStyleVer] = useState(0);
+  const bboxRef = useRef(bbox);
+  bboxRef.current = bbox;
   const [ready, setReady] = useState(false);
   const [ver, setVer] = useState(0);
   const [zoom, setZoom] = useState(12);
   const [view, setView] = useState(0);
+  const styleForRef = useRef<((t: Theme) => StyleSpecification) | null>(null);
+  const appliedTheme = useRef<Theme>(theme);
   const cb = useRef({ onSiteClick, onMapClick, sites });
   cb.current = { onSiteClick, onMapClick, sites };
 
   useEffect(() => {
     let alive = true;
-    void checkTiles().then((ok) => alive && setTiles(ok ? 'ok' : 'missing'));
+    void resolveTileSource().then((src) => alive && setTiles(src ?? 'missing'));
     return () => { alive = false; };
   }, []);
 
@@ -99,23 +93,38 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
     if (tiles === 'checking' || !box.current) return;
     ensureProtocol();
     const origin = window.location.origin;
+    const source = tiles === 'missing' ? null : tiles;
+    const limits = source?.limits ?? null;
+    const startTheme = themeRef.current;
+    const styleFor = (t: Theme): StyleSpecification => (source
+      ? buildStyle(origin, t, { path: source.path, maxzoom: limits?.sourceMaxZoom })
+      : buildBlankStyle(origin, t));
+    const area = (): [[number, number], [number, number]] => {
+      const b = bboxRef.current;
+      return b ? [[b[1], b[0]], [b[3], b[2]]] : [[20.94, 52.185], [21.09, 52.275]];
+    };
     const map = new maplibregl.Map({
       container: box.current,
-      style: tiles === 'ok' ? buildStyle(origin) : buildBlankStyle(origin),
-      bounds: bbox ? [[bbox[1], bbox[0]], [bbox[3], bbox[2]]] : [[20.94, 52.185], [21.09, 52.275]],
+      style: styleFor(startTheme),
+      bounds: area(),
       fitBoundsOptions: { padding: 24 },
-      minZoom: 10,
-      maxBounds: paddedBounds(bbox),
+      // Granice kamery wynikają z wczytanego archiwum, nie ze scenariusza; start nadal obejmuje obszar operacyjny.
+      minZoom: limits?.minZoom ?? MIN_ZOOM,
+      maxZoom: MAX_ZOOM,
+      maxBounds: limits?.maxBounds,
       attributionControl: { compact: true },
     });
     mapRef.current = map;
+    styleForRef.current = styleFor;
+    appliedTheme.current = startTheme;
+    map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
-    const fit = () => map.fitBounds(bbox ? [[bbox[1], bbox[0]], [bbox[3], bbox[2]]] : [[20.94, 52.185], [21.09, 52.275]], { padding: 48, animate: false });
+    map.addControl(new FitAreaControl(() => map.fitBounds(area(), { padding: 48 })), 'bottom-right');
+    const fit = () => map.fitBounds(area(), { padding: 48, animate: false });
     const ro = new ResizeObserver(() => map.resize());
     ro.observe(box.current);
-    map.on('load', () => {
-      map.resize();
-      fit();
+    // Warstwy własne dodajemy po każdym wczytaniu stylu (pierwszym i po zmianie motywu).
+    map.on('style.load', () => {
       const empty = lineCollection([]);
       map.addSource('routes', { type: 'geojson', data: empty });
       map.addSource('obstructions', { type: 'geojson', data: empty });
@@ -130,6 +139,11 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
         layout: { 'line-join': 'round' }, paint: { 'line-color': token('--color-muted'), 'line-width': 3, 'line-dasharray': [1.5, 1.5] } });
       map.addLayer({ id: 'estimates-circle', type: 'line', source: 'estimates', filter: ['==', ['get', 'kind'], 'circle'],
         paint: { 'line-color': token('--color-muted'), 'line-width': 1 } });
+      setStyleVer((v) => v + 1);
+    });
+    map.on('load', () => {
+      map.resize();
+      fit();
       setReady(true);
     });
     map.on('zoom', () => setZoom(map.getZoom()));
@@ -142,11 +156,20 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
       ro.disconnect();
       map.remove();
       mapRef.current = null;
+      styleForRef.current = null;
       setReady(false);
     };
     // bbox celowo tylko przy tworzeniu mapy
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tiles]);
+
+  // Zmiana motywu: nowy styl podkładu; warstwy własne wracają na 'style.load', dane dosyła efekt niżej (styleVer).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || appliedTheme.current === theme) return;
+    appliedTheme.current = theme;
+    map.setStyle(styleForRef.current!(theme), { diff: false });
+  }, [theme, tiles]);
 
   // Warstwy liniowe.
   useEffect(() => {
@@ -160,7 +183,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
       properties: { color: o.blocks_routing ? token('--color-critical') : token('--color-warn') },
       geometry: { type: 'LineString', coordinates: toLngLat(o.line) },
     }))));
-  }, [ready, routes, obstructions]);
+  }, [ready, styleVer, routes, obstructions]);
 
   // Szacunki pozycji: odcinek przebyty (linia przerywana) i okrąg niepewności (cienka linia).
   useEffect(() => {
@@ -172,7 +195,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
       feats.push({ type: 'Feature', properties: { kind: 'circle', id: vehicle.id }, geometry: { type: 'LineString', coordinates: circleRing(e.point, e.radiusM) } });
     }
     (map.getSource('estimates') as GeoJSONSource | undefined)?.setData(lineCollection(feats));
-  }, [ready, estimates]);
+  }, [ready, styleVer, estimates]);
 
   // Znaczniki (DOM + portale Reacta).
   useEffect(() => {
@@ -261,7 +284,7 @@ export function MapView({ sites = [], vehicles = [], routes = [], obstructions =
           <div>
             <div className="font-medium text-warn">Brak kafli mapy</div>
             <div className="text-muted">
-              Plik <span className="text-text">{TILES_PATH}</span> jeszcze nie jest dostępny. Warstwy rysowane są na ciemnym tle bez podkładu.
+              Brak pliku <span className="text-text">{TILE_CANDIDATES[0]}</span> i <span className="text-text">{TILE_CANDIDATES[1]}</span>. Warstwy rysowane są na jednolitym tle bez podkładu.
             </div>
           </div>
         </div>

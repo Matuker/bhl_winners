@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Activity } from 'lucide-react';
+import { Activity, Moon, Sun } from 'lucide-react';
 import { useNow, useStore } from '../store';
-import { ConnectionBanner, fmtClock, Icon, CONN_LABEL } from '../ui';
+import { Button, ConnectionBanner, fmtClock, Icon, CONN_LABEL } from '../ui';
+import { useTheme } from './theme';
 
 const CONN_DOT = {
   connecting: 'bg-warn',
@@ -15,6 +16,8 @@ export function AppShell({ name, slot, children }: { name: string; slot?: ReactN
   const conn = useStore((s) => s.conn);
   const scenario = useStore((s) => s.state?.scenario.name);
   const now = useNow();
+  const [theme, setTheme] = useTheme();
+  const light = theme === 'light';
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-12 shrink-0 items-center gap-6 border-b border-line bg-surface px-4">
@@ -31,6 +34,9 @@ export function AppShell({ name, slot, children }: { name: string; slot?: ReactN
             {CONN_LABEL[conn]}
           </span>
           <span className="num w-[72px] text-right text-[15px] font-medium text-text" title="Czas serwera">{fmtClock(now)}</span>
+          <Button size="sm" className="w-7 px-0!" icon={light ? Moon : Sun}
+            aria-label={light ? 'Tryb ciemny' : 'Tryb jasny'} title={light ? 'Tryb ciemny' : 'Tryb jasny'}
+            onClick={() => setTheme(light ? 'dark' : 'light')} />
         </div>
       </header>
       <ConnectionBanner />

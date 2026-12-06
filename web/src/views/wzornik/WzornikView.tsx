@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useTheme } from '../../shell/theme';
 import { Check, Download, Plus, Trash2 } from 'lucide-react';
 import type { Info, OrderState, State, Urgency } from '../../api/types';
 import mockState from '../../mocks/state.json';
@@ -13,18 +14,22 @@ import {
 
 const S = mockState as unknown as State;
 
-const SWATCHES: { name: string; hex: string; use: string }[] = [
-  { name: 'Tło', hex: '#0B0D10', use: 'tło strony' },
-  { name: 'Powierzchnia', hex: '#161A1F', use: 'panele, karty' },
-  { name: 'Obramowanie', hex: '#262C34', use: '1 px' },
-  { name: 'Tekst', hex: '#F5F7FA', use: 'treść' },
-  { name: 'Drugorzędny', hex: '#A8B0BA', use: 'etykiety' },
-  { name: 'Akcent', hex: '#4DA3FF', use: 'trasa, dane w ruchu, aktywny' },
-  { name: 'Krytyczny', hex: '#FF5A4F', use: 'stan: krytyczny' },
-  { name: 'Ostrzeżenie', hex: '#FFB020', use: 'stan: wysoki, stary' },
-  { name: 'Pozytywny', hex: '#3DDC84', use: 'stan: ok, świeże' },
-  { name: 'Główny przycisk', hex: '#F2F4F7', use: 'z ciemnym tekstem' },
+/** Tokeny kolorów: wartości czytane na żywo z arkusza stylów, więc zgodne z bieżącym motywem. */
+const SWATCHES: { name: string; token: string; use: string }[] = [
+  { name: 'Tło', token: 'bg', use: 'tło strony' },
+  { name: 'Powierzchnia', token: 'surface', use: 'panele, karty' },
+  { name: 'Powierzchnia 2', token: 'surface-2', use: 'tło najechania, pola' },
+  { name: 'Obramowanie', token: 'line', use: '1 px' },
+  { name: 'Tekst', token: 'text', use: 'treść' },
+  { name: 'Drugorzędny', token: 'muted', use: 'etykiety' },
+  { name: 'Akcent', token: 'accent', use: 'trasa, dane w ruchu, aktywny' },
+  { name: 'Krytyczny', token: 'critical', use: 'stan: krytyczny' },
+  { name: 'Ostrzeżenie', token: 'warn', use: 'stan: wysoki, stary' },
+  { name: 'Pozytywny', token: 'ok', use: 'stan: ok, świeże' },
+  { name: 'Główny przycisk', token: 'primary', use: 'z kontrastowym tekstem' },
 ];
+
+const liveHex = (token: string): string => getComputedStyle(document.documentElement).getPropertyValue(`--color-${token}`).trim().toUpperCase();
 
 function Sec({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
   return (
@@ -81,6 +86,7 @@ function FormSamples() {
 }
 
 export function WzornikView() {
+  useTheme(); // przerysowanie wartości tokenów po zmianie motywu
   const now = useNow();
   const routes: MapRoute[] = [
     ...S.plan!.routes.map((r) => ({ id: `plan-${r.vehicle_id}`, line: r.line, kind: 'proposal' as const })),
@@ -94,10 +100,10 @@ export function WzornikView() {
         <Sec title="Tokeny: kolory">
           <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
             {SWATCHES.map((s) => (
-              <div key={s.hex} className="flex items-center gap-2">
-                <span className="size-7 shrink-0 rounded-md border border-line" style={{ background: s.hex }} />
+              <div key={s.token} className="flex items-center gap-2">
+                <span className="size-7 shrink-0 rounded-md border border-line" style={{ background: `var(--color-${s.token})` }} />
                 <div className="min-w-0 leading-tight">
-                  <div className="text-[13px] font-medium">{s.name} <span className="num font-normal text-muted">{s.hex}</span></div>
+                  <div className="text-[13px] font-medium">{s.name} <span className="num font-normal text-muted">{liveHex(s.token)}</span></div>
                   <div className="truncate text-[11px] text-muted">{s.use}</div>
                 </div>
               </div>

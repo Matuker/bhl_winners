@@ -3,7 +3,7 @@ import { TriangleAlert, X } from 'lucide-react';
 import type { Id, Product, State } from '../../api/types';
 import { reportObstruction } from '../../api/commands';
 import { MapView, type MapEstimate, type MapRoute } from '../../map/MapView';
-import { Button, OBSTRUCTION_KIND_LABEL } from '../../ui';
+import { Button, OBSTRUCTION_KIND_LABEL, Switch } from '../../ui';
 import { estimateIfStale, useNow } from '../../store';
 import { Empty, Select } from './controls';
 import { run } from './notice';
@@ -19,16 +19,18 @@ export function MapPanel({ state, canCmd, selectedSite, onSelect, onEdit }: {
   const [tab, setTab] = useState<Tab>('map');
   const [spot, setSpot] = useState<{ lat: number; lon: number } | null>(null);
   const [kind, setKind] = useState<Kind>('blocked');
+  /** Propozycje tras z planu zaśmiecają mapę, więc są domyślnie ukryte; trasy pojazdów w drodze zostają. */
+  const [showProposals, setShowProposals] = useState(false);
   const now = useNow(5000);
 
   const routes = useMemo<MapRoute[]>(() => {
     if (!state) return [];
     const cur: MapRoute[] = state.vehicles.filter((v) => v.route && v.route.length > 1)
       .map((v) => ({ id: `v${v.id}`, line: v.route ?? [], kind: 'current' as const }));
-    const prop: MapRoute[] = (state.plan?.routes ?? []).filter((r) => r.line.length > 1)
+    const prop: MapRoute[] = (showProposals ? state.plan?.routes ?? [] : []).filter((r) => r.line.length > 1)
       .map((r) => ({ id: `p${r.vehicle_id}`, line: r.line, kind: 'proposal' as const }));
     return [...cur, ...prop];
-  }, [state]);
+  }, [state, showProposals]);
   const estimates = useMemo<MapEstimate[]>(() => {
     if (!state) return [];
     const out: MapEstimate[] = [];
@@ -49,6 +51,9 @@ export function MapPanel({ state, canCmd, selectedSite, onSelect, onEdit }: {
       <header className="flex h-10 shrink-0 items-stretch gap-1 border-b border-line px-2" role="tablist">
         <button role="tab" aria-selected={tab === 'map'} className={tabCls('map')} onClick={() => setTab('map')}>Mapa</button>
         <button role="tab" aria-selected={tab === 'stock'} className={tabCls('stock')} onClick={() => setTab('stock')}>Magazyny</button>
+        {tab === 'map' && (
+          <Switch className="my-auto ml-auto mr-1" checked={showProposals} onCheckedChange={setShowProposals}>Propozycje tras</Switch>
+        )}
       </header>
       <div className="relative min-h-0 flex-1">
         {!state ? <Empty>Czekam na pierwszy stan z serwera.</Empty> : tab === 'map' ? (
@@ -67,12 +72,12 @@ export function MapPanel({ state, canCmd, selectedSite, onSelect, onEdit }: {
               spot={spot}
             />
             {!spot && (
-              <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded bg-surface/80 px-2 py-0.5 text-[11px] whitespace-nowrap text-muted">
+              <span className="pointer-events-none absolute bottom-9 left-2 z-10 rounded bg-surface/80 px-2 py-0.5 text-[11px] whitespace-nowrap text-muted">
                 Kliknij mapę, by zgłosić utrudnienie
               </span>
             )}
             {spot && (
-              <div className="absolute bottom-3 left-3 z-10 flex flex-col gap-2 rounded-md border border-line bg-surface p-3 text-[13px]">
+              <div className="absolute bottom-10 left-3 z-10 flex flex-col gap-2 rounded-md border border-line bg-surface p-3 text-[13px]">
                 <div className="flex items-center justify-between gap-6">
                   <span className="font-semibold">Zgłoś utrudnienie tutaj</span>
                   <Button size="sm" icon={X} aria-label="Zamknij" className="border-transparent" onClick={() => setSpot(null)} />

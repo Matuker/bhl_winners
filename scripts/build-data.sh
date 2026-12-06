@@ -11,6 +11,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BBOX="${BBOX:-52.185,20.94,52.275,21.09}"   # min_lat,min_lon,max_lat,max_lon
+REGION_BBOX="${REGION_BBOX:-52.05,20.75,52.40,21.35}"   # podkład panelu web
 MAXZOOM="${MAXZOOM:-14}"
 GOPMTILES_VER="${GOPMTILES_VER:-1.31.2}"
 ASSETS_REF="${ASSETS_REF:-main}"
@@ -62,6 +63,10 @@ build_tiles() {
   "$pm" extract "https://build.protomaps.com/$build.pmtiles" "$ROOT/data/tiles/warszawa.pmtiles" \
     --bbox="$lo0,$la0,$lo1,$la1" --maxzoom="$MAXZOOM"
   ls -l "$ROOT/data/tiles/warszawa.pmtiles"
+  # Szerszy podkład dla panelu web (cała Warszawa z okolicami); telefon zostaje przy mniejszym pliku.
+  IFS=, read -r la0 lo0 la1 lo1 <<<"$REGION_BBOX"
+  "$pm" extract "https://build.protomaps.com/$build.pmtiles" "$ROOT/data/tiles/region.pmtiles" \n    --bbox="$lo0,$la0,$lo1,$la1" --maxzoom="$MAXZOOM"
+  ls -l "$ROOT/data/tiles/region.pmtiles"
 }
 
 build_assets() {
@@ -76,7 +81,7 @@ build_assets() {
     done
   done
   curl -sSf -o "$out/fonts/OFL.txt" "$raw/fonts/OFL.txt"
-  for s in dark.json dark.png dark%402x.json dark%402x.png; do
+  for s in dark.json dark.png dark%402x.json dark%402x.png light.json light.png light%402x.json light%402x.png; do
     curl -sSf -o "$out/sprites/v4/${s//%40/@}" "$raw/sprites/v4/$s"
   done
 }
